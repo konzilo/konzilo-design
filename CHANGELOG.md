@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.28.0] – 2026-12-07
+
 ### Added
 
 - The accordion's declaration says that it holds questions and answers, `"questions": true`, the key the Konzilo core reads from its 0.32.0, so a site that takes the package's components by `componentsFrom` gets an `FAQPage` in a page's structured data wherever its body holds an accordion whose every heading is a question, each item a `Question` with its answer, and none where a heading is no question: the questions the core names are those the accordion draws as questions and answers, by the same two rules, how its blocks part into items and which headings are questions, which `docs/spec/directives.md`, `accordion`, says are kept alike in both. A core before 0.32.0 refuses a declaration with a key it does not know, so a site takes 0.32.0 or later with this release. The accordion's look and markup are unchanged. The choices left to the assistant, each of which the owner may veto, stand in `docs/spec/directives.md`, `accordion`: the declaration alone changes, and no other directive holds questions. One is left open for the owner: a page whose template also draws the standalone Accordion with `faq` gets two `FAQPage`s (#65).
