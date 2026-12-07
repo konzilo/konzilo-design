@@ -6,6 +6,9 @@ const QUESTION = /[?？؟]$/u;
 
 // True where there is at least one text and every one, trimmed, ends in a question mark. The site writes
 // `data-kn-questions` on the accordion where it holds for the items' headings.
+// The Konzilo core finds the same questions by the same rule for the page's structured data, since the accordion's
+// declaration says it holds them (`questions` in components.json; the core's src/format/questions.js): a change here is a
+// change there.
 export function allQuestions(texts) {
   const list = [...(texts ?? [])];
   return list.length > 0 && list.every((text) => QUESTION.test(String(text ?? '').trim()));
