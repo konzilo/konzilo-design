@@ -1,6 +1,6 @@
 import { ROLES, frameFollows, translucentOpacity } from '../generator/surface.js';
 import { hexToRgb } from '../generator/color.js';
-import { sameGroundPlates } from '../directives/surfaces.js';
+import { groundPlates } from '../directives/surfaces.js';
 
 // light-dark() answers to the element's own colour scheme, so it serves only a kind whose scheme follows the mode.
 const pair = (light, dark) => light === dark ? light : `light-dark(${light}, ${dark})`;
@@ -34,15 +34,16 @@ const firstBand = (test) => `[data-kn-surface]:has(> main > :first-child${test})
 const footerGround = (kind) => `[data-kn-surface]:has(> footer > [data-kn-surface="${kind}"]:first-child) > main`;
 
 // A part the design puts on a plate of its own, written with the Surface surfaceOf gives it without its ground, takes
-// the other plate surfaceOf gives where it stands on a ground of its own kind: everything that plate's own block
-// declares, its kind among them, so a part inside it finds its ground in turn (plates.md, A plate finds its ground). A
-// style query reads the kind on the part's parent, which is the ground's, since the kind inherits. A Surface written
-// for its ground is never of the ground's kind, so no rule here meets it. Unlike the rest of the core these rules name
-// classes, the parts' as directives.md writes them, since nothing else tells a part from another Surface.
+// the other plate surfaceOf gives where it stands on a ground of its own kind, or the raised grey on a coloured band:
+// everything that plate's own block declares, its kind among them, so a part inside it finds its ground in turn
+// (plates.md, A plate finds its ground). A style query reads the kind on the part's parent, which is the ground's, since
+// the kind inherits. A Surface written for its ground is what surfaceOf gives there, never the plate it gives alone, so
+// no rule here meets it. Unlike the rest of the core these rules name classes, the parts' as directives.md writes them,
+// since nothing else tells a part from another Surface.
 const kindLine = (kind) => `  --kn-surface-kind: ${kind};`;
-function sameGround(own) {
-  return sameGroundPlates().filter(({ ground, surface }) => own[ground] && own[surface]).map(({ ground, surface, selector }) =>
-    `@container style(--kn-surface-kind: ${ground}) {\n${selector}[data-kn-surface="${ground}"] {\n${[kindLine(surface), ...own[surface]].join('\n')}\n}\n}`);
+function onGround(own) {
+  return groundPlates().filter(({ ground, surface }) => own[ground] && own[surface]).map(({ ground, written, surface, selector }) =>
+    `@container style(--kn-surface-kind: ${ground}) {\n${selector}[data-kn-surface="${written}"] {\n${[kindLine(surface), ...own[surface]].join('\n')}\n}\n}`);
 }
 
 export function surfaceCss(surfaces) {
@@ -91,7 +92,7 @@ export function surfaceCss(surfaces) {
     blocks.push(`${selector} {\n${lines.join('\n')}\n}`);
     own[kind] = lines.slice(1);
   }
-  blocks.push(...sameGround(own));
+  blocks.push(...onGround(own));
   const page = surfaces.page;
   for (const kind of Object.keys(surfaces)) {
     const { light, dark } = surfaces[kind];

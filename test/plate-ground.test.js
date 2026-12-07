@@ -7,9 +7,10 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { chromium, firefox, webkit } from 'playwright-core';
-import { surfaceOf, sameGroundPlates } from '../src/directives/surfaces.js';
+import { surfaceOf, groundPlates, COLOURED_GROUNDS } from '../src/directives/surfaces.js';
 import * as directives from '../src/directives/index.js';
 import { derive, defaultInputs } from '../src/generator/index.js';
+import { KINDS, RANK_KINDS } from '../src/generator/surface.js';
 import { coreCss } from '../src/css/index.js';
 import { componentsCss } from '../src/css/components.js';
 import { comparePlates, plateGroundPage } from './helpers/plate-ground.js';
@@ -25,22 +26,29 @@ test('surfaceOf gives the same Surface without a ground as on the page', () => {
     assert.equal(surfaceOf(part), surfaceOf(part, 'page'), part);
   }
   assert.equal(surfaceOf('card'), null);
-  assert.equal(directives.sameGroundPlates, undefined, 'the pairs are the core\'s, not a site\'s');
+  assert.equal(directives.groundPlates, undefined, 'the pairs are the core\'s, not a site\'s');
 });
 
-test('the core gives a part on a ground of its own kind the other plate, for exactly the pairs surfaceOf holds, with that plate\'s own declarations', () => {
-  const pairs = new Map(PARTS.map((part) => [surfaceOf(part), surfaceOf(part, surfaceOf(part))]).filter(([alone, on]) => alone !== on));
-  assert.deepEqual(sameGroundPlates().map(({ ground, surface }) => [ground, surface]), [...pairs]);
+test('the coloured grounds are the tint, the brand band and the accent band of every brand colour', () => {
+  const coloured = [...KINDS, ...Object.keys(RANK_KINDS)].filter((kind) => ['tint', 'brand', 'accent'].includes(RANK_KINDS[kind]?.base ?? kind));
+  assert.deepEqual([...COLOURED_GROUNDS].sort(), coloured.sort());
+});
+
+test('the core gives a part the other plate on every ground where surfaceOf gives it one, for exactly those grounds, with that plate\'s own declarations', () => {
+  // Every ground on which a part takes another plate than it has alone, from surfaceOf itself.
+  const turns = PARTS.flatMap((part) => Object.keys(resolved.surfaces).filter((ground) => surfaceOf(part, ground) !== surfaceOf(part))
+    .map((ground) => `${ground} ${surfaceOf(part)} ${surfaceOf(part, ground)}`));
+  assert.deepEqual(groundPlates().map(({ ground, written, surface }) => `${ground} ${written} ${surface}`).sort(), [...new Set(turns)].sort());
   const block = (kind) => core.match(new RegExp(`(?:^|\\n)\\[data-kn-surface="${kind}"\\] \\{\\n([^}]*)\\n\\}`))[1];
   for (const kind of Object.keys(resolved.surfaces)) assert.match(block(kind), new RegExp(`^ {2}--kn-surface-kind: ${kind};$`, 'm'), kind);
-  for (const { ground, surface, selector } of sameGroundPlates()) {
-    const rule = core.match(new RegExp(`@container style\\(--kn-surface-kind: ${ground}\\) \\{\\n(.*)\\[data-kn-surface="${ground}"\\] \\{\\n([^}]*)\\n\\}\\n\\}`));
-    assert.ok(rule, `${ground} on ${ground}`);
+  for (const { ground, written, surface, selector } of groundPlates()) {
+    const rule = core.match(new RegExp(`@container style\\(--kn-surface-kind: ${ground}\\) \\{\\n(.*)\\[data-kn-surface="${written}"\\] \\{\\n([^}]*)\\n\\}\\n\\}`));
+    assert.ok(rule, `${written} on ${ground}`);
     assert.equal(rule[1], selector);
-    assert.equal(rule[2], block(surface), `${ground} on ${ground} takes all of ${surface}'s block, its contrast checked`);
+    assert.equal(rule[2], block(surface), `${written} on ${ground} takes all of ${surface}'s block, its contrast checked`);
   }
   // The kind steers nothing else: only these rules read it.
-  assert.deepEqual([...core.matchAll(/--kn-surface-kind(?!: [\w-]+;)[^)]*\)/g)].map(([found]) => found).sort(), sameGroundPlates().map(({ ground }) => `--kn-surface-kind: ${ground})`).sort());
+  assert.deepEqual([...core.matchAll(/--kn-surface-kind(?!: [\w-]+;)[^)]*\)/g)].map(([found]) => found).sort(), groundPlates().map(({ ground }) => `--kn-surface-kind: ${ground})`).sort());
 });
 
 const ENGINES = Object.entries({ chromium, firefox, webkit }).filter(([, type]) => existsSync(type.executablePath()));

@@ -452,14 +452,17 @@ Each role is a recipe over the ramps (a ramp and step, or white or black).
   gives every Surface whose light Mode is dark, and a header the page starts under on one, the page's own
   block, its kind and its `background` and `color` left out, with `--kn-scrim: transparent` and
   `background: none`. It sets no `print-color-adjust`.
-- **A part on a ground of its own kind** (2026-11-12, the assistant's choice; plates.md, A plate finds its
-  ground): for each kind on which a part the design puts on a plate takes another, as `surfaceOf` gives it,
-  the emitter writes inside `@container style(--kn-surface-kind: <kind>)` a rule for those parts with that
-  same kind, which declares the other plate's whole block, its kind included. `sameGroundPlates()` in
-  `src/directives/surfaces.js` gives the pairs from `surfaceOf`'s table and each part's selector as
-  directives.md writes it: today `raised` on `raised` takes `page` (link card, a choice's answer and
-  panel), and `tint` on `tint` takes `raised` (action card, fact box). These two are the only rules of the
-  core that name classes. A Surface written for its ground is never its ground's kind, so they meet none.
+- **A part on its ground** (2026-11-12, the assistant's choice; plates.md, A plate finds its ground): for
+  each kind on which a part the design puts on a plate takes another, as `surfaceOf` gives it, the emitter
+  writes inside `@container style(--kn-surface-kind: <kind>)` a rule for those parts written with the plate
+  they have alone, which declares the other plate's whole block, its kind included, for each such kind the
+  design has. `groundPlates()` in `src/directives/surfaces.js` gives them from `surfaceOf`'s table, with each
+  part's selector as directives.md writes it: today `raised` on `raised` and on every coloured band, `tint`,
+  `brand` and `accent` and their `-secondary` and `-tertiary` kinds (`COLOURED_GROUNDS`, since 2026-12-07,
+  issue #66), takes `page` (link card, a choice's answer and panel), and `tint` on `tint` takes `raised`
+  (action card, fact box). These are the only rules of the core that name classes. A Surface written for its
+  ground is what `surfaceOf` gives there, never the plate it gives alone where the two differ, so they meet
+  none.
 - **A clear header** (2026-11-10, the assistant's choice, with the header's rebuild without script,
   header.md, How it is built): inside `@container style(--kn-header-clear: 1)`, which a Page sets while
   its sticky header is transparent over its start, each kind's roles, polarity, `color-scheme`, shadows and
