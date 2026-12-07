@@ -89,14 +89,17 @@ test('the default design\'s resolved JSON and core CSS change only on purpose', 
   // --kn-logos-colors (directives.md, `type="logos"`; issue #9); nothing else moves. Changed on purpose 2026-12-02: the core
   // CSS prints in light Mode, a dark Surface in the page's colours and the type scale at its narrow Breakpoint
   // (components.md, Print; issue #46); the resolved JSON does not move. Changed on purpose 2026-12-02: resolved carries
-  // the recipes version, 1 (konzilo.md, The versions; issue #7); no value moves, and the core CSS does not.
+  // the recipes version, 1 (konzilo.md, The versions; issue #7); no value moves, and the core CSS does not. Changed on
+  // purpose 2026-12-07: a link card, a choice's answer and its panel take the page's plate on every coloured band, and
+  // the core finds a link card by its own heading (plates.md, A plate finds its ground; issue #66); the resolved JSON
+  // does not move.
   assert.equal(
     hash(JSON.stringify({ ...r, 'generator-version': '' })),
     'a3065fee8267cae14f81d3b9056c42a2f1b028315ab616459ba24e57a421c1e7',
   );
   assert.equal(
     hash(coreCss(r)),
-    'd8ab8c03f947e8b3eef39d631360cc4aea670cfa7ca5f5c3cb31d2fc0027da5a',
+    'e69b6e10b9306b416a0724d92213f4b70ae19c45e6f76b87847195754d7357c0',
   );
 });
 

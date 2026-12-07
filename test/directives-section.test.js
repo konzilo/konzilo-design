@@ -43,13 +43,17 @@ test('a deck is long when its text, its white space collapsed, passes DECK_LINE'
   assert.equal(deck(`${'word  \n '.repeat(14)}word`), true);
 });
 
-test('surfaceOf gives each part its plate, and another on a ground of the same kind', () => {
+test('surfaceOf gives each part its plate, and another on a ground of the same kind and, on the raised grey, on every coloured band', () => {
   const table = { 'link-card': ['raised', 'page'], 'action-card': ['tint', 'raised'], 'behind-card': ['picture-dark', 'picture-dark'], 'fact-box': ['tint', 'raised'], 'choice-answer': ['raised', 'page'], 'choice-panel': ['raised', 'page'] };
+  const coloured = ['tint', 'brand', 'accent'].flatMap((kind) => [kind, `${kind}-secondary`, `${kind}-tertiary`]);
   for (const [part, [surface, same]] of Object.entries(table)) {
     assert.equal(surfaceOf(part, undefined), surface, part);
     assert.equal(surfaceOf(part, 'page'), surface, part);
     assert.equal(surfaceOf(part, 'inverse'), surface, part);
     assert.equal(surfaceOf(part, surface), same, part);
+    // On the raised grey a part takes the page's plate on every coloured band (issue #66); any other keeps its own.
+    for (const ground of coloured.filter((kind) => kind !== surface)) assert.equal(surfaceOf(part, ground), surface === 'raised' ? same : surface, `${part} on ${ground}`);
+    for (const ground of ['picture-light', 'picture-dark', 'status-info']) assert.equal(surfaceOf(part, ground), surface, `${part} on ${ground}`);
   }
   assert.equal(surfaceOf('card'), null);
   assert.equal(surfaceOf('toString'), null);

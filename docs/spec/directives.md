@@ -54,14 +54,16 @@ Records the HTML contract between the directive list Konzilo defines and this de
 
 `surfaceOf` today:
 
-| `part` | Surface | On a ground of the same kind |
-|---|---|---|
-| `link-card` | `raised` | `page` |
-| `action-card` | `tint` | `raised` |
-| `behind-card` | `picture-dark` | `picture-dark` |
-| `fact-box` | `tint` | `raised` |
-| `choice-answer` | `raised` | `page` |
-| `choice-panel` | `raised` | `page` |
+| `part` | Surface | On a ground of the same kind | On a coloured band |
+|---|---|---|---|
+| `link-card` | `raised` | `page` | `page` |
+| `action-card` | `tint` | `raised` | `tint` |
+| `behind-card` | `picture-dark` | `picture-dark` | `picture-dark` |
+| `fact-box` | `tint` | `raised` | `tint` |
+| `choice-answer` | `raised` | `page` | `page` |
+| `choice-panel` | `raised` | `page` | `page` |
+
+A coloured band is the tint, the brand band or the accent band of any brand colour: `tint`, `brand` and `accent` and their `-secondary` and `-tertiary` kinds. A part on the raised grey takes the page's plate there, since the grey is as light as a tint and duller than a dark band's white (***decided* by the owner, 2026-12-07**, issue #66; plates.md, A plate finds its ground). On `page`, `inverse`, a picture and a status Surface every part keeps its own.
 
 `SERVICES` today: `linkedin` (linkedin.com), `facebook` (facebook.com), `instagram` (instagram.com), `youtube` (youtube.com, youtu.be) and `x` (x.com, twitter.com), each matching its host and the host's subdomains. Their icons are `linkedin`, `facebook`, `instagram`, `youtube` and `brand-x` in `src/components/icons.js`, `instagram` and `brand-x` from Tabler, whose licence is beside the icons.
 
