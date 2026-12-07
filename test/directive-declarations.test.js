@@ -30,7 +30,9 @@ test('each declaration has the shape the core reads a component in', () => {
   for (const [name, component] of Object.entries(components)) {
     assert.match(name, NAME, name);
     assert.ok(!CORE_DIRECTIVES.includes(name), `${name} is the core's own directive`);
-    assert.deepEqual(Object.keys(component).filter((key) => !['label', 'form', 'body', 'attributes'].includes(key)), [], name);
+    assert.deepEqual(Object.keys(component).filter((key) => !['label', 'form', 'body', 'attributes', 'questions'].includes(key)), [], name);
+    // `questions`, true or left out, says that a container holds questions and answers (the core's format/components.js).
+    if (Object.hasOwn(component, 'questions')) assert.ok(component.questions === true && component.form === 'container', name);
     assert.equal(typeof component.label, 'string', name);
     assert.ok(component.label.trim(), name);
     assert.ok(BODIES[component.form]?.includes(component.body), `${name}: ${component.form} with ${component.body}`);
@@ -169,6 +171,12 @@ test('what a site description names the directives and declares the presentation
   const shown = JSON.parse(/```json\n(\{\n  "componentsFrom"[\s\S]*?)\n```/.exec(konzilo)[1]);
   assert.deepEqual(shown.presentations, DESIGN_PRESENTATION_DECLARATIONS);
   assert.deepEqual(shown.types.page.elements.slice(-DESIGN_DIRECTIVE_ELEMENTS.bands.length), DESIGN_DIRECTIVE_ELEMENTS.bands);
+});
+
+// The accordion alone says that it holds questions and answers, so that the core names those it draws as questions in the
+// page's structured data, by the rules it draws them by (directives.md, `accordion`; the core's format/questions.js).
+test('the accordion alone declares that it holds questions and answers', () => {
+  assert.deepEqual(Object.keys(components).filter((name) => components[name].questions), ['accordion']);
 });
 
 // docs/spec/directives.md, The declarations: a row for each directive, its element, form and body, label and attributes.

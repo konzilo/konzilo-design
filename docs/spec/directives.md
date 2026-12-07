@@ -1184,6 +1184,13 @@ Less than a dinner out.
 
 **Component.** Accordion, its FAQ look superseded above.
 
+**Its questions in the page's structured data** (issue #65, on the core's ADR 0090). The accordion's declaration says that it holds questions and answers, `"questions": true` in `components.json`, the key the core reads on a container alone. So the core reads every accordion in a body by the two rules this package draws it by, and where every item's heading is a question it names the page an `FAQPage` beside its own type, each item a `Question`, its heading's text the question and its blocks' the answer; an accordion with a heading that is no question gives none. The editor marks nothing: what the core names is what a visitor sees drawn as questions and answers. The two rules are kept alike in both repositories, and a change to one is a change to the other:
+
+- **Its items:** every heading at the level of the first begins an item, and what follows, up to the next, is its own; what stands before the first belongs to none (`seriesItems()` in `src/directives/items.js`, `itemsOf()` in the core's `src/format/questions.js`).
+- **A question:** a heading whose text, trimmed, ends in a question mark, `?`, `？` or `؟` (`allQuestions()` in `src/directives/accordion.js`, `isQuestion()` in the core's). A heading's text is its plain text, without its anchor, which the core writes empty; a heading holds no image or footnote, which the core's rule data does not let it, so the two read the same text.
+
+Nothing else of the package changes: the accordion's look and markup, with and without `data-kn-questions`, are as they were, and no other directive says it holds questions and answers (the assistant's choices, 2026-12-07, which the owner may veto). **Left to the owner:** the standalone `Accordion.astro` keeps its `faq`, which writes an `FAQPage` of its own, so a page whose body holds an accordion of questions and whose template also draws Accordion with `faq` gets two `FAQPage`s, the core's and the component's; whether `faq` then goes is the owner's (components.md, Owner's component review).
+
 ## `tabs`
 
 **Markup.** An exclusive group of `<details>`, the first open: the intro names the tabs, each item's heading is a tab's `<summary>`, and what follows it the tab's panel, its headings raised a level.

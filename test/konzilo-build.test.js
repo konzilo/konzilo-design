@@ -732,6 +732,7 @@ before(async () => {
     "import PageBody from '@kntnt/konzilo-design/page-parts/PageBody.astro';",
     "import design from '../../design/site.design.json';",
     "import '@kntnt/konzilo-design/components.css';",
+    `import Head from '${CORE}/astro/Head.astro';`,
     '',
     "export function getStaticPaths() { return entryPages('pages', 'page'); }",
     'const { entry, page } = Astro.props;',
@@ -740,7 +741,8 @@ before(async () => {
     // written (issues #45 and #55).
     "designPage(Astro, { design, title: entry.data.title, breadcrumbs: await breadcrumbs(entry, Astro.url), search: '/search/', language: publicSite(Astro.url).languageTag, timeZone: publicSite(Astro.url).timeZone });",
     '---',
-    '<html lang="en"><head><meta charset="utf-8"><title>{entry.data.title}</title></head><body><main><PageBody><Body post={entry} page={page}><Content /></Body></PageBody></main></body></html>',
+    // The core's head, which writes the page's graph, its questions and answers among it (issue #65).
+    '<html lang="en"><head><meta charset="utf-8"><Head entry={entry} page={page} /></head><body><main><PageBody><Body post={entry} page={page}><Content /></Body></PageBody></main></body></html>',
     '',
   ].join('\n'));
   write('src/pages/articles/[...article].astro', [
@@ -1094,6 +1096,15 @@ test('a site built by the core draws every directive with the package\'s compone
   for (const part of ['<aside class="kn-fact-box" id="in-short" data-kn-surface="tint">', '<div class="kn-accordion" data-kn-accordion-mode="single" data-kn-questions>', '<div class="kn-choice" role="group" aria-labelledby="choice-1">', '<nav class="kn-toc" aria-labelledby="toc-1"', '<ol class="kn-timeline" data-kn-numbering="decimal" data-kn-punctuation="period">', '<ol class="kn-timeline" data-kn-marker="heading"><li class="kn-timeline-item"><h3 class="kn-timeline-heading" data-kn-type="heading-6" id="2011">2011</h3><p>The first bed, behind the shed.</p></li>', '<div class="kn-logos"><p class="kn-logos-label" id="logos-1" data-kn-type="label">Trusted by</p>']) {
     assert.ok(questions.includes(part), part);
   }
+  // The accordion's declaration says that it holds questions and answers, so the core names those it draws as questions in
+  // the page's graph, an FAQPage beside the page's own type, and none where a heading is no question (issue #65).
+  const graphOf = (path) => JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(built.page(path))[1])['@graph'];
+  const asked = graphOf('pages/garden/questions').find((node) => [node['@type']].flat().includes('FAQPage'));
+  assert.ok(asked, 'a page whose accordion holds questions is an FAQPage');
+  assert.deepEqual([asked['@type']].flat().at(-1), 'FAQPage');
+  assert.deepEqual(asked.mainEntity, [{ '@type': 'Question', name: 'How long does it take?', acceptedAnswer: { '@type': 'Answer', text: 'A season.' } }]);
+  assert.match(main(built.page('pages/slots')), /<div class="kn-accordion" data-kn-accordion-mode="multiple">/, 'an accordion whose headings are no questions is drawn without the questions fact');
+  assert.ok(graphOf('pages/slots').every((node) => ![node['@type']].flat().includes('FAQPage')), 'and the core names no questions on its page');
   // The page parts, each in a template of its kind (konzilo.md, The templates). A page with no hero: its title band, then
   // its loose blocks as a section, the heading beside its paragraphs.
   assert.match(main(built.page('pages/legal')), /^<section class="kn-band kn-section"><div class="kn-band-content"><header class="kn-section-head"><nav class="kn-breadcrumbs".*?<\/nav><hgroup class="kn-heading-group"><h1 class="kn-heading-group-heading" data-kn-type="heading-1">What we keep about you<\/h1><\/hgroup><\/header><\/div><\/section>\s*<section class="kn-band kn-section"><div class="kn-band-content"><header class="kn-section-head"><hgroup class="kn-heading-group"><h2 class="kn-heading-group-heading" id="what-we-keep" data-kn-type="heading-2">What we keep<\/h2><\/hgroup><\/header><div class="kn-section-body kn-body-text"><p>What you write in a form/s);

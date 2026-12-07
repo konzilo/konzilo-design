@@ -151,7 +151,8 @@
         "default": "many",
         "refusal": "An accordion opens one item at a time or many, not {value}."
       }
-    }
+    },
+    "questions": true
   },
   "tabs": {
     "label": "Tabs",
