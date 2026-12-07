@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.0] – 2026-12-07
+
 ### Changed
 
 - A link card, a choice's answer and its panel stand on the page's plate, white in light mode and the page's near-black in dark mode, on every coloured band: the tint, the brand band and the accent band of every brand colour. They stood on the raised grey there, which is as light as a tint, so that only its hue told the card from the band, and duller than a dark band's own white button. `surfaceOf` gives `page` on those grounds, and the generated core turns such a part written `raised` without its ground to `page` there, so a site sees its link cards on a coloured band turn white with no change of its own. The rule that finds a link card now meets only a card whose own heading holds the link, so an action card with a link card nested in it no longer turns with it (#66).
