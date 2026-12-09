@@ -1127,21 +1127,22 @@ test('a site built by the core draws every directive with the package\'s compone
   // The accordion's declaration says that it holds questions and answers, so the core names those it draws as questions in
   // the page's graph, an FAQPage beside the page's own type, and none where a heading is no question (issue #65).
   const graphOf = (path) => JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(built.page(path))[1])['@graph'];
-  const asked = graphOf('pages/garden/questions').find((node) => [node['@type']].flat().includes('FAQPage'));
+  const isFaqPage = (node) => [node['@type']].flat().includes('FAQPage');
+  const asked = graphOf('pages/garden/questions').find(isFaqPage);
   assert.ok(asked, 'a page whose accordion holds questions is an FAQPage');
   assert.deepEqual([asked['@type']].flat().at(-1), 'FAQPage');
   assert.deepEqual(asked.mainEntity, [{ '@type': 'Question', name: 'How long does it take?', acceptedAnswer: { '@type': 'Answer', text: 'A season.' } }]);
   assert.match(main(built.page('pages/slots')), /<div class="kn-accordion" data-kn-accordion-mode="multiple">/, 'an accordion whose headings are no questions is drawn without the questions fact');
-  assert.ok(graphOf('pages/slots').every((node) => ![node['@type']].flat().includes('FAQPage')), 'and the core names no questions on its page');
+  assert.ok(!graphOf('pages/slots').some(isFaqPage), 'and the core names no questions on its page');
   // A standalone Accordion with `faq` hands its questions to the core, which holds them with the body's in the page's one
   // FAQPage, in the page's order: the one drawn before the body first, then the body's, then the one after (issue #69).
   const standalone = built.page('asked');
   assert.doesNotMatch(standalone, /data-konzilo-questions/, 'the core takes every mark out');
   assert.equal((main(standalone).match(/<div class="kn-accordion"/g) ?? []).length, 3, 'and leaves every accordion drawn');
   const scripts = [...standalone.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(([, json]) => JSON.parse(json));
-  const pages = scripts.flatMap((script) => script['@graph'] ?? [script]).filter((node) => [node['@type']].flat().includes('FAQPage'));
-  assert.equal(pages.length, 1, 'one FAQPage on the page');
-  assert.deepEqual(pages[0].mainEntity.filter((node) => node['@type'] === 'Question').map(({ name, acceptedAnswer }) => [name, acceptedAnswer.text]), [
+  const faqPages = scripts.flatMap((script) => script['@graph'] ?? [script]).filter(isFaqPage);
+  assert.equal(faqPages.length, 1, 'one FAQPage on the page');
+  assert.deepEqual(faqPages[0].mainEntity.filter((node) => node['@type'] === 'Question').map(({ name, acceptedAnswer }) => [name, acceptedAnswer.text]), [
     ['Who plans it?', '<p>We do.</p>'],
     ['How long does it take?', 'A season.'],
     ['What does it cost?', '<p>A <strong>fee</strong>.</p>'],

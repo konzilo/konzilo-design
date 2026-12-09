@@ -113,7 +113,7 @@ test('FAQ hands its questions to the core by its mark, a plain FAQPage of its ow
   assert.equal(scripts.length, 1);
   const [script] = scripts;
   assert.ok('data-konzilo-questions' in script.attributes, 'the questions handed to the core, and no FAQPage of its own beside the core\'s');
-  assert.notEqual(script.attributes['data-konzilo-questions'], 'before-body', 'after the body unless it says otherwise');
+  assert.equal(script.attributes['data-konzilo-questions'], '', 'a bare mark: after the body unless it says otherwise');
   // The answer HTML is trusted build-time input; test JSON-LD separately from it.
   const data = JSON.parse(textOf(script));
   assert.equal(data['@context'], 'https://schema.org');

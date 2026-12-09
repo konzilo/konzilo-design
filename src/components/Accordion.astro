@@ -3,7 +3,7 @@ import { nextId } from './ids.js';
 import type { HTMLAttributes } from 'astro/types';
 import type { FaqItem, Level } from './content-types';
 import AccordionItem from './AccordionItem.astro';
-import { faqPage, groupAccordion } from './accordion.js';
+import { faqPageScript, groupAccordion } from './accordion.js';
 interface Props extends HTMLAttributes<'div'> {
   mode?: 'single' | 'multiple';
   items?: FaqItem[];
@@ -17,9 +17,9 @@ const name = mode === 'single' ? nextId('kn-accordion') : undefined;
 const content = groupAccordion((await Astro.slots.render('default')) ?? '', name);
 // With `faq`, its questions are handed to the Konzilo core's one FAQPage by the core's mark, `before-body` where the
 // template draws it before the page's body; without the core, the mark is a plain FAQPage (accordion.js).
-const asked = faq ? faqPage(items) : '';
+const mark = faq ? faqPageScript(items) : '';
 ---
 <div {...attributes} class:list={['kn-accordion', className]} data-kn-accordion-mode={mode} data-kn-variant={variant}>
   {items.length > 0 ? items.map(({ question, answer }) => <AccordionItem label={question} name={name} level={level}><Fragment set:html={answer} /></AccordionItem>) : <Fragment set:html={content} />}
 </div>
-{asked && <script type="application/ld+json" is:inline data-konzilo-questions={beforeBody ? 'before-body' : ''} set:html={asked} />}
+{mark && <script type="application/ld+json" is:inline data-konzilo-questions={beforeBody ? 'before-body' : ''} set:html={mark} />}

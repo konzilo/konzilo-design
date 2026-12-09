@@ -9,12 +9,12 @@ export function groupAccordion(markup, name) {
 }
 
 // The questions an Accordion with `faq` draws, as the JSON-LD of an FAQPage: each item with a question a `Question`, its
-// answer's text or HTML its `acceptedAnswer`'s `text`, every `<` written `<` so that no answer ends the script; ''
+// answer's text or HTML its `acceptedAnswer`'s `text`, every `<` written `\u003c` so that no answer ends the script; ''
 // where no item has a question. The Accordion writes it as the Konzilo core's mark of a template's questions,
 // `data-konzilo-questions`, which the core takes into the page's one FAQPage and which is a plain FAQPage on a page
 // without the core (docs/spec/directives.md, accordion). The core's own Questions leaves out an item without a question
 // the same way.
-export function faqPage(items = []) {
+export function faqPageScript(items = []) {
   const asked = items.filter(({ question }) => String(question ?? '').trim() !== '');
   if (asked.length === 0) return '';
   const mainEntity = asked.map(({ question, answer }) => ({ '@type': 'Question', name: String(question).trim(), acceptedAnswer: { '@type': 'Answer', text: String(answer ?? '') } }));
