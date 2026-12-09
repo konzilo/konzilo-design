@@ -828,6 +828,28 @@ before(async () => {
     '<html lang="en"><head><meta charset="utf-8"><title>A garden walk</title></head><body><main><PageBody title={false}><p>Read <a href="https://example.org/guide/">the guide</a>.</p><VideoPlayer title="A garden walk" poster="/walk.webp" sources={[{ src: \'/media/walk.webm\', type: \'video/webm\' }]} /></PageBody></main></body></html>',
     '',
   ].join('\n'));
+  // A page of the site's own that draws the questions page with a standalone Accordion with `faq` before its body and one
+  // after it, beside the body's accordion of questions (issue #69): the core holds them all in the page's one FAQPage.
+  write('src/pages/asked.astro', [
+    '---',
+    "import { getEntry, render } from 'astro:content';",
+    `import Body from '${CORE}/astro/Body.astro';`,
+    `import Head from '${CORE}/astro/Head.astro';`,
+    "import Accordion from '@kntnt/konzilo-design/components/Accordion.astro';",
+    "import PageBody from '@kntnt/konzilo-design/page-parts/PageBody.astro';",
+    "import { designPage } from '@kntnt/konzilo-design/design-props';",
+    "import design from '../../design/site.design.json';",
+    "import '@kntnt/konzilo-design/components.css';",
+    '',
+    "const entry = await getEntry('pages', 'garden/questions');",
+    'const { Content } = await render(entry);',
+    'designPage(Astro, { design, title: entry.data.title });',
+    "const first = [{ question: 'Who plans it?', answer: '<p>We do.</p>' }];",
+    "const last = [{ question: 'What does it cost?', answer: '<p>A <strong>fee</strong>.</p>' }, { question: 'Can I wait?', answer: '<p>Until spring.</p>' }];",
+    '---',
+    '<html lang="en"><head><meta charset="utf-8"><Head entry={entry} /></head><body><main><Accordion faq beforeBody items={first} /><PageBody><Body post={entry}><Content /></Body></PageBody><Accordion faq items={last} /></main></body></html>',
+    '',
+  ].join('\n'));
   write('src/components/Note.astro', '---\n// A component of the site\'s own: a note, its label as its slot.\n---\n<p class="site-note"><slot /></p>\n');
   write('src/components/TermPage.astro', [
     '---',
@@ -1111,6 +1133,20 @@ test('a site built by the core draws every directive with the package\'s compone
   assert.deepEqual(asked.mainEntity, [{ '@type': 'Question', name: 'How long does it take?', acceptedAnswer: { '@type': 'Answer', text: 'A season.' } }]);
   assert.match(main(built.page('pages/slots')), /<div class="kn-accordion" data-kn-accordion-mode="multiple">/, 'an accordion whose headings are no questions is drawn without the questions fact');
   assert.ok(graphOf('pages/slots').every((node) => ![node['@type']].flat().includes('FAQPage')), 'and the core names no questions on its page');
+  // A standalone Accordion with `faq` hands its questions to the core, which holds them with the body's in the page's one
+  // FAQPage, in the page's order: the one drawn before the body first, then the body's, then the one after (issue #69).
+  const standalone = built.page('asked');
+  assert.doesNotMatch(standalone, /data-konzilo-questions/, 'the core takes every mark out');
+  assert.equal((main(standalone).match(/<div class="kn-accordion"/g) ?? []).length, 3, 'and leaves every accordion drawn');
+  const scripts = [...standalone.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(([, json]) => JSON.parse(json));
+  const pages = scripts.flatMap((script) => script['@graph'] ?? [script]).filter((node) => [node['@type']].flat().includes('FAQPage'));
+  assert.equal(pages.length, 1, 'one FAQPage on the page');
+  assert.deepEqual(pages[0].mainEntity.filter((node) => node['@type'] === 'Question').map(({ name, acceptedAnswer }) => [name, acceptedAnswer.text]), [
+    ['Who plans it?', '<p>We do.</p>'],
+    ['How long does it take?', 'A season.'],
+    ['What does it cost?', '<p>A <strong>fee</strong>.</p>'],
+    ['Can I wait?', '<p>Until spring.</p>'],
+  ]);
   // The page parts, each in a template of its kind (konzilo.md, The templates). A page with no hero: its title band, then
   // its loose blocks as a section, the heading beside its paragraphs.
   assert.match(main(built.page('pages/legal')), /^<section class="kn-band kn-section"><div class="kn-band-content"><header class="kn-section-head"><nav class="kn-breadcrumbs".*?<\/nav><hgroup class="kn-heading-group"><h1 class="kn-heading-group-heading" data-kn-type="heading-1">What we keep about you<\/h1><\/hgroup><\/header><\/div><\/section>\s*<section class="kn-band kn-section"><div class="kn-band-content"><header class="kn-section-head"><hgroup class="kn-heading-group"><h2 class="kn-heading-group-heading" id="what-we-keep" data-kn-type="heading-2">What we keep<\/h2><\/hgroup><\/header><div class="kn-section-body kn-body-text"><p>What you write in a form/s);
