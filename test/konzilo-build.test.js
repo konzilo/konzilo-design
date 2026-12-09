@@ -1305,14 +1305,14 @@ test('the core\'s editor takes a designed site\'s body class, and builds the des
   const LOOK = ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'color', 'marginBlockStart', 'marginBlockEnd'];
   const PARTS = ['h2', 'h3', 'li', 'blockquote', 'table', 'figcaption'];
   const CAPTION = { page: 'caption', field: '[data-konzilo-table-caption]', look: [...LOOK, 'textAlign', 'paddingBlockEnd'] };
-  const looks = (tab, root, caption) => tab.evaluate(([root, parts, look, caption]) => {
+  const looks = (tab, root, captionSelector) => tab.evaluate(([root, parts, look, caption, captionLook]) => {
     const lookOf = (element, names) => {
       const style = getComputedStyle(element);
       return Object.fromEntries(names.map((name) => [name, style[name]]));
     };
     const text = document.querySelector(root);
-    return { ...Object.fromEntries(parts.map((part) => [part, lookOf(text.querySelector(part), look)])), caption: lookOf(text.querySelector(caption.selector), caption.look) };
-  }, [root, PARTS, LOOK, caption]);
+    return { ...Object.fromEntries(parts.map((part) => [part, lookOf(text.querySelector(part), look)])), caption: lookOf(text.querySelector(caption), captionLook) };
+  }, [root, PARTS, LOOK, captionSelector, CAPTION.look]);
   const [engine, type] = ENGINES.find(([name]) => name === 'chromium') ?? ENGINES[0];
   const server = await serve(join(site, 'dist'));
   const browser = await type.launch();
@@ -1321,7 +1321,7 @@ test('the core\'s editor takes a designed site\'s body class, and builds the des
       const tab = await browser.newPage({ viewport: { width: 1024, height: 900 }, colorScheme });
       await tab.goto(`${server.origin}/pages/text/`);
       const body = 'main .kn-body-text:has(> ul)';
-      const onPage = await looks(tab, body, { selector: CAPTION.page, look: CAPTION.look });
+      const onPage = await looks(tab, body, CAPTION.page);
       const paragraph = await tab.evaluate((body) => getComputedStyle(document.querySelector(`${body} > p`)).color, body);
       assert.notEqual(onPage.caption.color, paragraph, `${colorScheme}: the caption muted on the page`);
       const html = await tab.evaluate((body) => document.querySelector(body).innerHTML, body);
@@ -1339,7 +1339,7 @@ test('the core\'s editor takes a designed site\'s body class, and builds the des
         (table.closest('.konzilo-table') ?? table).before(line);
         caption.remove();
       });
-      assert.deepEqual(await looks(tab, '.konzilo-site-body', { selector: CAPTION.field, look: CAPTION.look }), onPage, `${engine}, ${colorScheme}`);
+      assert.deepEqual(await looks(tab, '.konzilo-site-body', CAPTION.field), onPage, `${engine}, ${colorScheme}`);
       await tab.close();
     }
   } finally {
