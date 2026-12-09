@@ -120,7 +120,9 @@ export async function wireSite(folder, { install = true } = {}) {
     throw new Error([
       `${site} is not a site as the Konzilo core's new-site made it, since these files are not the template's:`,
       ...changed.map((path) => `- ${path}`),
-      `Nothing was changed. wire rewrites or removes them, so it takes only a site new-site has just made from Konzilo ${TEMPLATE.releases[0]} or later, each of them as the template of Konzilo ${new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(TEMPLATE.releases)} has it. A site from a later Konzilo whose template changed one of them takes a later Konzilo Design.`,
+      `Nothing was changed. wire rewrites or removes these files, so it takes only a site that Konzilo's new-site has just made, from Konzilo ${TEMPLATE.releases[0]} or later, with each of these files as new-site wrote it.`,
+      `If you changed or removed one of them, restore it as new-site wrote it, or wire the site by hand: ${join(repo, 'docs/spec/konzilo.md')}, How a site takes its design.`,
+      'If the site comes from a Konzilo release newer than this Konzilo Design knows, update Konzilo Design to its latest release and run wire again.',
     ].join('\n'));
   }
 

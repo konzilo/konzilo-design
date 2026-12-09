@@ -46,10 +46,12 @@ test('wire names what it needs, and refuses a folder that is no site new-site ma
   assert.match(run.stderr, /src\/layouts\/Site\.astro/);
   assert.match(run.stderr, /src\/pages\/404\.astro/, 'a file the template has and the folder lacks is named too');
   assert.match(run.stderr, /Nothing was changed/);
-  // It says which templates it knows, every release's whose files it holds, from the first on, and what takes a later one.
-  const releases = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(template.releases);
-  assert.ok(run.stderr.includes(`from Konzilo ${template.releases[0]} or later, each of them as the template of Konzilo ${releases} has it.`), run.stderr);
-  assert.match(run.stderr, /A site from a later Konzilo whose template changed one of them takes a later Konzilo Design\./);
+  // It says which sites it takes, from the first release whose template it knows, and what to do: restore a file the
+  // developer changed or wire by hand, or, for a site from a newer release, update Konzilo Design.
+  assert.ok(run.stderr.includes(`from Konzilo ${template.releases[0]} or later`), run.stderr);
+  assert.match(run.stderr, /If you changed or removed one of them, restore it/);
+  assert.ok(run.stderr.includes(`wire the site by hand: ${join(repo, 'docs/spec/konzilo.md')}, How a site takes its design`), run.stderr);
+  assert.match(run.stderr, /newer than this Konzilo Design knows, update Konzilo Design to its latest release and run wire again\./);
   assert.deepEqual(snapshot(folder), before);
   assert.match(wire(join(scratch, 'nowhere')).stderr, /No such folder/);
 });
