@@ -1,6 +1,7 @@
 {
   "releases": [
-    "0.28.0"
+    "0.28.0",
+    "0.30.0"
   ],
   "rewritten": {
     "astro.config.mjs": [
@@ -25,7 +26,8 @@
       "0bd34e20fb3152d39b94161d1d13c6e70baa6b4f5dd0a4e5db5ed2af4d09f7b6"
     ],
     "src/pages/[...report].astro": [
-      "8818767369ac8904f9faccfdc14a1692f11a721b587365a716e7186d6734bcce"
+      "8818767369ac8904f9faccfdc14a1692f11a721b587365a716e7186d6734bcce",
+      "4dfd111ae043b1dbc5586457d80a860992ee63d95686982cf5b049994b545e5d"
     ],
     "src/pages/[...start].astro": [
       "daaa50ac422929afc4560d2a66109954ff869136c201f8165f026131bbc04145"

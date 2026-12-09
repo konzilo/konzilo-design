@@ -18,7 +18,9 @@ import { DESIGN_COMPONENT_CHECKS, DESIGN_COMPONENTS_FROM, DESIGN_DIRECTIVE_ELEME
 const repo = fileURLToPath(new URL('..', import.meta.url));
 const written = fileURLToPath(new URL('site/', import.meta.url));
 // The files of the core's template that the command rewrites and removes, each by the SHA-256 of every version of it
-// the command knows, and the core's releases whose template those are.
+// the command knows, and the core's releases whose template first had one of those versions. It only grows: a release
+// of the core that changes one of the files adds its version and the release, and none is ever removed, so a site made
+// from an earlier release still wires.
 export const TEMPLATE = JSON.parse(await readFile(new URL('template.json', import.meta.url), 'utf8'));
 export const DESIGN_FILE = 'design/site.design.json';
 const PACKAGE = '@kntnt/konzilo-design';
@@ -49,7 +51,7 @@ function asTemplate(text) {
 }
 
 // Each file the command would rewrite or remove that is missing or differs from every version of it the command knows.
-async function changedFiles(site) {
+export async function changedFiles(site) {
   const changed = [];
   for (const [path, hashes] of Object.entries({ ...TEMPLATE.rewritten, ...TEMPLATE.removed })) {
     const bytes = await read(join(site, path));
@@ -118,7 +120,7 @@ export async function wireSite(folder, { install = true } = {}) {
     throw new Error([
       `${site} is not a site as the Konzilo core's new-site made it, since these files are not the template's:`,
       ...changed.map((path) => `- ${path}`),
-      `Nothing was changed. wire rewrites or removes them, so it takes only a site new-site has just made, from the template of Konzilo ${TEMPLATE.releases.join(' or ')}.`,
+      `Nothing was changed. wire rewrites or removes them, so it takes only a site new-site has just made from Konzilo ${TEMPLATE.releases[0]} or later, each of them as the template of Konzilo ${new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(TEMPLATE.releases)} has it. A site from a later Konzilo whose template changed one of them takes a later Konzilo Design.`,
     ].join('\n'));
   }
 
