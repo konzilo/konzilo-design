@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.0] – 2026-12-09
+
 ### Added
 
 - `Accordion` takes `beforeBody`, for a template that draws it before the page's body, so its questions come before the body's in the page's one `FAQPage`; without it, they follow the body's (#69).
