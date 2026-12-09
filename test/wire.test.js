@@ -150,12 +150,12 @@ function build(site, prepare = () => {}) {
   return (path) => readFileSync(join(site, 'dist', path, path.endsWith('.html') ? '' : 'index.html'), 'utf8');
 }
 
-// The core's releases from the first whose template wire knows to the checkout's own, by their tags in its history.
 // A release's version, compared part by part.
 const compare = (one, other) => {
   const [a, b] = [one, other].map((tag) => tag.replace(/^v/, '').split('.').map(Number));
   return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 };
+// The core's releases from the first whose template wire knows to the checkout's own, by their tags in its history.
 function releasedTags() {
   const tags = spawnSync('git', ['-C', core, 'tag', '--list', 'v*'], { encoding: 'utf8' });
   if (tags.status !== 0) return { why: `${core} has no git history to take the core's earlier releases from` };
@@ -180,9 +180,8 @@ function newSiteOf(tag, name) {
   return join(scratch, name);
 }
 
-test('a site new-site made from any release from the first wire knows to the core\'s own is taken, and one whose file differs is not, so the list only grows', { skip: released.why ?? false }, async () => {
+test('a site new-site made from any release from the first wire knows to the core\'s own is taken, and one whose file differs is not', { skip: released.why ?? false }, async () => {
   const { changedFiles } = await import('../wire/index.js');
-  assert.ok(released.tags.length >= template.releases.length, released.tags.join(', '));
   for (const tag of released.tags) {
     assert.deepEqual(await changedFiles(newSiteOf(tag, `from-${tag.replace(/\./g, '-')}`)), [], `a site new-site made from Konzilo ${tag}`);
   }

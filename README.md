@@ -249,7 +249,8 @@ npm run gallery        # builds gallery/dist/index.html, every component in one 
 KONZILO_CORE=~/Projects/konzilo node --test test/konzilo-build.test.js
                        # builds a site with the Konzilo core's checkout and the packed package
 KONZILO_CORE=~/Projects/konzilo node --test test/wire.test.js
-                       # wires and builds sites the core's new-site makes, from its releases since 0.28.0
+                       # wires and builds a site the core's new-site makes, and checks a site from each of
+                       # its releases since 0.28.0 against wire's list
 ```
 
 Install the browsers once with `npx playwright-core install firefox webkit chromium`.
