@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- In the Konzilo core's body field, a table's caption is set as the page sets it: small, in the muted text, aligned to the start and with the same space under it, in both modes. It stood in the body's type, like a paragraph, since the field holds a caption as a line of its own above its table, which the rule for a caption in body text did not reach while it named the table inside `:is()`. The rule now names it as `.kn-body-text table caption`, which the core's field finds, and gives a caption the table's small type, which on a page it already had from its table, so nothing changes on a page. The hint in an empty caption and the field's own buttons keep their look. The choices left to the assistant, each of which the owner may veto, stand in `docs/spec/konzilo.md`, *Body text in the editor* (#67).
+
 ## [0.28.0] – 2026-12-07
 
 ### Added

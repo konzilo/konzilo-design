@@ -407,8 +407,8 @@ What you write in a form, for ninety days.
 
 What you do not, we do not keep.`;
 
-// A body of plain text, as the core's body field opens one too (issue #62): headings, a list, a quote, a table and a
-// figure.
+// A body of plain text, as the core's body field opens one too (issue #62): headings, a list, a quote, a table with its
+// caption (issue #67) and a figure.
 const TEXT = md`The lede.
 
 ## Beds
@@ -422,9 +422,15 @@ Words on beds.
 
 > A garden is never finished.
 
-| Bed | Kilos |
-| --- | --- |
-| Raised | 40 |
+<table>
+<caption>Yields by bed</caption>
+<thead>
+<tr><th>Bed</th><th>Kilos</th></tr>
+</thead>
+<tbody>
+<tr><td>Raised</td><td>40</td></tr>
+</tbody>
+</table>
 
 ![A bed of herbs](../media/${PICTURE})\
 The herb bed in May`;
@@ -1291,25 +1297,51 @@ test('the core\'s editor takes a designed site\'s body class, and builds the des
   assert.match(css, /--kn-text:/, 'the design\'s roles reach the field\'s text');
 
   // A body in the field's text, `.konzilo-site-body` with the class, the field's stylesheet alone, against the same body
-  // on its page: its headings, list, quotation, table and figure's caption take the type, colour and spacing there that
-  // they take on the page. One engine is enough, since the rules are the page's own.
+  // on its page: its headings, list, quotation, table, table's caption and figure's caption take the type, colour and
+  // spacing there that they take on the page, in both modes. One engine is enough, since the rules are the page's own.
+  // The field holds a table's caption as a paragraph of its own above its table, which the core marks
+  // `data-konzilo-table-caption`, and the page as the table's `caption` (issue #67): the same size, colour, alignment
+  // and space under it in both.
   const LOOK = ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'color', 'marginBlockStart', 'marginBlockEnd'];
   const PARTS = ['h2', 'h3', 'li', 'blockquote', 'table', 'figcaption'];
-  const looks = (tab, root) => tab.evaluate(([root, parts, look]) => Object.fromEntries(parts.map((part) => {
-    const style = getComputedStyle(document.querySelector(root).querySelector(part));
-    return [part, Object.fromEntries(look.map((name) => [name, style[name]]))];
-  })), [root, PARTS, LOOK]);
+  const CAPTION = { page: 'caption', field: '[data-konzilo-table-caption]', look: [...LOOK, 'textAlign', 'paddingBlockEnd'] };
+  const looks = (tab, root, caption) => tab.evaluate(([root, parts, look, caption]) => {
+    const lookOf = (element, names) => {
+      const style = getComputedStyle(element);
+      return Object.fromEntries(names.map((name) => [name, style[name]]));
+    };
+    const text = document.querySelector(root);
+    return { ...Object.fromEntries(parts.map((part) => [part, lookOf(text.querySelector(part), look)])), caption: lookOf(text.querySelector(caption.selector), caption.look) };
+  }, [root, PARTS, LOOK, caption]);
   const [engine, type] = ENGINES.find(([name]) => name === 'chromium') ?? ENGINES[0];
   const server = await serve(join(site, 'dist'));
   const browser = await type.launch();
   try {
-    const tab = await browser.newPage({ viewport: { width: 1024, height: 900 } });
-    await tab.goto(`${server.origin}/pages/text/`);
-    const body = 'main .kn-body-text:has(> ul)';
-    const onPage = await looks(tab, body);
-    const html = await tab.evaluate((body) => document.querySelector(body).innerHTML, body);
-    await tab.setContent(`<!doctype html><html lang="en"><head><style>${css}</style></head><body><div class="ProseMirror konzilo-site-body kn-body-text" contenteditable="true" translate="no">${html}</div></body></html>`);
-    assert.deepEqual(await looks(tab, '.konzilo-site-body'), onPage, engine);
+    for (const colorScheme of ['light', 'dark']) {
+      const tab = await browser.newPage({ viewport: { width: 1024, height: 900 }, colorScheme });
+      await tab.goto(`${server.origin}/pages/text/`);
+      const body = 'main .kn-body-text:has(> ul)';
+      const onPage = await looks(tab, body, { selector: CAPTION.page, look: CAPTION.look });
+      const paragraph = await tab.evaluate((body) => getComputedStyle(document.querySelector(`${body} > p`)).color, body);
+      assert.notEqual(onPage.caption.color, paragraph, `${colorScheme}: the caption muted on the page`);
+      const html = await tab.evaluate((body) => document.querySelector(body).innerHTML, body);
+      await tab.setContent(`<!doctype html><html lang="en"><head><style>${css}</style></head><body><div class="ProseMirror konzilo-site-body kn-body-text" contenteditable="true" translate="no">${html}</div></body></html>`);
+      // The caption as the field draws it: a paragraph of its own, directly before its table where the field's table
+      // stands, and no caption in the table.
+      await tab.evaluate(() => {
+        const caption = document.querySelector('.konzilo-site-body caption');
+        const line = document.createElement('p');
+        line.className = 'konzilo-table-caption';
+        line.setAttribute('data-konzilo-table-caption', '');
+        line.dataset.hint = 'The table’s title';
+        line.append(...caption.childNodes);
+        const table = caption.closest('table');
+        (table.closest('.konzilo-table') ?? table).before(line);
+        caption.remove();
+      });
+      assert.deepEqual(await looks(tab, '.konzilo-site-body', { selector: CAPTION.field, look: CAPTION.look }), onPage, `${engine}, ${colorScheme}`);
+      await tab.close();
+    }
   } finally {
     await browser.close();
     await server.close();

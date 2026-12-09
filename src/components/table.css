@@ -3,7 +3,12 @@
   /* Breakout geometry may exceed the reading column, while scrolling stays local. */
   .kn-table-scroll[data-kn-width]:not([data-kn-width="narrow"]) { max-inline-size: none; }
   :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) { inline-size: 100%; border-collapse: collapse; color: var(--kn-text); font-family: var(--kn-typeface-main); font-size: var(--kn-type-small-size); line-height: var(--kn-type-small-line-height); font-weight: var(--kn-type-small-weight); letter-spacing: var(--kn-type-small-letter-spacing); }
-  :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) caption { caption-side: top; text-align: start; color: var(--kn-text-muted); font-size: var(--kn-type-small-size); padding-block-end: 0.75em; }
+  /* A table's caption, its title, above it, small and muted. A caption in body text is named as `.kn-body-text table
+     caption`, outside `:is()`, the form in which the Konzilo core's body field finds a rule for a caption and rewrites it
+     for the caption it holds as a line of its own above its table (konzilo.md, Body text in the editor). That line
+     inherits nothing from the table, so the rule gives it the table's small type too, which the page's caption has
+     from its table already (issue #67, the assistant's choice). */
+  :is(.kn-table, .kn-table-scroll > table) caption, .kn-body-text table caption { caption-side: top; text-align: start; color: var(--kn-text-muted); font-family: var(--kn-typeface-main); font-size: var(--kn-type-small-size); line-height: var(--kn-type-small-line-height); font-weight: var(--kn-type-small-weight); letter-spacing: var(--kn-type-small-letter-spacing); padding-block-end: 0.75em; }
   /* A table's note, such as the source of its figures, under it: the figcaption of the figure the Konzilo core writes
      round a table with a note, `.konzilo-table-figure` (konzilo.md, A table), and of the Table component's, which draws
      the same. The note stands after the scrolling box, so a wide table scrolls without it, in a Figure caption's look,
