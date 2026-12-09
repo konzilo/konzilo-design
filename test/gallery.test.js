@@ -390,9 +390,14 @@ test('the six content families render complete examples and the lab includes tab
   const names = all(one(tree, '#accordion-single'), 'details').map((node) => node.attributes.name);
   assert.ok(names[0] && names.every((name) => name === names[0]));
   assert.ok(all(one(tree, '#accordion-multiple'), 'details').every((node) => !('name' in node.attributes)));
-  const faq = JSON.parse(textOf(one(tree, 'script[type="application/ld+json"]')));
+  // The FAQ's questions, in the gallery's one FAQPage: the Konzilo core's mark, which no core takes out here, so the page
+  // keeps it as its structured data (issue #69).
+  const scripts = all(tree, 'script[type="application/ld+json"]');
+  assert.equal(scripts.length, 1);
+  assert.ok('data-konzilo-questions' in scripts[0].attributes);
+  const faq = JSON.parse(textOf(scripts[0]));
   assert.equal(faq['@type'], 'FAQPage');
-  assert.equal(faq.mainEntity.length, all(one(tree, '#accordion-faq'), 'details').length);
+  assert.deepEqual(faq.mainEntity.map(({ name }) => name), all(one(tree, '#accordion-faq'), 'summary').map((node) => textOf(node).trim()));
   assert.ok(all(one(tree, '#breadcrumbs-long'), 'li').length > all(one(tree, '#breadcrumbs-short'), 'li').length);
   const sample = parse(labDocument());
   for (const cls of ['kn-table-scroll', 'kn-callout', 'kn-breadcrumbs']) assert.ok(one(sample, `.${cls}`));

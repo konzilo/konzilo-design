@@ -103,19 +103,36 @@ test('Accordion groups slotted details per instance, multiple omits names, and i
   assert.equal(one(multiple, 'summary svg').attributes['aria-hidden'], 'true');
 });
 
-test('FAQ emits matching structured data only when requested with items and escapes script boundaries', async () => {
+test('FAQ hands its questions to the core by its mark, a plain FAQPage of its own where no core takes it, only when requested with items', async () => {
   const items = [{ question: 'What is ready?', answer: '<p>The <strong>notebook</strong>.</p>' }, { question: 'Is this literal?', answer: '</script><script>unexpected()</script>' }];
   const html = await render('Accordion', { faq: true, items });
   const tree = parse(html);
+  // One script, and that the core's mark of a template's questions (the core's docs/site-design.md, ADR 0090): the core
+  // takes it out of the page into its one graph; without the core it stays a plain FAQPage.
+  const scripts = all(tree, 'script[type="application/ld+json"]');
+  assert.equal(scripts.length, 1);
+  const [script] = scripts;
+  assert.ok('data-konzilo-questions' in script.attributes, 'the questions handed to the core, and no FAQPage of its own beside the core\'s');
+  assert.notEqual(script.attributes['data-konzilo-questions'], 'before-body', 'after the body unless it says otherwise');
   // The answer HTML is trusted build-time input; test JSON-LD separately from it.
-  const script = one(tree, 'script[type="application/ld+json"]');
   const data = JSON.parse(textOf(script));
+  assert.equal(data['@context'], 'https://schema.org');
   assert.equal(data['@type'], 'FAQPage');
-  assert.deepEqual(data.mainEntity.map((entry) => [entry.name, entry.acceptedAnswer.text]), items.map((entry) => [entry.question, entry.answer]));
-  assert.doesNotMatch(textOf(script), /<\/script>/i);
+  assert.deepEqual(data.mainEntity, [
+    { '@type': 'Question', name: 'What is ready?', acceptedAnswer: { '@type': 'Answer', text: '<p>The <strong>notebook</strong>.</p>' } },
+    { '@type': 'Question', name: 'Is this literal?', acceptedAnswer: { '@type': 'Answer', text: '</script><script>unexpected()</script>' } },
+  ]);
+  assert.doesNotMatch(textOf(script), /</, 'no answer ends the script');
   assert.equal(all(tree, 'details').length, items.length);
   assert.equal(one(tree, 'details strong')?.name, 'strong');
-  for (const props of [{ items }, { faq: true }, { faq: true, items: [] }]) assert.equal(one(parse(await render('Accordion', props)), 'script[type="application/ld+json"]'), undefined);
+  // Drawn before the page's body, it says so, and the core puts its questions before the body's.
+  const before = one(parse(await render('Accordion', { faq: true, beforeBody: true, items })), 'script[data-konzilo-questions]');
+  assert.equal(before.attributes['data-konzilo-questions'], 'before-body');
+  // An item without a question is drawn, but names no question, as the core's own Questions leaves it out.
+  const blank = parse(await render('Accordion', { faq: true, items: [{ question: ' ', answer: '<p>Nothing asked.</p>' }, items[0]] }));
+  assert.equal(all(blank, 'details').length, 2);
+  assert.deepEqual(JSON.parse(textOf(one(blank, 'script[data-konzilo-questions]'))).mainEntity.map(({ name }) => name), ['What is ready?']);
+  for (const props of [{ items }, { faq: true }, { faq: true, items: [] }, { faq: true, items: [{ question: '', answer: '<p>Nothing asked.</p>' }] }]) assert.equal(one(parse(await render('Accordion', props)), 'script[type="application/ld+json"]'), undefined);
 });
 
 test('Quotation uses figure, blockquote, optional attribution and source without inventing an empty caption', async () => {

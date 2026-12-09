@@ -115,7 +115,8 @@ test('every component has a typed wrapper; only the declared client entries, the
       assert.equal(followingMenuLoader('/_astro/scroll-markers-polyfill.js'), `<script data-kn-polyfill="scroll-markers">(function(){const src = "/_astro/scroll-markers-polyfill.js";\nif (!CSS.supports('scroll-target-group: auto')) import(src);})();</script>`);
     } else if (name === 'Accordion.astro') {
       assert.equal([...source.matchAll(/<script/g)].length, 1);
-      assert.match(source, /<script type="application\/ld\+json" is:inline set:html=/);
+      // Its FAQ's questions, as the core's mark of a template's questions, inert data (issue #69).
+      assert.match(source, /<script type="application\/ld\+json" is:inline data-konzilo-questions=\{[^}]*\} set:html=/);
     } else assert.doesNotMatch(source, /<script/);
     assert.doesNotMatch(source, /<h[1-6]\b/);
   }
