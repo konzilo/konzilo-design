@@ -248,6 +248,8 @@ npm test               # all tests; browser tests need Playwright's browsers
 npm run gallery        # builds gallery/dist/index.html, every component in one page, in the example design
 KONZILO_CORE=~/Projects/konzilo node --test test/konzilo-build.test.js
                        # builds a site with the Konzilo core's checkout and the packed package
+KONZILO_CORE=~/Projects/konzilo node --test test/wire.test.js
+                       # wires and builds sites the core's new-site makes, from its releases since 0.28.0
 ```
 
 Install the browsers once with `npx playwright-core install firefox webkit chromium`.

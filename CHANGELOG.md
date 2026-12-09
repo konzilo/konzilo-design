@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `wire` wires a site made from Konzilo 0.30.0 or later, as it does one from 0.28.0. Konzilo 0.30.0 changed a comment in the template's `src/pages/[...report].astro`, so `wire` refused every site `new-site` made from 0.30.0 on, naming that file. `wire/template.json` now holds every version of each file it rewrites or removes, from Konzilo 0.28.0 to 0.34.0, and its list only grows, so a site from an earlier release still wires; it still refuses a file it does not know, naming it and writing nothing, and its refusal now says that a site from a later Konzilo whose template changed one of them takes a later Konzilo Design. `test/wire.test.js`, run against the core's release, takes a site made by each release's own `new-site` from 0.28.0 on, and a design release runs it, so a stale list is caught before the release. A choice the owner may veto: the list grows with each core release that changes one of its files, in the same lockstep, rather than `wire` rewriting files it does not know (`docs/spec/konzilo.md`, *How a site takes its design*) (#68).
+
 ## [0.28.0] – 2026-12-07
 
 ### Added

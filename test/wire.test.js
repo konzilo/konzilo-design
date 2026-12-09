@@ -2,7 +2,9 @@
 // konzilo.md, How a site takes its design). What needs no core runs always: the refusals of a folder that is no such site
 // and of a site already wired. What does is opt-in, as test/konzilo-build.test.js is: set KONZILO_CORE to a checkout of the
 // core's release, its packages installed, and the core's own `new-site` makes the sites, the command wires them, and the
-// core's Astro builds them, so the command is held to the template of that release.
+// core's Astro builds them, so the command is held to the template of that release. Where the checkout has the core's
+// history, each release from the first wire knows to that one makes a site from its own template too, so that none it
+// took is refused. A design release runs this file against the core's release (konzilo/konzilo's docs/agents/packages.md).
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -44,7 +46,10 @@ test('wire names what it needs, and refuses a folder that is no site new-site ma
   assert.match(run.stderr, /src\/layouts\/Site\.astro/);
   assert.match(run.stderr, /src\/pages\/404\.astro/, 'a file the template has and the folder lacks is named too');
   assert.match(run.stderr, /Nothing was changed/);
-  assert.match(run.stderr, new RegExp(template.releases.at(-1).replace(/\./g, '\\.')), 'it says which template it knows');
+  // It says which templates it knows, every release's whose files it holds, from the first on, and what takes a later one.
+  const releases = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(template.releases);
+  assert.ok(run.stderr.includes(`from Konzilo ${template.releases[0]} or later, each of them as the template of Konzilo ${releases} has it.`), run.stderr);
+  assert.match(run.stderr, /A site from a later Konzilo whose template changed one of them takes a later Konzilo Design\./);
   assert.deepEqual(snapshot(folder), before);
   assert.match(wire(join(scratch, 'nowhere')).stderr, /No such folder/);
 });
@@ -142,6 +147,51 @@ function build(site, prepare = () => {}) {
   assert.equal(built.status, 0, `${built.stdout}\n${built.stderr}`);
   return (path) => readFileSync(join(site, 'dist', path, path.endsWith('.html') ? '' : 'index.html'), 'utf8');
 }
+
+// The core's releases from the first whose template wire knows to the checkout's own, by their tags in its history.
+// A release's version, compared part by part.
+const compare = (one, other) => {
+  const [a, b] = [one, other].map((tag) => tag.replace(/^v/, '').split('.').map(Number));
+  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+};
+function releasedTags() {
+  const tags = spawnSync('git', ['-C', core, 'tag', '--list', 'v*'], { encoding: 'utf8' });
+  if (tags.status !== 0) return { why: `${core} has no git history to take the core's earlier releases from` };
+  const first = template.releases[0];
+  const own = JSON.parse(readFileSync(join(core, 'package.json'), 'utf8')).version;
+  const all = tags.stdout.split('\n').filter((tag) => /^v\d+\.\d+\.\d+$/.test(tag));
+  if (!all.includes(`v${first}`)) return { why: `${core}'s history has no tag v${first}` };
+  return { tags: all.filter((tag) => compare(tag, first) >= 0 && compare(tag, own) <= 0).sort(compare) };
+}
+const released = why ? { why } : releasedTags();
+
+// A site as a release's own new-site made it from that release's template, both taken from the core's history.
+function newSiteOf(tag, name) {
+  const checkout = join(scratch, `core-${tag}`);
+  if (!existsSync(checkout)) {
+    mkdirSync(checkout);
+    const archive = spawnSync('git', ['-C', core, 'archive', '--format=tar', tag, 'bin/new-site', 'scripts/versions', 'versions.env', 'site-template/files']);
+    assert.equal(archive.status, 0, archive.stderr?.toString());
+    execFileSync('tar', ['-xf', '-', '-C', checkout], { input: archive.stdout });
+  }
+  execFileSync('sh', [join(checkout, 'bin/new-site'), name], { cwd: scratch, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 'test@example.com' } });
+  return join(scratch, name);
+}
+
+test('a site new-site made from any release from the first wire knows to the core\'s own is taken, and one whose file differs is not, so the list only grows', { skip: released.why ?? false }, async () => {
+  const { changedFiles } = await import('../wire/index.js');
+  assert.ok(released.tags.length >= template.releases.length, released.tags.join(', '));
+  for (const tag of released.tags) {
+    assert.deepEqual(await changedFiles(newSiteOf(tag, `from-${tag.replace(/\./g, '-')}`)), [], `a site new-site made from Konzilo ${tag}`);
+  }
+  // Each release the list names is one whose template it takes.
+  for (const release of template.releases) assert.ok(released.tags.includes(`v${release}`), release);
+  // A site from the first, with a file of its own, is refused for that file alone.
+  const site = newSiteOf(`v${template.releases[0]}`, 'first-changed');
+  const report = join(site, 'src/pages/[...report].astro');
+  writeFileSync(report, `${readFileSync(report, 'utf8')}<!-- the site's own -->\n`);
+  assert.deepEqual(await changedFiles(site), ['src/pages/[...report].astro']);
+});
 
 test('the template wire knows is the core\'s release\'s', { skip: why ?? false }, () => {
   const files = join(core, 'site-template/files');
