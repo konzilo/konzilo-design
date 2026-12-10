@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.0] – 2026-12-10
+
 ### Fixed
 
 - The marker before *Services and what they store* in the core's privacy settings, and the chevron before each purpose in the design's own consent settings, point towards the text's end while closed and down while open, as a disclosure triangle before its label does: right on a left-to-right page and left on a right-to-left one. They pointed down while closed and up while open, as an accordion's chevron at the end of its row does. Every other arrow the design draws already followed the convention for where it sits and is unchanged: the accordion's and the menu button's chevrons point down closed and up open, a select's arrow points down, and an arrow that leads on, and the mark between the steps of a trail, point the way of the writing (#72).
