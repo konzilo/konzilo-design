@@ -276,10 +276,14 @@
   .konzilo-consent-category-name, .konzilo-consent-service-name { margin: 0; font: inherit; font-weight: var(--kn-type-heading-6-weight); }
   :is(.konzilo-consent-count, .konzilo-consent-always) { color: var(--kn-text-muted); font-size: var(--kn-type-small-size); line-height: var(--kn-type-small-line-height); font-weight: var(--kn-type-small-weight); }
   .konzilo-consent-description { margin-block: 0.25em 0.5em; }
-  .konzilo-consent-services > summary { display: flex; align-items: center; gap: 0.6em; min-block-size: 2.75rem; cursor: pointer; list-style: none; }
+  /* The marker stands before its label, so it is a disclosure triangle, as a browser's own: towards the text's end while
+     closed, down while open. Its two strokes are the corner of a box turned an eighth, and the turn is mirrored where the
+     text runs from right to left, as the strokes are. */
+  .konzilo-consent-services > summary { --kn-disclosure-direction: 1; display: flex; align-items: center; gap: 0.6em; min-block-size: 2.75rem; cursor: pointer; list-style: none; }
+  .konzilo-consent-services > summary:dir(rtl) { --kn-disclosure-direction: -1; }
   .konzilo-consent-services > summary::marker, .konzilo-consent-services > summary::-webkit-details-marker { display: none; content: ""; }
-  .konzilo-consent-services > summary::before { content: ""; flex: none; inline-size: 0.5em; block-size: 0.5em; margin-inline: 0.2em; border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor; rotate: 45deg; transition: rotate var(--kn-duration-feedback) var(--kn-easing-standard); }
-  .konzilo-consent-services[open] > summary::before { rotate: 225deg; }
+  .konzilo-consent-services > summary::before { content: ""; flex: none; inline-size: 0.5em; block-size: 0.5em; margin-inline: 0.2em; border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor; rotate: calc(-45deg * var(--kn-disclosure-direction)); transition: rotate var(--kn-duration-feedback) var(--kn-easing-standard); }
+  .konzilo-consent-services[open] > summary::before { rotate: calc(45deg * var(--kn-disclosure-direction)); }
   .konzilo-consent-services > ul { margin: 0; padding: 0; list-style: none; }
   .konzilo-consent-service { padding-block: 0.75em; border-block-start: 1px solid var(--kn-border); }
   .konzilo-consent-facts { display: grid; grid-template-columns: fit-content(14em) minmax(0, 1fr); gap: 0.25em 0.75em; margin: 0; font-size: var(--kn-type-small-size); line-height: var(--kn-type-small-line-height); overflow-wrap: anywhere; }

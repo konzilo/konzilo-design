@@ -14,8 +14,11 @@
   .kn-consent-category { background: var(--kn-background-alt); border: 1px solid var(--kn-border); border-radius: var(--kn-radius-control); }
   .kn-consent-category > summary { display: flex; align-items: center; gap: 1em; padding: 0.9em; cursor: pointer; list-style: none; }
   .kn-consent-category > summary::marker, .kn-consent-category > summary::-webkit-details-marker { display: none; content: ""; }
-  .kn-consent-chevron { flex: none; transition: rotate var(--kn-duration-feedback) var(--kn-easing-standard); }
-  .kn-consent-category[open] > summary > .kn-consent-chevron { rotate: 180deg; }
+  /* The chevron stands before its label, so it is a disclosure triangle's: towards the text's end while closed, down
+     while open. */
+  .kn-consent-chevron { flex: none; rotate: -90deg; transition: rotate var(--kn-duration-feedback) var(--kn-easing-standard); }
+  .kn-consent-chevron:dir(rtl) { rotate: 90deg; }
+  .kn-consent-category[open] > summary > .kn-consent-chevron { rotate: 0deg; }
   .kn-consent-category-label { display: grid; gap: 0.2em; flex: 1; font-weight: var(--kn-type-heading-6-weight); }
   .kn-consent-category-label > span, .kn-consent-always { color: var(--kn-text-muted); font-weight: var(--kn-type-small-weight); }
   .kn-consent-category-content { padding: 0.9em; border-block-start: 1px solid var(--kn-border); }
