@@ -80,7 +80,7 @@ const headerFor = headerProps({ ...header, language: true }, project, {
 
 // The publisher's details, each line, where the publisher has a name.
 const publisher = settings.search?.publisher ?? {};
-const postalAddress = postalAddressOf(publisher);
+const postalAddress = postalAddressOf(publisher, Astro.url);
 const supervisoryAuthority = oneLine(publisher.supervisoryAuthority);
 // The cells the publisher's details and the consent controls stand in: lower A1
 // and B2, or where the design has one off, the next it has on.

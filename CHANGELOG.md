@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `wire` wires a site made from Konzilo 0.36.0 or later. Konzilo 0.36.0 changed the template's `src/layouts/Site.astro`: the publisher's postal address is written by `postalAddress(publisher, Astro.url)`, since the core's helper now names the publisher's country in the page's language and refuses a call without it, so `wire` refused every site `new-site` made from 0.36.0 on, naming that file. `wire/template.json` now holds that file's version from 0.36.0 too, with the release in `releases`, removing none, so a site from 0.28.0 on still wires. The layout `wire` writes in its place passes the page's language as well, so the footer of a wired site on Konzilo 0.36.0 names the publisher's country, *Sverige* on a Swedish page and *Sweden* on an English one, rather than failing its build (konzilo/konzilo#258).
+
+### Wired sites
+
+- A site `wire` wired before this release that takes Konzilo 0.36.0 or later passes the page's language in its own `src/layouts/Site.astro`, as Konzilo's changelog says of a site's own template: `postalAddressOf(publisher)` becomes `postalAddressOf(publisher, Astro.url)`; without it the build stops, naming `postalAddress()`. With an earlier core it builds as before (konzilo/konzilo#258).
+
 ## [0.29.0] – 2026-12-09
 
 ### Added

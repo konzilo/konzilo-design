@@ -84,6 +84,9 @@ test('what wire writes stands in the repository, for every file of the template 
   assert.match(layout, /headerProps\(\{ \.\.\.header, language: true \}, project, \{[\s\S]*?languages: languageProps\(switcher\)/);
   // The publisher's details and the consent controls stand in the cells footerSlot() finds, never in a fixed one.
   assert.doesNotMatch(layout, /slot="(?:upper|lower)-[ab][12]"/);
+  // The publisher's postal address takes the page's language, which the core's postalAddress() names its country in and,
+  // from Konzilo 0.36.0, refuses a call without.
+  assert.match(layout, /postalAddressOf\(publisher, Astro\.url\)/);
 });
 
 test('the layout leads the header\'s search to the search page in the page\'s language, as the core gives it, whatever shape the site description gives its address in', () => {
