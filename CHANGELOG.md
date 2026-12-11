@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- The presentation, the gallery and the tests resolve `css-what` 8.1.0, up from 7.0.0, past three advisories: GHSA-4x64-245j-54h4, structural delimiters accepted and written back out in a selector, and GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff, the call stack overflowed by a deeply nested selector as it is parsed and as it is written. It comes in through Astro's `svgo` 4.1.0, the latest, which asks for `css-what` ^7.0.0 and `css-select` ^6.0.0, so `package.json`'s `overrides` hold `css-what` at 8.1.0 and `css-select` at 7.0.0, the release that asks for `css-what` ^8.0.0, as the core's do. Both go once an `svgo` release asks for `css-what` 8.1.0 or later itself. Nothing the package publishes changes, since an override reaches only the package that sets it: a site takes its own from the core's template. `THIRD-PARTY.md` follows the new lock (#73).
+
 ## [0.31.0] – 2026-12-10
 
 ### Fixed
