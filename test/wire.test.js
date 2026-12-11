@@ -236,6 +236,8 @@ test('a site new-site has just made, with no design file, wired by one command, 
   assert.equal(manifest.dependencies['@kntnt/konzilo-design'], `file:vendor/kntnt-konzilo-design-${version}.tgz`);
   assert.ok(existsSync(join(site, `vendor/kntnt-konzilo-design-${version}.tgz`)));
   assert.deepEqual(Object.keys(manifest.dependencies), [CORE, '@kntnt/konzilo-design', 'astro']);
+  // The rest of the manifest is the template's, its overrides among it, since wire edits the file rather than writing it.
+  assert.deepEqual(manifest.overrides, JSON.parse(readFileSync(join(core, 'site-template/files/package.json'), 'utf8')).overrides);
 
   // The configuration: fromDesign in place of the template's styles, tokens and body class, the package's directives
   // beside the site's form, and its presentations in place of the template's.

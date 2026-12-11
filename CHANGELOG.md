@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The presentation, the gallery and the tests resolve `css-what` 8.1.0, up from 7.0.0, past three advisories: GHSA-4x64-245j-54h4, structural delimiters accepted and written back out in a selector, and GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff, the call stack overflowed by a deeply nested selector as it is parsed and as it is written. It comes in through Astro's `svgo` 4.1.0, the latest, which asks for `css-what` ^7.0.0 and `css-select` ^6.0.0, so `package.json`'s `overrides` hold `css-what` at 8.1.0 and `css-select` at 7.0.0, the release that asks for `css-what` ^8.0.0, as the core's do. Both go once an `svgo` release asks for `css-what` 8.1.0 or later itself. Nothing the package publishes changes, since an override reaches only the package that sets it: a site takes its own from the core's template. `THIRD-PARTY.md` follows the new lock (#73).
 
+### Fixed
+
+- `wire` wires a site made from Konzilo 0.38.0 or later. Konzilo 0.38.0 changed the template's `package.json`: a new site's `overrides` hold `css-select` at 7.0.0 and `css-what` at 8.1.0, past three advisories, so `wire` refused every site `new-site` made from 0.38.0 on, naming that file. `wire/template.json` now holds that file's version from 0.38.0 too, with the release in `releases`, removing none, so a site from 0.28.0 on still wires. A wired site keeps the overrides, since `wire` edits the site's `package.json` in place, adding its pin of the package, rather than writing one of its own (konzilo/konzilo#271).
+
 ## [0.31.0] – 2026-12-10
 
 ### Fixed
