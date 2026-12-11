@@ -1,6 +1,6 @@
 {
   "name": "@kntnt/konzilo-design",
-  "version": "0.31.0",
+  "version": "0.31.1",
   "description": "A design system generator with a visual tool: from a few inputs, a checked design system for any website, with a presentation, CSS, components and a DESIGN.md export.",
   "private": true,
   "license": "AGPL-3.0-or-later",
