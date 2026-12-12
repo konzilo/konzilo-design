@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.32.1] – 2026-12-12
+
 ### Fixed
 
 - On a built site, in Chrome, Edge and Safari, the shade at the edge of a table that scrolls no longer stands on the start side at rest, and each shade now comes in over the first 2rem of scrolling and goes over the last instead of switching at once. A table that overflows by less than 2rem shows a whole shade while there is more to scroll (#74).
