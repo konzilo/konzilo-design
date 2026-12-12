@@ -151,8 +151,12 @@
      that a cover hides its shade until the table's end has moved past that edge, over the first 2rem of scrolling;
      each cover is opaque across its whole shade. WebKit places a background that travels with what scrolls wrongly
      in a box read from right to left, so where the engine has scroll timelines, as Chromium and WebKit have, the
-     box's own timeline sets each shade's width instead, over the first and the last 2rem of scrolling, with no
-     covers; Gecko, which has none, draws the covers right. */
+     box's own timeline sets each shade's width instead, over the first and the last 2rem of scrolling, or over the
+     whole scroll where a table overflows by less, so that a shade stands whole at rest whenever there is more to
+     scroll, with no covers; Gecko, which has none, draws the covers right, which bare a shade only as far as the
+     table's end has moved past the edge, so little or none on a table that overflows by less than 0.875rem. The
+     animation is written in longhands with a duration of `auto`: Lightning CSS, which minifies a site's styles,
+     writes the shorthand out with `0s`, and a scroll timeline then shows each shade's end state at once. */
   @media not print {
     :is(.kn-table-scroll, .konzilo-table, .kn-body-text table:not(.kn-table, .kn-table-scroll > table, .konzilo-table > table)) {
       --kn-table-shade: color-mix(in srgb, var(--kn-text) 20%, transparent);
@@ -170,9 +174,12 @@
         background-position: 0 0, 100% 0;
         background-size: var(--kn-table-cue-start) 100%, var(--kn-table-cue-end) 100%;
         background-attachment: scroll;
-        animation: kn-table-cue-start linear both, kn-table-cue-end linear both;
+        animation-name: kn-table-cue-start, kn-table-cue-end;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
         animation-timeline: scroll(self inline);
-        animation-range: 0 2rem, calc(100% - 2rem) 100%;
+        animation-range: 0 min(2rem, 100%), max(100% - 2rem, 0%) 100%;
         &:dir(rtl) { background-size: var(--kn-table-cue-end) 100%, var(--kn-table-cue-start) 100%; }
       }
     }

@@ -9,6 +9,7 @@ import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright-core';
+import { transform } from 'lightningcss';
 import { derive } from '../src/generator/index.js';
 import { coreCss } from '../src/css/index.js';
 import { componentsCss } from '../src/css/components.js';
@@ -229,6 +230,81 @@ test('a shade shows at an edge only while there is more to scroll that way, on t
     assert.ok(await shade(wide, endSide) <= 2, `${label}: scrolled to the end, no shade on the end side, and no patch`);
     assert.ok(await shade(wide, startSide) >= 8, `${label}: scrolled to the end, a shade on the start side`);
     await tab.close();
+  }
+});
+
+// How far a shade reaches in from an edge of an element, in whole pixels: the columns from the edge inwards whose
+// middle colour (as `edgeColour` reads it) stands apart from the ground, up to the first that does not. A full shade
+// reaches about 0.75rem, one half grown about half that, none 0.
+async function shadeReach(tab, selector, side, ground) {
+  const rect = await tab.evaluate((selector) => { const r = document.querySelector(selector).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, height: r.height }; }, selector);
+  const span = 24;
+  const x = Math.round(side === 'left' ? rect.left : rect.right - span);
+  const { width, height, channels, pixels } = decodePng(await tab.screenshot({ clip: { x, y: Math.round(rect.top), width: span, height: Math.floor(rect.height) } }));
+  const column = (at) => {
+    const colours = Array.from({ length: height }, (_, y) => [0, 1, 2].map((c) => pixels[(y * width + at) * channels + c]));
+    colours.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]);
+    return colours[Math.floor(height / 2)];
+  };
+  let reach = 0;
+  for (let step = 0; step < width; step++) {
+    if (distance(column(side === 'left' ? step : width - 1 - step), ground) < 3) break;
+    reach = step + 1;
+  }
+  return reach;
+}
+
+// The design's styles as a site ships them: Astro builds a page's styles for the newest browsers and Vite minifies them
+// with Lightning CSS, which writes a shorthand out in its longhands, each with a value of its own.
+const shipped = () => transform({ filename: 'konzilo.css', code: Buffer.from(styles), minify: true }).code.toString();
+
+test('as a site ships the styles, a shade grows over the first 2rem of scrolling and fades over the last, and a table that overflows by less still shows one while there is more to scroll', { timeout: 300000 }, async () => {
+  const css = shipped();
+  const SMALL = 8;
+  const body = `<div class="kn-body-text">${await FORMS.core(WIDER, 'wide')}<div style="inline-size: 20rem">${(await FORMS.core(NARROW, 'small')).replace('<table id="small"', `<table id="small" style="inline-size: calc(20rem + ${SMALL}px); min-inline-size: calc(20rem + ${SMALL}px); max-inline-size: none"`)}</div></div>`;
+  for (const [name, browser] of browsers) for (const dir of ['ltr', 'rtl']) {
+    const timeline = name !== 'firefox';
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
+    const tab = await context.newPage();
+    await tab.setContent(`<!doctype html><html lang="en" dir="${dir}" data-kn-mode="light"><head><style>${css}</style></head><body data-kn-surface="page"><main style="inline-size: min(100% - 2rem, 40rem); margin-inline: auto">${body}</main></body></html>`);
+    const [wide, small] = await tab.evaluate(() => ['wide', 'small'].map((id) => { const box = document.getElementById(id).parentElement; box.id = `${id}-box`; return { selector: `#${id}-box`, overflow: box.scrollWidth - box.clientWidth }; }));
+    assert.ok(wide.overflow > 64, `${name} ${dir}: the wide table overflows by more than twice 2rem, ${wide.overflow}px`);
+    assert.ok(Math.abs(small.overflow - SMALL) <= 1, `${name} ${dir}: the small table overflows by ${SMALL}px, ${small.overflow}px`);
+    const ground = await groundOf(tab, wide.selector);
+    const [startSide, endSide] = dir === 'rtl' ? ['right', 'left'] : ['left', 'right'];
+    const at = async ({ selector }, by) => {
+      await tab.evaluate(([selector, by]) => {
+        const box = document.querySelector(selector);
+        const max = box.scrollWidth - box.clientWidth;
+        box.scrollLeft = (getComputedStyle(box).direction === 'rtl' ? -1 : 1) * (by === 'end' ? max : by < 0 ? max + by : by);
+      }, [selector, by]);
+      await tab.waitForTimeout(100);
+      return { start: await shadeReach(tab, selector, startSide, ground), end: await shadeReach(tab, selector, endSide, ground) };
+    };
+    const label = `${name} ${dir}`;
+    const full = (reach) => reach >= 9;
+    const part = (reach) => reach >= 2 && reach <= 8;
+    let found = await at(wide, 0);
+    assert.ok(found.start === 0 && full(found.end), `${label}: at rest, no shade on the start side and a full one on the end side, ${JSON.stringify(found)}`);
+    if (timeline) {
+      found = await at(wide, 16);
+      assert.ok(part(found.start) && full(found.end), `${label}: 1rem in, the start side's shade half grown, ${JSON.stringify(found)}`);
+      found = await at(wide, -16);
+      assert.ok(full(found.start) && part(found.end), `${label}: 1rem from the end, the end side's shade half faded, ${JSON.stringify(found)}`);
+    }
+    found = await at(wide, Math.round(wide.overflow / 2));
+    assert.ok(full(found.start) && full(found.end), `${label}: in between, a full shade on both sides, ${JSON.stringify(found)}`);
+    found = await at(wide, 'end');
+    assert.ok(full(found.start) && found.end === 0, `${label}: scrolled to the end, a full shade on the start side and none on the end side, ${JSON.stringify(found)}`);
+    if (timeline) {
+      found = await at(small, 0);
+      assert.ok(found.start === 0 && full(found.end), `${label}: a table overflowing by ${SMALL}px, at rest, a full shade on the end side only, ${JSON.stringify(found)}`);
+      found = await at(small, SMALL / 2);
+      assert.ok(part(found.start) && part(found.end), `${label}: a table overflowing by ${SMALL}px, half way, a shade half grown on both sides, ${JSON.stringify(found)}`);
+      found = await at(small, 'end');
+      assert.ok(full(found.start) && found.end === 0, `${label}: a table overflowing by ${SMALL}px, scrolled to the end, a full shade on the start side only, ${JSON.stringify(found)}`);
+    }
+    await context.close();
   }
 });
 
