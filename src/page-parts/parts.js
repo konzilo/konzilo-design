@@ -12,6 +12,10 @@
 //   openingPicture() makes its main image in the widths and sizes of where the design draws it.
 // - articleBody(): an article's body in a Reading Area, its following menu beside it and its interview's questions marked.
 // - readMore(): a section of teasers under a heading, and a lone main action to the rest.
+//
+// A body with two or more of the core's tables with a head row ends its last table's box with the script that lines up
+// a run of tables (withTableRuns(), components/table-runs.js), written once by whichever of pageBody(), articleBody()
+// and section() reads it first.
 import { DECK_LINE, headedLayout, sectionLayout, sectionParts } from '../directives/section.js';
 import { heroAttributes } from '../components/hero-attributes.js';
 import { contactOf } from '../directives/cards.js';
@@ -21,6 +25,7 @@ import { escapeAttribute, escapeText, tag, voidTag } from '../directives/render/
 import { breadcrumbsHtml, groupEyebrows, sectionAttributes, sectionPhoto, withBodySizes, withSeriesSizes } from '../directives/render/render.js';
 import { allElements, classesOf, hasClass, innerHtml, retagged, textOfHtml, topElements } from '../directives/render/scan.js';
 import { postPicture, ratioOf, teaserCard } from '../presentations/teasers.js';
+import { withTableRuns } from '../components/table-runs.js';
 import { cornerToCorner, heroPictureOf, imageSizes, portraitPictureOf, seriesPicture } from '../konzilo/images.js';
 
 const innerOf = innerHtml;
@@ -247,7 +252,7 @@ export function section({ surface, anchor, align, eyebrow, heading, level = 2, h
   }
   const links = actionsList(actions);
   if (links) blocks.push({ kind: 'actions', plain: links });
-  blocks.push(...blocksOfHtml(String(body ?? '')));
+  blocks.push(...blocksOfHtml(withTableRuns(body)));
   return sectionFrom(blocks, { surface, anchor, align, ctx });
 }
 
@@ -345,7 +350,7 @@ function headingBelow(html, ctx) {
  * @param {{ title?: boolean }} [options] `title` false leaves the title band out, for a template that writes its own.
  */
 export function pageBody(html, ctx, { title = true } = {}) {
-  const source = String(html ?? '');
+  const source = withTableRuns(html);
   const elements = topElements(source);
   const out = [];
   let run = null;
@@ -478,7 +483,7 @@ export function articleOpening(ctx, { data = {}, eyebrow, picture, metaLine = []
  *   `loader` the polyfill's loader the menu ends with, which only a component can give (ArticleBody.astro).
  */
 export function articleBody(html, ctx, { label = ctx.words.articleMenu, menu = true, aside, loader = '' } = {}) {
-  const source = String(html ?? '');
+  const source = withTableRuns(html);
   const elements = topElements(source);
   const stops = [];
   let flow = '';

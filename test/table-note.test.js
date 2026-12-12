@@ -143,12 +143,12 @@ before(async () => {
 after(() => Promise.all(browsers.map(([, browser]) => browser.close())));
 
 test('the Table component draws a note as the core\'s table has one: a figure, the scrolling box and the note under it, which describes the box', () => {
-  const figure = components.both.match(/^<figure class="kn-table-figure"[^>]*><div class="kn-table-scroll"[^>]*>\s*<table class="kn-table">[^]*<\/table>\s*<\/div><figcaption class="kn-table-note" id="(kn-table-note-\d+)">Source: the garden survey<\/figcaption><\/figure>$/);
+  const figure = components.both.match(/^<figure class="kn-table-figure"[^>]*><div class="kn-table-scroll"[^>]*>\s*<table class="kn-table">[^]*<\/table>\s*<script data-kn-table-runs>[^]*?<\/script>\s*<\/div><figcaption class="kn-table-note" id="(kn-table-note-\d+)">Source: the garden survey<\/figcaption><\/figure>$/);
   assert.ok(figure, components.both);
   assert.match(components.both, /<caption id="kn-table-caption-\d+">The prices<\/caption>/);
   // The box is named by its caption and described by its note, as a screen reader meets the region.
   assert.match(components.both, new RegExp(`<div class="kn-table-scroll"[^>]* aria-describedby="${figure[1]}"`));
-  assert.doesNotMatch(components.caption, /figure|figcaption|aria-describedby/, 'no figure without a note');
+  assert.doesNotMatch(components.caption.replace(/<script data-kn-table-runs>[^]*?<\/script>/, ''), /figure|figcaption|aria-describedby/, 'no figure without a note');
 });
 
 test('the Table component\'s note may hold a link, given in its note slot, as the core\'s note takes what a caption takes', () => {

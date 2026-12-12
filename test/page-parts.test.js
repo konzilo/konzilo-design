@@ -446,3 +446,21 @@ test('the section parts\' components draw what the parts draw, from their props 
   assert.equal((await render('page-parts/SmallPrint', {}, { default: 'A note.' }, { locals })).trim(), smallPrint('A note.'));
   assert.match(tight(await render('page-parts/TitleBand', {}, { default: '<p>Under it.</p>' }, { locals })), /<h1[^>]*>Search<\/h1><\/hgroup><\/header><div class="kn-section-body kn-body-text"><p>Under it\.<\/p><\/div>/);
 });
+
+test('a body with two or more tables with a head row writes the script that lines up their runs once, last in the last table\'s box (issue #71)', () => {
+  const box = (head) => `<div class="konzilo-table"><table><caption>Prices</caption>${head ? '<thead><tr><th>Item</th><th>Price</th></tr></thead>' : ''}<tbody><tr><td>Stool</td><td>90</td></tr></tbody></table></div>`;
+  const scripts = (html) => [...html.matchAll(/<script data-kn-table-runs>([^]*?)<\/script>/g)];
+  const two = `<h2 id="stools">Stools</h2>${box(true)}<h2 id="chairs">Chairs</h2>${box(true)}<p>After.</p>`;
+  for (const [part, html] of Object.entries({
+    'a page': pageBody(two, context(), { title: false }),
+    'an article': articleBody(two, context()),
+    'a section': section({ heading: 'Furniture', body: two }),
+  })) {
+    const found = scripts(html);
+    assert.equal(found.length, 1, `${part}: one script`);
+    assert.match(html, /<\/table><script data-kn-table-runs>[^]*?<\/script><\/div><p>After\.<\/p>/, `${part}: last in the last table's box`);
+  }
+  assert.equal(scripts(pageBody(section({ heading: 'Furniture', body: two }), context(), { title: false })).length, 1, 'a section in a page writes it once');
+  assert.equal(scripts(pageBody(`<h2>One</h2>${box(true)}<p>Words.</p>`, context(), { title: false })).length, 0, 'a table alone writes none');
+  assert.equal(scripts(pageBody(`${box(true)}${box(false)}`, context(), { title: false })).length, 0, 'nor one with a head row and one without');
+});

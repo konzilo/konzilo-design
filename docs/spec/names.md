@@ -514,6 +514,9 @@ The class grammar and selectors are shared by Astro and the plain HTML export.
 | `data-kn-steps` on `.kn-header` | The giving-way steps this header can take, in order, space-separated, for `header-fit.js` (2026-11-11). |
 | `data-kn-step` on `.kn-header` | The step `header-fit.js` chose: `none`, the last step taken, or `scale`, the last resort. Absent without script, where the bar shows its narrowest step. |
 | `data-kn-header-fit`, `data-kn-footer-fit` | On the inline `header-fit.js` in each header and the element that loads `footer-fit.js`, for an offline build to find them. |
+| `data-kn-table-runs` | On the inline `table-runs.js`, last in the last table's box of a body and in each Table box with a head row, which lines up a run of tables (2026-12-12, issue #71). |
+| `data-kn-table-ghost` on a span in a head cell | The empty box of no height, hidden from assistive technology, that `table-runs.js` gives each head cell of a run of tables, holding the run's least and greatest widths of the column; never in markup, absent without script. |
+| `data-kn-table-measure="least|most"` on a table | Set by `table-runs.js` only while it measures a table of a run at its least or greatest width, and removed before the page paints. |
 | `data-kn-fit="true|false"` on a revealed `.kn-footer` | Whether it fits in the window, from `footer-fit.js`; the reveal applies only at `true` (2026-11-11). |
 | `data-kn-logo="light|dark"` | Image version; the header shows the one for its resolved `--kn-polarity`, by a style query. |
 | `data-kn-trigger`, `data-kn-panel` | Matching `menu`, `language` or `search` control and panel names, on the visible row's controls only. The browser keeps whether a panel is open. |

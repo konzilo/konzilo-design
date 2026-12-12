@@ -374,7 +374,7 @@ test('the six content families render complete examples and the lab includes tab
   assert.equal(one(totals, 'tfoot th').attributes.colspan, '2');
   assert.ok(one(totals, 'tbody th[rowspan="2"]'));
   // A note under the table stands after its region, in the figure that holds both (issue #61).
-  assert.match(html, /<figure class="kn-table-figure"><div id="table-totals"[^>]*>[^]*?<\/table>\s*<\/div><figcaption class="kn-table-note" id="kn-table-note-\d+">Source: the studio(?:'|&#39;|&#x27;)s booking ledger, 2026<\/figcaption><\/figure>/);
+  assert.match(html, /<figure class="kn-table-figure"><div id="table-totals"[^>]*>[^]*?<\/table>\s*<script data-kn-table-runs>[^]*?<\/script>\s*<\/div><figcaption class="kn-table-note" id="kn-table-note-\d+">Source: the studio(?:'|&#39;|&#x27;)s booking ledger, 2026<\/figcaption><\/figure>/);
   for (const surface of ['tint', 'brand']) assert.ok(all(tree, `.kn-band[data-kn-surface="${surface}"]`).some((band) => one(band, '.kn-table-scroll[data-kn-striped]')));
   assert.equal(all(tree, '.kn-quotation').length, 2);
   for (const ground of ['page', 'brand']) {

@@ -80,7 +80,7 @@ test('the plain HTML stylesheet flattens the component entry point and preserves
   assert.equal(execFileSync(process.execPath, [new URL('../bin/konzilo-design.js', import.meta.url).pathname, 'components-css'], { encoding: 'utf8' }), css);
 });
 
-test('every component has a typed wrapper; only the declared client entries, the footer\'s fit and the header\'s, footer\'s and following menu\'s polyfill loaders', async () => {
+test('every component has a typed wrapper; only the declared client entries, the footer\'s fit, the header\'s, footer\'s and following menu\'s polyfill loaders and a table\'s runs', async () => {
   const names = (await readdir(directory)).filter((name) => name.endsWith('.astro'));
   for (const name of names) {
     const source = await readFile(new URL(name, directory), 'utf8');
@@ -115,6 +115,11 @@ test('every component has a typed wrapper; only the declared client entries, the
       assert.match(source, /<TableOfContentsList entries=\{entries\} \/>\{follows && <Fragment set:html=\{scrollMarkersLoader\} \/>\}\n<\/nav>\}/);
       assert.match(source, /^import \{ scrollMarkersLoader \} from '\.\/scroll-markers-loader\.js';$/m);
       assert.equal(followingMenuLoader('/_astro/scroll-markers-polyfill.js'), `<script data-kn-polyfill="scroll-markers">(function(){const src = "/_astro/scroll-markers-polyfill.js";\nif (!CSS.supports('scroll-target-group: auto')) import(src);})();</script>`);
+    } else if (name === 'Table.astro') {
+      // A table with a head row ends its box with the script that lines up a run of tables, inline, one text in every
+      // box, so the core's policy needs one hash for it (issue #71).
+      assert.deepEqual([...source.matchAll(/<script\b[^>]*>/g)].map(([tag]) => tag), ['<script is:inline data-kn-table-runs set:html={tableRunsScript}>']);
+      assert.match(source, /^import \{ tableRunsScript \} from '\.\/table-runs\.js';$/m);
     } else if (name === 'Accordion.astro') {
       assert.equal([...source.matchAll(/<script/g)].length, 1);
       // Its FAQ's questions, as the core's mark of a template's questions, inert data (issue #69).
