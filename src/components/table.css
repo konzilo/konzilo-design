@@ -79,11 +79,12 @@
   /* A run of tables, one after another in the same part with the same head row, lines up its columns (issue #71): the
      run's script (table-runs.js) gives each head cell of the run's tables a box of no height, hidden, whose least and
      greatest widths are its column's across the run, of pieces that wrap, so that auto layout gives every table of
-     the run the same columns at every width. While it measures a table, the table stands at its least or its greatest
+     the run the same columns at every width. The element in the cell has no box of its own; the box and its pieces
+     stand in its shadow root, styled there by the script, so that a copied head row keeps a tab between its cells,
+     where a block in the cell would copy as a line break in Chromium and WebKit. While it measures a table, the table stands at its least or its greatest
      width, with no least width of a column, no caption and no such box, which it undoes before the page paints. On
      paper the boxes go, and each table prints as it would alone. */
-  [data-kn-table-ghost] { display: flex; flex-wrap: wrap; block-size: 0; visibility: hidden; }
-  [data-kn-table-ghost] > * { flex: none; block-size: 0; }
+  [data-kn-table-ghost] { display: contents; visibility: hidden; }
   :is(.kn-table-scroll, .konzilo-table) > table[data-kn-table-measure] { inline-size: min-content; min-inline-size: 0; max-inline-size: none; }
   :is(.kn-table-scroll, .konzilo-table) > table[data-kn-table-measure="most"] { inline-size: max-content; }
   :is(.kn-table-scroll, .konzilo-table) > table[data-kn-table-measure] :is(th, td) { min-inline-size: 0; }

@@ -27,9 +27,10 @@ const captionId = nextId('kn-table-caption');
 const noted = noteSlotted || Boolean(note);
 const noteId = noted ? nextId('kn-table-note') : undefined;
 const Holder = noted ? 'figure' : Fragment;
-// A table with a head row ends its box with the script that lines up a run of tables (table-runs.js), since only the
-// page knows whether another Table stands after it; its text is the same in every box.
-const headed = slotted || columns.length > 0;
+// A table that may have a head row ends its box with the script that lines up a run of tables (table-runs.js), since
+// only the page knows whether another Table stands after it; its text is the same in every box. Given columns, it has
+// one; a table given in the slot may or may not, and the script passes over a table without one.
+const mayHaveHeadRow = slotted || columns.length > 0;
 const groups = slotted ? [] : [{ tag: 'tbody', rows: tableRows(rows, columns) }, { tag: 'tfoot', rows: tableRows(footer, columns) }];
 ---
 <Holder {...(noted ? { class: 'kn-table-figure' } : {})}><div {...attributes} class:list={['kn-table-scroll', className]} tabindex="0" role="region" aria-labelledby={slotted ? undefined : captionId} aria-label={slotted ? caption : undefined} aria-describedby={noteId} data-kn-striped={striped || undefined} data-kn-surface={surface} data-kn-width={width}>
@@ -44,5 +45,5 @@ const groups = slotted ? [] : [{ tag: 'tbody', rows: tableRows(rows, columns) },
       })}</tr>)}</Group>;
     })}
   </table>}
-  {headed && <script is:inline data-kn-table-runs set:html={tableRunsScript}></script>}
+  {mayHaveHeadRow && <script is:inline data-kn-table-runs set:html={tableRunsScript}></script>}
 </div>{noted && <figcaption class="kn-table-note" id={noteId}>{noteSlotted ? <slot name="note" /> : note}</figcaption>}</Holder>

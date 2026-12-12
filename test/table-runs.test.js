@@ -230,3 +230,67 @@ test('the script after a run\'s last table changes no space round it: a part tha
     assert.deepEqual(within, without, `${name} at ${width}px, ${part}`);
   }
 });
+
+// What a reader copies of a head row: its cells' text, a tab between each, as a table's plain text has it.
+const copied = (tab) => tab.evaluate(() => [...document.querySelectorAll('table[id] > thead > tr')].map((row) => {
+  const range = document.createRange();
+  range.selectNodeContents(row);
+  getSelection().removeAllRanges();
+  getSelection().addRange(range);
+  return getSelection().toString();
+}));
+
+test('a head row of a run copies as its cells\' text, a tab between each, as without the script', { timeout: 240000 }, async () => {
+  for (const [name, browser] of browsers) {
+    const [now, before] = await Promise.all([true, false].map(async (script) => copied(await open(browser, PAGE, { width: 1440, script }))));
+    assert.deepEqual(now, before, name);
+    for (const row of now.slice(0, RUN.length)) assert.match(row, /^\s*item\s*\tcode\s*\tdescription\s*\tsize\s*\tprice\s*$/i, `${name}: ${JSON.stringify(row)}`);
+  }
+});
+
+// Many Tables, each pair a run of its own with a head of its own, as a long page of product groups holds them: every
+// box writes the script, and each run lines up by work on that run alone, not on every run before it.
+const PAIRS = 100;
+const many = async () => {
+  const one = await render('Table', { caption: 'Group', columns: HEAD.map((label) => ({ label })), rows: GROUPS[0].rows });
+  const other = await render('Table', { caption: 'Group', columns: HEAD.map((label) => ({ label })), rows: GROUPS[1].rows });
+  return Array.from({ length: PAIRS }, (_, pair) => [one, other].map((table, at) => table.replace('<table class="kn-table"', `<table class="kn-table" id="pair-${pair}-${at}"`).replaceAll('>Item<', `>Item ${pair}<`)).join('<p>Words.</p>')).join('<h2>Next</h2>');
+};
+const START = 'window.started = performance.now();';
+const END = 'window.took = performance.now() - window.started;';
+
+test('two hundred Tables in runs of two line up in a time that grows with their number, each run by itself', { timeout: 240000 }, async () => {
+  const tables = await many();
+  for (const [name, browser] of browsers) {
+    const tab = await open(browser, `<script>${START}</script><div class="kn-body-text">${tables}</div><script>${END}</script>`, { width: 1440, scripts: [START, END] });
+    const took = await tab.evaluate(() => window.took);
+    const found = await columns(tab);
+    for (let pair = 0; pair < PAIRS; pair += 1) aligned(found, [`pair-${pair}-0`, `pair-${pair}-1`], `${name}, pair ${pair}`);
+    assert.ok(took < 2500, `${name}: ${Math.round(took)} ms to parse and line up ${PAIRS * 2} Tables`);
+    await tab.close();
+  }
+});
+
+// A run in a part that is closed while the page is parsed, a question's answer and a tab other than the first: its
+// tables lay out nothing then, so they are lined up once the part opens.
+const CLOSED = Object.entries({
+  answer: `:::accordion\n\n### What does it cost?\n\nWords.\n\n### And the stools?\n\n${PIPE}\n\n${PIPE}\n\n:::`,
+  tab: `:::tabs\n\n### Small\n\nWords.\n\n### Large\n\n${PIPE}\n\n${PIPE}\n\n:::`,
+}).map(([part, markdown]) => {
+  let at = 0;
+  return [part, withTableRuns(section(renderMarkdown(markdown).replace(/<table>[^]*?<\/table>/g, () => boxed(GROUPS[at + 3], `closed-${at++}`))))];
+});
+
+test('a run in an answer or a tab closed at parse lines up when it opens', { timeout: 240000 }, async () => {
+  for (const [name, browser] of browsers) for (const width of [1440, 390]) for (const [part, page] of CLOSED) {
+    const label = `${name} at ${width}px, ${part}`;
+    const tab = await open(browser, page, { width });
+    await tab.evaluate(() => { document.querySelector('details:has(table)').open = true; });
+    await tab.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const found = await columns(tab);
+    const before = await columns(await open(browser, page.replaceAll(' open>', '>').replace(/<details([^>]*)>(?=(?:(?!<details)[^])*<table)/, '<details$1 open>'), { width, script: false }));
+    assert.ok(before['closed-1'].edges.some(([start], column) => Math.abs(start - before['closed-0'].edges[column][0]) > 5), `${label}: the tables differed before`);
+    aligned(found, ['closed-0', 'closed-1'], label);
+    await tab.close();
+  }
+});
