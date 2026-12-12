@@ -23,6 +23,32 @@
   /* A column is at least 6rem wide, so that a table in a narrow column or on a phone scrolls rather than squeezing its
      words a few letters to a line (the assistant's choice after 0.6.1). */
   :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) :is(th, td) { overflow-wrap: normal; min-inline-size: 6rem; }
+  /* A table in a box that scrolls, the Table component's or the Konzilo core's, `.konzilo-table`, is as wide as its box,
+     and as wide as its columns' least widths where those are more. Where they are more, as on a phone, its columns
+     would stand at 6rem each, a phrase broken into four or five lines, so the table takes 9rem a column, its columns
+     counted from its first rows' cells, up to twelve: auto layout shares that width by content, a code or a figure on
+     one line, a phrase in two. It takes no more than its cells need on one line each (`max-content`), and nothing more
+     where its columns' least widths fit its box, so a table that fits keeps filling it at any width (issue #70, the
+     assistant's choices, 9rem measured). The least widths overflow exactly where the box is narrower than 6rem a column,
+     since a cell is border-box and its 6rem holds its padding: there `max-inline-size` is 9rem a column, and elsewhere
+     nothing, so that `min-inline-size` makes the table as wide as its box, as before. On paper a table keeps its old
+     width. A bare table in body text, its own scrolling box, holds its rows in a table of their own that no stylesheet
+     reaches, so it keeps its own width. */
+  :is(.kn-table, .kn-table-scroll > table, .konzilo-table > table) { inline-size: 100%; }
+  @media not print {
+    :is(.kn-table, .kn-table-scroll > table, .konzilo-table > table) { --kn-table-columns: 1; inline-size: max-content; min-inline-size: 100%; max-inline-size: clamp(0rem, (var(--kn-table-columns) * 6rem - 100%) * 1000, var(--kn-table-columns) * 9rem); }
+    :is(.kn-table, .kn-table-scroll > table, .konzilo-table > table):has(> :is(thead, tbody) > tr:first-child > :nth-child(2)) { --kn-table-columns: 2; }
+    :is(.kn-table, .kn-table-scroll > table, .konzilo-table > table):has(> :is(thead, tbody) > tr:first-child > :nth-child(3)) { --kn-table-columns: 3; }
+    :is(.kn-table, .kn-table-scroll > table, .konzilo-table > table):has(> :is(thead, tbody) > tr:first-child > :nth-child(4)) { --kn-table-columns: 4; }
+    :is(.kn-table, .kn-table-scroll > table, .konzilo-table > table):has(> :is(thead, tbody) > tr:first-child > :nth-child(5)) { --kn-table-columns: 5; }
+    :is(.kn-table, .kn-table-scroll > table, .konzilo-table > table):has(> :is(thead, tbody) > tr:first-child > :nth-child(6)) { --kn-table-columns: 6; }
+    :is(.kn-table, .kn-table-scroll > table, .konzilo-table > table):has(> :is(thead, tbody) > tr:first-child > :nth-child(7)) { --kn-table-columns: 7; }
+    :is(.kn-table, .kn-table-scroll > table, .konzilo-table > table):has(> :is(thead, tbody) > tr:first-child > :nth-child(8)) { --kn-table-columns: 8; }
+    :is(.kn-table, .kn-table-scroll > table, .konzilo-table > table):has(> :is(thead, tbody) > tr:first-child > :nth-child(9)) { --kn-table-columns: 9; }
+    :is(.kn-table, .kn-table-scroll > table, .konzilo-table > table):has(> :is(thead, tbody) > tr:first-child > :nth-child(10)) { --kn-table-columns: 10; }
+    :is(.kn-table, .kn-table-scroll > table, .konzilo-table > table):has(> :is(thead, tbody) > tr:first-child > :nth-child(11)) { --kn-table-columns: 11; }
+    :is(.kn-table, .kn-table-scroll > table, .konzilo-table > table):has(> :is(thead, tbody) > tr:first-child > :nth-child(12)) { --kn-table-columns: 12; }
+  }
   :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) th { font-weight: var(--kn-type-heading-6-weight); }
   :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) thead th { border-block-end-color: var(--kn-border-strong); }
   :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) tfoot { border-block-start: 1px solid var(--kn-border-strong); }

@@ -167,8 +167,11 @@ test('a table in the core\'s wrapper, or in its figure with a note, stands where
   for (const [name, browser] of browsers) {
     for (const width of [1280, 390]) {
       const tab = await browser.newPage({ viewport: { width, height: 900 } });
+      // A table in the box whose columns overflow it anyway, as in a narrow card, takes 9rem a column, where a bare one
+      // keeps its own width (issue #70, table-width.test.js), so its height would differ by its width alone: here each
+      // stands as wide as the bare one, and only where the box stands is measured.
       const placed = async (body, port) => {
-        await tab.setContent(`<!doctype html><html lang="en"><head><style>${styles}${konzilo}</style></head><body data-kn-surface="page" style="padding-inline: 1rem"><main style="inline-size: min(100%, 40rem); margin-inline: auto">${body}</main></body></html>`);
+        await tab.setContent(`<!doctype html><html lang="en"><head><style>${styles}${konzilo}.konzilo-table > table { inline-size: 100% !important; min-inline-size: auto !important; max-inline-size: none !important; }</style></head><body data-kn-surface="page" style="padding-inline: 1rem"><main style="inline-size: min(100%, 40rem); margin-inline: auto">${body}</main></body></html>`);
         return placeOfTables(tab, port);
       };
       const before = await placed(bare, 'table');

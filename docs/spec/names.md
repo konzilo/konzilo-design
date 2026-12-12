@@ -456,6 +456,7 @@ The class grammar and selectors are shared by Astro and the plain HTML export.
 - **Choices:** Table uses `data-kn-striped`, cell `data-kn-align="start|center|end"` and `data-kn-numeric`; its wrapper takes `data-kn-width`. Accordion uses `data-kn-accordion-mode="single|multiple"`; native `details` carries the generated `name` and `open`, leaving `data-kn-mode` exclusively for colour mode. Callout uses `data-kn-variant="info|success|warning|error"`. A `surface` prop uses the existing `data-kn-surface` contract.
 - **Alternate fill:** `--kn-background-alt`, stored as `background-alt` under every Surface mode's roles and recipes. The contrast-pair names `text-alt`, `text-muted-alt` and `link-alt` describe the existing foregrounds over that fill, all at 4.5:1; they add no foreground role. Their fixed recipes and the tested brand correction are in generator.md.
 - **Local relation:** `--kn-callout-mark` reads accent on filled status Surfaces, or info/success/warning/error for an outlined Callout. It is a component-local relation, not another generator input or Surface role.
+- **Local count:** `--kn-table-columns` on a table in a box that scrolls, Table's or the Konzilo core's, is the number of its columns, from 1 to 12, read from its first rows' cells by `:has()`, which its least width of 9rem a column multiplies (2026-12-12, issue #70). It is set by the table's markup, not by a site, and no generator input.
 
 
 ## Header and Footer names (2026-11-01)
