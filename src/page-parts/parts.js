@@ -13,9 +13,9 @@
 // - articleBody(): an article's body in a Reading Area, its following menu beside it and its interview's questions marked.
 // - readMore(): a section of teasers under a heading, and a lone main action to the rest.
 //
-// A body with two or more of the core's tables with a head row ends its last table's box with the script that lines up
-// a run of tables (withTableRuns(), components/table-runs.js), written once by whichever of pageBody(), articleBody()
-// and section() reads it first.
+// A body with two or more tables with a head row, the last of them the core's, has the script that lines up a run of
+// tables right after that last table's box or figure (withTableRuns(), components/table-runs.js), written once by
+// whichever of pageBody(), articleBody() and section() reads it first.
 import { DECK_LINE, headedLayout, sectionLayout, sectionParts } from '../directives/section.js';
 import { heroAttributes } from '../components/hero-attributes.js';
 import { contactOf } from '../directives/cards.js';

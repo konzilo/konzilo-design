@@ -13,6 +13,7 @@ import { derive } from '../src/generator/index.js';
 import { coreCss } from '../src/css/index.js';
 import { componentsCss } from '../src/css/components.js';
 import { render } from './helpers/render.js';
+import { renderMarkdown } from './helpers/konzilo-body.js';
 import { tableRunsScript, withTableRuns } from '../src/components/table-runs.js';
 
 const BROWSERS = Object.entries({ chromium, firefox, webkit }).filter(([, type]) => existsSync(type.executablePath()));
@@ -198,5 +199,34 @@ test('Table components with the same head row, one after another, line up, and s
     const found = await columns(await open(browser, components + core, { width }));
     aligned(found, ['c-0', 'c-1', 'c-2'], `${label}, components`);
     aligned(found, ['f-0', 'f-1', 'f-2'], `${label}, in a fact box`);
+  }
+});
+
+// A run last in each part a body may end it in, as the core renders the body, with words after the part; and a run
+// before a paragraph in a section's body.
+const PIPE = '| A | B |\n| --- | --- |\n| 1 | 2 |';
+const ENDINGS = Object.entries({
+  'a section\'s body': `Before.\n\n${PIPE}\n\n${PIPE}`,
+  'words after a run': `Before.\n\n${PIPE}\n\n${PIPE}\n\nAfter.`,
+  'a fact box': `:::aside\n\nBefore.\n\n${PIPE}\n\n${PIPE}\n\n:::\n\nAfter.`,
+  'a tab': `:::tabs\n\n### Small\n\nBefore.\n\n${PIPE}\n\n${PIPE}\n\n### Large\n\nWords.\n\n:::\n\nAfter.`,
+  'a choice\'s panel': `:::choice\n\n### Yes\n\nBefore.\n\n${PIPE}\n\n${PIPE}\n\n### No\n\nWords.\n\n:::\n\nAfter.`,
+  'an answer': `:::accordion{first="open"}\n\n### What does it cost?\n\nBefore.\n\n${PIPE}\n\n${PIPE}\n\n### How long?\n\nWords.\n\n:::\n\nAfter.`,
+}).map(([part, markdown]) => {
+  let at = 0;
+  const html = section(renderMarkdown(markdown).replace(/<details class="kn-choice-item"/, '$& open').replace(/<table>[^]*?<\/table>/g, () => boxed(GROUPS[at], `end-${at++}`)));
+  return [part, html, withTableRuns(html)];
+});
+
+test('the script after a run\'s last table changes no space round it: a part that ends in the run, and the words after it, stand where they would without it (issue #71)', { timeout: 240000 }, async () => {
+  const where = (tab) => tab.evaluate(() => [...document.querySelectorAll('main *:not(script)')].map((element) => {
+    const { top, bottom } = element.getBoundingClientRect();
+    return `${element.tagName.toLowerCase()}.${element.className} ${top.toFixed(2)} ${bottom.toFixed(2)}`;
+  }));
+  for (const [part, html, scripted] of ENDINGS) assert.match(scripted, /<\/div><script data-kn-table-runs>/, `${part}: the script after the run`);
+  for (const [name, browser] of browsers) for (const width of [1440, 390]) for (const [part, html, scripted] of ENDINGS) {
+    // Without script, so that the tables stand alike and only the script's element differs.
+    const [without, within] = await Promise.all([html, scripted].map(async (page) => where(await open(browser, page, { width, script: false }))));
+    assert.deepEqual(within, without, `${name} at ${width}px, ${part}`);
   }
 });

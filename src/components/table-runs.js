@@ -10,13 +10,14 @@
 // head row, or whose head row has a cell that spans, is left as it is; without the script every table is drawn as
 // before, and on paper too (table.css).
 //
-// A classic script, written inline after the run, last inside the last table's box, so that it lines the tables up
-// while the rest of the page is still unparsed, before the first paint, and with no element after the box to change
-// what follows the box. The page parts write it once after a body's last table (withTableRuns()), and the Table
-// component once in each of its boxes. Its text is the same wherever it stands, so the Konzilo core's content security
+// A classic script, written inline after the run, so that it lines the tables up while the rest of the page is still
+// unparsed, before the first paint. The page parts write it right after a body's last table, after the core's box or
+// its figure, which hold what the core writes and nothing else (withTableRuns()); a part's rule for its last child and
+// a section body's space between blocks pass over a script, so it changes no space. The Table component writes it last
+// in each of its boxes. Its text is the same wherever it stands, so the Konzilo core's content security
 // policy, which takes the SHA-256 of every inline script, needs one hash for it; it writes no style attribute, only
 // properties through the CSSOM, which the policy does not govern. Running it again changes nothing.
-import { endOf, nextTag } from '../directives/render/scan.js';
+import { allElements, childElements, hasClass } from '../directives/render/scan.js';
 
 // Runs in the browser, written into the page as its text: it holds no comment and reads nothing from this module.
 export function alignTableRuns() {
@@ -98,18 +99,27 @@ export const tableRunsScript = `(${String(alignTableRuns).replace(/\n\s+/g, '\n'
 
 const TAG = `<script data-kn-table-runs>${tableRunsScript}</script>`;
 
+// A box that scrolls a table, the core's or the Table component's, whose table has a head row.
+const headedBox = (html, element) => element.name === 'div' && (hasClass(element, 'konzilo-table') || hasClass(element, 'kn-table-scroll'))
+  && childElements(html, element).some((table) => table.name === 'table' && childElements(html, table).some((part) => part.name === 'thead'));
+
 /**
- * A body with the script that lines up its runs of tables (alignTableRuns()), written last inside the box of its last
- * table the Konzilo core wrote, `.konzilo-table`, where it holds two or more with a head row; else the body as it is. A
- * body that holds the script already is left as it is, so a part inside another part writes it once.
+ * A body with the script that lines up its runs of tables (alignTableRuns()), written right after the last of its tables
+ * where it holds two or more with a head row and that last one is the Konzilo core's: after its box, `.konzilo-table`, or
+ * after the figure that holds the box and a note, `.konzilo-table-figure`, since the core's box and figure hold what the
+ * core writes and nothing else (its docs/site-design.md, Tables in a body). Else the body as it is: a Table component's
+ * box ends with the script itself. A body that has the script there already, as a part inside another part writes it, is
+ * left as it is, so it stands once after each body's last table.
  * @param {string} html A body, as the core's `<Body>` drew it, or a part of one.
  */
 export function withTableRuns(html) {
   const source = String(html ?? '');
-  if (source.includes('data-kn-table-runs')) return source;
-  const boxes = [...source.matchAll(/<div\s[^>]*\bclass="(?:[^"]*\s)?konzilo-table(?:\s[^"]*)?"[^>]*>\s*<table\b[^>]*>(?:\s*<caption\b[^]*?<\/caption>)?\s*<thead\b/g)];
-  if (boxes.length < 2) return source;
-  const table = nextTag(source, source.indexOf('<table', boxes.at(-1).index));
-  const { end } = endOf(source, table);
+  const elements = allElements(source);
+  const boxes = elements.filter((element) => headedBox(source, element));
+  const last = boxes.at(-1);
+  if (boxes.length < 2 || !hasClass(last, 'konzilo-table')) return source;
+  const figure = elements.find((element) => element.name === 'figure' && hasClass(element, 'konzilo-table-figure') && childElements(source, element).some((child) => child.start === last.start));
+  const { end } = figure ?? last;
+  if (source.startsWith(TAG, end)) return source;
   return `${source.slice(0, end)}${TAG}${source.slice(end)}`;
 }

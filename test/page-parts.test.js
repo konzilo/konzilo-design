@@ -10,6 +10,7 @@ import { actionsList, articleBody, articleOpening, looseSection, metaLineHtml, p
 import { iconHtml } from '../src/directives/icons.js';
 import { PARTS } from '../src/page-parts/parts.js';
 import { readdirSync } from 'node:fs';
+import { tableRunsScript, withTableRuns } from '../src/components/table-runs.js';
 
 const md = String.raw;
 const TRAIL = [{ name: 'Home', href: '/' }, { name: 'Guides', href: '/guides/' }, { name: 'Planning a garden', href: '/guides/planning/', hidden: true }];
@@ -447,7 +448,7 @@ test('the section parts\' components draw what the parts draw, from their props 
   assert.match(tight(await render('page-parts/TitleBand', {}, { default: '<p>Under it.</p>' }, { locals })), /<h1[^>]*>Search<\/h1><\/hgroup><\/header><div class="kn-section-body kn-body-text"><p>Under it\.<\/p><\/div>/);
 });
 
-test('a body with two or more tables with a head row writes the script that lines up their runs once, last in the last table\'s box (issue #71)', () => {
+test('a body with two or more tables with a head row writes the script that lines up their runs once, right after the last table\'s box, outside the core\'s box (issue #71)', () => {
   const box = (head) => `<div class="konzilo-table"><table><caption>Prices</caption>${head ? '<thead><tr><th>Item</th><th>Price</th></tr></thead>' : ''}<tbody><tr><td>Stool</td><td>90</td></tr></tbody></table></div>`;
   const scripts = (html) => [...html.matchAll(/<script data-kn-table-runs>([^]*?)<\/script>/g)];
   const two = `<h2 id="stools">Stools</h2>${box(true)}<h2 id="chairs">Chairs</h2>${box(true)}<p>After.</p>`;
@@ -458,9 +459,33 @@ test('a body with two or more tables with a head row writes the script that line
   })) {
     const found = scripts(html);
     assert.equal(found.length, 1, `${part}: one script`);
-    assert.match(html, /<\/table><script data-kn-table-runs>[^]*?<\/script><\/div><p>After\.<\/p>/, `${part}: last in the last table's box`);
+    // The core's box holds its table and nothing else (the core's docs/site-design.md, Tables in a body).
+    assert.match(html, /<\/table><\/div><script data-kn-table-runs>[^]*?<\/script><p>After\.<\/p>/, `${part}: right after the last table's box`);
+    assert.doesNotMatch(html, /<div class="konzilo-table">(?:(?!<\/div>)[^])*<script/, `${part}: no script in a box`);
   }
+  // A table with a note: after the figure, which holds the box and its note and nothing else.
+  const noted = `<figure class="konzilo-table-figure">${box(true)}<figcaption>From the list.</figcaption></figure>`;
+  assert.match(pageBody(`${box(true)}${noted}<p>After.</p>`, context(), { title: false }), /<figcaption>From the list\.<\/figcaption><\/figure><script data-kn-table-runs>[^]*?<\/script><p>After\.<\/p>/);
   assert.equal(scripts(pageBody(section({ heading: 'Furniture', body: two }), context(), { title: false })).length, 1, 'a section in a page writes it once');
   assert.equal(scripts(pageBody(`<h2>One</h2>${box(true)}<p>Words.</p>`, context(), { title: false })).length, 0, 'a table alone writes none');
   assert.equal(scripts(pageBody(`${box(true)}${box(false)}`, context(), { title: false })).length, 0, 'nor one with a head row and one without');
+});
+
+test('a body whose part, or a Table, holds the script already still gets it after its last table where a later run follows (issue #71)', () => {
+  const box = () => '<div class="konzilo-table"><table><thead><tr><th>Item</th><th>Price</th></tr></thead><tbody><tr><td>Stool</td><td>90</td></tr></tbody></table></div>';
+  const component = `<div class="kn-table-scroll" tabindex="0" role="region" aria-label="Prices"><table class="kn-table"><thead><tr><th>Item</th><th>Price</th></tr></thead><tbody><tr><td>Chair</td><td>80</td></tr></tbody></table><script data-kn-table-runs>${tableRunsScript}</script></div>`;
+  const ends = (html) => /<\/table><\/div><script data-kn-table-runs>[^]*?<\/script>(?:\s*<\/div>)*\s*(?:<\/section>\s*)*$/.test(html.trim());
+  // A Table before a run of the core's tables: the Table's own script runs before them.
+  const afterTable = pageBody(`${component}<h2>More</h2>${box()}${box()}`, context(), { title: false });
+  assert.ok(ends(afterTable), 'after the core\'s run that follows a Table');
+  // A section that wrote it for its own run, and a run of the core's tables after that section.
+  const afterSection = pageBody(`${section({ heading: 'One', body: `${box()}${box()}` })}<h2>Two</h2>${box()}${box()}`, context(), { title: false });
+  assert.equal([...afterSection.matchAll(/data-kn-table-runs/g)].length, 2, 'the section\'s, and one after the later run');
+  assert.ok(ends(afterSection), 'after the later run');
+  // Written again, the same body takes no second script.
+  const once = withTableRuns(`${box()}${box()}`);
+  assert.equal(withTableRuns(once), once);
+  // A Table and one of the core's tables make a run of two: the core's, last, gets the script after it.
+  assert.ok(ends(withTableRuns(`${component}${box()}`)), 'a Table, then a core table');
+  assert.equal(withTableRuns(`${box()}${component}`), `${box()}${component}`, 'a core table, then a Table, whose own script comes last');
 });
