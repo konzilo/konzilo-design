@@ -130,7 +130,7 @@ function tokens(file) {
     'input-field': { backgroundColor: fromPage('background'), textColor: fromPage('text'), typography: '{typography.body}', rounded: '{rounded.control}', padding: '0.6em 0.75em', height: '2.75rem' },
     eyebrow: { textColor: fromPage('text-muted'), typography: '{typography.label}' },
     'key-figure-value': { textColor: fromPage('text'), typography: '{typography.h1}' },
-    'table-cell': { textColor: fromPage('text'), typography: '{typography.small}', padding: '0.75em 0.9em' },
+    'table-cell': { textColor: fromPage('text'), typography: '{typography.small}', padding: '0.75em {spacing.step-2}' },
   };
   return {
     version: 'alpha',

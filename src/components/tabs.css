@@ -38,7 +38,7 @@
   .kn-tabs-item[open] > .kn-tabs-tab { color: var(--kn-text); border-block-end-color: var(--kn-accent); background: none; cursor: default; pointer-events: none; }
   .kn-tabs-panel { padding-block-start: var(--kn-space-component-gap); border-block-start: 1px solid var(--kn-border); min-inline-size: 0; }
   :is(.kn-tabs-panel, .kn-tabs-text, .kn-tabs-parts) > :first-child { margin-block-start: 0; }
-  :is(.kn-tabs-panel, .kn-tabs-text, .kn-tabs-parts) > :last-child { margin-block-end: 0; }
+  :is(.kn-tabs-panel, .kn-tabs-text, .kn-tabs-parts) > :nth-last-child(1 of :where(:not(script))) { margin-block-end: 0; }
   /* A tab's text and then its components stand in two columns where both fit, and above one another where not. */
   .kn-tabs-panel:where(:has(> .kn-tabs-text + .kn-tabs-parts:last-child)) {
     display: grid;

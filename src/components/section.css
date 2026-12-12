@@ -46,13 +46,14 @@
      the parts' own files, so it wins over the space they and body text give themselves in other flows, a paragraph's
      `0 1em` and a part's default margin, which would leave a part 1em from its neighbour here and a column gap there; a
      rule that places a part in relation to another, such as fine print after a form, weighs more and wins. A label written
-     as a part's intro stands with its part, at the component gap, as Logos and Cards that lead on hold theirs. */
+     as a part's intro stands with its part, at the component gap, as Logos and Cards that lead on hold theirs. A script
+     between two blocks, as the one after a run of tables (table-runs.js), is no neighbour, nor the last child. */
   .kn-section-body { inline-size: var(--kn-section-measure, auto); min-inline-size: 0; }
-  .kn-section-body > :where(* + [class], [class]:not(.kn-heading-group) + *) { margin-block-start: var(--kn-space-column-gap); }
+  .kn-section-body > :where(* + [class], [class]:not(.kn-heading-group) + *, [class]:not(.kn-heading-group) + script + *) { margin-block-start: var(--kn-space-column-gap); }
   .kn-section-body > p[data-kn-type="label"]:not([class]) { margin-block-end: 0; }
   .kn-section-body > p[data-kn-type="label"]:not([class]) + [class] { margin-block-start: var(--kn-space-component-gap); }
   .kn-section-body > :first-child { margin-block-start: 0; }
-  .kn-section-body > :last-child { margin-block-end: 0; }
+  .kn-section-body > :nth-last-child(1 of :where(:not(script))) { margin-block-end: 0; }
   /* A form, and what a choice shows, keep their text at the start edge when the section is centred: labels, fields and the
      button read down one edge, and the form's terms after it stand on that edge too (the assistant's choice, 2026-11-10). */
   .kn-section-body > form, .kn-section-body > form + .kn-fine-print, .kn-section-body .kn-choice-panel { text-align: start; }

@@ -374,7 +374,7 @@ test('the six content families render complete examples and the lab includes tab
   assert.equal(one(totals, 'tfoot th').attributes.colspan, '2');
   assert.ok(one(totals, 'tbody th[rowspan="2"]'));
   // A note under the table stands after its region, in the figure that holds both (issue #61).
-  assert.match(html, /<figure class="kn-table-figure"><div id="table-totals"[^>]*>[^]*?<\/table>\s*<\/div><figcaption class="kn-table-note" id="kn-table-note-\d+">Source: the studio(?:'|&#39;|&#x27;)s booking ledger, 2026<\/figcaption><\/figure>/);
+  assert.match(html, /<figure class="kn-table-figure"><div id="table-totals"[^>]*>[^]*?<\/table>\s*<script data-kn-table-runs>[^]*?<\/script>\s*<\/div><figcaption class="kn-table-note" id="kn-table-note-\d+">Source: the studio(?:'|&#39;|&#x27;)s booking ledger, 2026<\/figcaption><\/figure>/);
   for (const surface of ['tint', 'brand']) assert.ok(all(tree, `.kn-band[data-kn-surface="${surface}"]`).some((band) => one(band, '.kn-table-scroll[data-kn-striped]')));
   assert.equal(all(tree, '.kn-quotation').length, 2);
   for (const ground of ['page', 'brand']) {
@@ -441,14 +441,14 @@ test('the build is repeatable: no random identifiers in the page', () => {
   assert.doesNotMatch(html, /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/);
 });
 
-test('table cells retain padding without logical-column attributes, including merged cells', async () => {
+test('table cells pad without logical-column attributes, and keep their padding beside a cell that spans rows at an edge', async () => {
   const tree = parse(html);
   const table = one(tree, '#table-totals');
   assert.ok(one(table, 'th[rowspan="2"]'));
   assert.equal(all(table, '[data-kn-column], [data-kn-column-end]').length, 0);
   const css = await readFile(new URL('../src/components/table.css', import.meta.url), 'utf8');
-  assert.doesNotMatch(css, /padding-inline-(?:start|end): 0/);
-  assert.match(css, /padding-inline: 0.9em/);
+  assert.match(css, /padding-inline: var\(--kn-space-2\)/);
+  assert.match(css, /:has\(> \* > tr > \[rowspan\]:first-child\)\) > \* > tr > :first-child \{ padding-inline-start: 0; \}/);
 });
 
 test('the final six families have working compositions, all eleven local embed previews and deferred lab consent', () => {

@@ -64,7 +64,9 @@ const measureTables = (tab) => tab.evaluate(() => Object.fromEntries(['top', 'fa
   const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
   const cells = [...table.querySelectorAll('th, td')].map((cell) => cell.getBoundingClientRect().width / rem);
   const row = table.querySelector('tr').getBoundingClientRect().width;
-  return [id, { room, port: port.clientWidth, scrolls: port.scrollWidth > port.clientWidth + 1, least: Math.min(...cells), row, page: document.documentElement.scrollWidth - document.documentElement.clientWidth }];
+  // The box's room inside its own padding, which a box that reaches across its part's padding has (issue #74).
+  const own = Number.parseFloat(getComputedStyle(port).paddingInlineStart) + Number.parseFloat(getComputedStyle(port).paddingInlineEnd);
+  return [id, { room, port: port.clientWidth - own, scrolls: port.scrollWidth > port.clientWidth + 1, least: Math.min(...cells), row, page: document.documentElement.scrollWidth - document.documentElement.clientWidth }];
 })));
 
 test('a table at a phone\'s width scrolls in its own box, in a part too, and squeezes no column under 6rem', { timeout: 120000 }, async () => {
@@ -110,9 +112,8 @@ test('a column the core aligns stands as aligned, the end mirrored on a page rea
         const words = range.getBoundingClientRect();
         const box = cell.getBoundingClientRect();
         const style = getComputedStyle(cell);
-        const start = Number.parseFloat(style.paddingInlineStart);
-        const end = Number.parseFloat(style.paddingInlineEnd);
-        return { left: words.left - box.left - start, right: box.right - end - words.right, figures: style.fontVariantNumeric };
+        // Each side's own padding, since a first or last column has none on its outer side (issue #74).
+        return { left: words.left - box.left - Number.parseFloat(style.paddingLeft), right: box.right - Number.parseFloat(style.paddingRight) - words.right, figures: style.fontVariantNumeric };
       }));
       assert.equal(cells.length, 6, name);
       for (const [at, cell] of cells.entries()) {
@@ -167,8 +168,11 @@ test('a table in the core\'s wrapper, or in its figure with a note, stands where
   for (const [name, browser] of browsers) {
     for (const width of [1280, 390]) {
       const tab = await browser.newPage({ viewport: { width, height: 900 } });
+      // A table in the box whose columns overflow it anyway, as in a narrow card, takes 9rem a column, where a bare one
+      // keeps its own width (issue #70, table-width.test.js), so its height would differ by its width alone: here each
+      // stands as wide as the bare one, and only where the box stands is measured.
       const placed = async (body, port) => {
-        await tab.setContent(`<!doctype html><html lang="en"><head><style>${styles}${konzilo}</style></head><body data-kn-surface="page" style="padding-inline: 1rem"><main style="inline-size: min(100%, 40rem); margin-inline: auto">${body}</main></body></html>`);
+        await tab.setContent(`<!doctype html><html lang="en"><head><style>${styles}${konzilo}.konzilo-table > table { inline-size: 100% !important; min-inline-size: auto !important; max-inline-size: none !important; }</style></head><body data-kn-surface="page" style="padding-inline: 1rem"><main style="inline-size: min(100%, 40rem); margin-inline: auto">${body}</main></body></html>`);
         return placeOfTables(tab, port);
       };
       const before = await placed(bare, 'table');

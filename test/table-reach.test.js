@@ -1,0 +1,354 @@
+// A table that scrolls inside a frame (issue #74): its box reaches the frame's inner edges and carries the frame's inline
+// padding along, so that scrolled to the start its first cell starts where the frame's content does, scrolled to the end
+// its last cell ends there, and in between the table slides under both edges of the frame. A table that fits stands
+// where it did. A shade at an edge shows while there is more to scroll that way, and only then, on every table that
+// scrolls, on the frame's own ground. Cells take their inline padding from the design's space step 2, with none on the
+// outer side of the first and last columns, except where a row has a fill of its own. In Chromium, Firefox and WebKit,
+// left to right and right to left.
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { chromium, firefox, webkit } from 'playwright-core';
+import { derive } from '../src/generator/index.js';
+import { coreCss } from '../src/css/index.js';
+import { componentsCss } from '../src/css/components.js';
+import { render } from './helpers/render.js';
+import { renderMarkdown } from './helpers/konzilo-body.js';
+import { decodePng } from './helpers/ink.js';
+
+const BROWSERS = Object.entries({ chromium, firefox, webkit }).filter(([, type]) => existsSync(type.executablePath()));
+const browsers = [];
+let styles;
+
+// The issue's table: a rank, a holder, a number of shares and a share in per cent, too wide for a phone's frame; and a
+// table of two short columns that fits anywhere.
+const NBSP = ' ';
+const WIDE = {
+  head: ['#', 'Holder', 'Shares', 'Share of capital and votes'],
+  rows: [
+    ['1', 'A foundation with a rather long name', `1${NBSP}637${NBSP}008`, `27.4${NBSP}%`],
+    ['2', 'A pension insurance company', `489${NBSP}451`, `8.2${NBSP}%`],
+    ['3', 'Another holder', `247${NBSP}551`, `4.1${NBSP}%`],
+  ],
+  numeric: [2, 3],
+};
+// The same with two columns more, which overflows by more than the covers are wide in every form, a bare table too.
+const WIDER = { head: [...WIDE.head, 'Votes', 'Since'], rows: WIDE.rows.map((row, at) => [...row, `${12 + at}${NBSP}000`, String(1990 + at)]), numeric: [2, 3, 4, 5] };
+const NARROW = { head: ['Plan', 'Price'], rows: [['Small', '10'], ['Large', '30']], numeric: [1] };
+const cellsOf = ({ head, rows, numeric }) => `<thead><tr>${head.map((cell, at) => `<th${numeric.includes(at) ? ' data-align="end"' : ''}>${cell}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell, at) => `<td${numeric.includes(at) ? ' data-align="end"' : ''}>${cell}</td>`).join('')}</tr>`).join('')}</tbody>`;
+const tableOf = (table, id) => `<table id="${id}"><caption>Holders</caption>${cellsOf(table)}</table>`;
+const columnsOf = ({ head, numeric }) => head.map((label, at) => ({ label, numeric: numeric.includes(at) }));
+
+// Each form a table takes: the core's box, alone and in its figure with a note; the Table component, alone and with a
+// note; and a bare table in body text, its own box. Each given an id on its table.
+const FORMS = {
+  core: async (table, id) => `<div class="konzilo-table">${tableOf(table, id)}</div>`,
+  'core with a note': async (table, id) => `<figure class="konzilo-table-figure"><div class="konzilo-table">${tableOf(table, id)}</div><figcaption>Source: the register</figcaption></figure>`,
+  component: async (table, id) => (await render('Table', { caption: 'Holders', columns: columnsOf(table), rows: table.rows })).replace('<table class="kn-table"', `<table class="kn-table" id="${id}"`),
+  'component with a note': async (table, id) => (await render('Table', { caption: 'Holders', note: 'Source: the register', columns: columnsOf(table), rows: table.rows })).replace('<table class="kn-table"', `<table class="kn-table" id="${id}"`),
+  bare: async (table, id) => tableOf(table, id),
+};
+
+// Every framed part that can hold a table, each marked `data-frame`, the table where `TABLE` stands. The parts the core
+// draws come from a body as it renders one; the rest are the components.
+const TABLE = '<!--table-->';
+const MARKER = '| A | B |\n| --- | --- |\n| 1 | 2 |';
+const fromBody = (markdown, frame) => (copy) => renderMarkdown(markdown)
+  .replace(/="(accordion|tabs|choice)-(\d+)"/g, `="$1-$2-${copy}"`)
+  .replace(/<details class="kn-choice-item"/, '$& open')
+  .replace(frame, '$& data-frame')
+  .replace(/<table>[^]*?<\/table>/, TABLE);
+const FRAMES = {
+  'fact box': fromBody(`:::aside\n\nBefore.\n\n${MARKER}\n\nAfter.\n\n:::`, /<aside class="kn-fact-box"/),
+  "choice's panel": fromBody(`:::choice\n\n### Yes\n\nBefore.\n\n${MARKER}\n\nAfter.\n\n### No\n\nWords.\n\n:::`, /<div class="kn-choice-panel"/),
+  "question's answer": fromBody(`:::accordion{first="open"}\n\n### What does it cost?\n\nBefore.\n\n${MARKER}\n\nAfter.\n\n:::`, /<div class="kn-body-text kn-accordion-content"/),
+  callout: async () => (await render('Callout', { title: 'Note' }, { default: `<p>Before.</p>${TABLE}<p>After.</p>` })).replace('<div class="kn-callout"', '$& data-frame'),
+  'aside block on a Surface': async () => (await render('AsideBlock', { heading: 'Facts', surface: 'tint' }, { default: `<p>Before.</p>${TABLE}<p>After.</p>` })).replace('<aside class="kn-aside-block"', '$& data-frame'),
+  "accordion's answer": async () => (await render('AccordionItem', { label: 'More', open: true }, { default: `<p>Before.</p>${TABLE}<p>After.</p>` })).replace('<div class="kn-body-text kn-accordion-content"', '$& data-frame'),
+  'card on a Surface': async () => `<article class="kn-card" data-kn-surface="raised" data-frame><h3 class="kn-card-heading">A card</h3>${TABLE}</article>`,
+};
+
+before(async () => {
+  styles = `${coreCss(derive({ 'brand-colors': { primary: '#168b83' } }))}${await componentsCss()}${readFileSync(new URL('../src/konzilo/konzilo.css', import.meta.url), 'utf8')}`;
+  for (const [name, type] of BROWSERS) browsers.push([name, await type.launch()]);
+}, { timeout: 120000 });
+after(() => Promise.all(browsers.map(([, browser]) => browser.close())));
+
+async function open(browser, body, { width = 390, height = 844, dir = 'ltr', print = false, mode = 'light', extra = '' } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, javaScriptEnabled: false });
+  const tab = await context.newPage();
+  if (print) await tab.emulateMedia({ media: 'print' });
+  await tab.setContent(`<!doctype html><html lang="en" dir="${dir}" data-kn-mode="${mode}"><head><style>${styles}${extra}</style></head><body data-kn-surface="page"><main style="inline-size: min(100% - 2rem, 40rem); margin-inline: auto">${body}</main></body></html>`);
+  tab.on('close', () => context.close().catch(() => {}));
+  return tab;
+}
+
+// Where a table's box, its frame and the table's ends stand, as distances along the line from the page's start edge,
+// so that the same numbers hold right to left: at rest, scrolled fully to the start, and scrolled fully to the end.
+const geometry = (tab, id) => tab.evaluate((id) => {
+  const table = document.getElementById(id);
+  const box = table.closest('.konzilo-table, .kn-table-scroll') ?? table;
+  const frame = table.closest('[data-frame]');
+  const rtl = getComputedStyle(box).direction === 'rtl';
+  const along = (rect) => (rtl ? { start: innerWidth - rect.right, end: innerWidth - rect.left } : { start: rect.left, end: rect.right });
+  const px = (element, property, pseudo) => parseFloat(getComputedStyle(element, pseudo)[property]) || 0;
+  const f = along(frame.getBoundingClientRect());
+  // A question's answer is set off by the accent's rule, which stands in its padding: that rule is its edge.
+  const rule = getComputedStyle(frame, '::before').content !== 'none' && frame.matches('[data-kn-questions] .kn-accordion-content');
+  const inner = {
+    start: f.start + px(frame, 'borderInlineStartWidth') + (rule ? px(frame, 'insetInlineStart', '::before') + px(frame, 'inlineSize', '::before') : 0),
+    end: f.end - px(frame, 'borderInlineEndWidth'),
+  };
+  const content = { start: f.start + px(frame, 'borderInlineStartWidth') + px(frame, 'paddingInlineStart'), end: f.end - px(frame, 'borderInlineEndWidth') - px(frame, 'paddingInlineEnd') };
+  const cells = table.querySelectorAll('tbody tr:first-child > *');
+  const text = (cell) => { const range = document.createRange(); range.selectNodeContents(cell); return along(range.getBoundingClientRect()); };
+  box.scrollLeft = 0;
+  const atStart = { first: along(cells[0].getBoundingClientRect()).start, text: text(cells[0]).start };
+  box.scrollLeft = rtl ? -box.scrollWidth : box.scrollWidth;
+  const atEnd = { last: along(cells[cells.length - 1].getBoundingClientRect()).end };
+  box.scrollLeft = 0;
+  const note = box.parentElement.querySelector(':scope > figcaption');
+  return { overflow: box.scrollWidth - box.clientWidth, box: along(box.getBoundingClientRect()), inner, content, atStart, atEnd, note: note && text(note).start };
+}, id);
+
+const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) <= 1, `${label}: ${actual} where ${expected} was wanted`);
+
+async function page(browser, options) {
+  const parts = [];
+  const ids = [];
+  for (const [frame, holder] of Object.entries(FRAMES)) for (const [form, draw] of Object.entries(FORMS)) for (const [kind, table] of [['wide', WIDE], ['narrow', NARROW]]) {
+    const id = `t${ids.length}`;
+    ids.push({ id, frame, form, kind });
+    parts.push(`<div class="kn-body-text">${(await holder(id)).replace(TABLE, await draw(table, id))}</div>`);
+  }
+  return { tab: await open(browser, parts.join(''), options), ids };
+}
+
+test('at a phone\'s width a table that scrolls in a frame reaches the frame\'s inner edges and scrolls its padding along, in every frame and every form, left to right and right to left', { timeout: 300000 }, async () => {
+  assert.equal(browsers.length, 3, 'Chromium, Firefox and WebKit');
+  for (const [name, browser] of browsers) for (const dir of ['ltr', 'rtl']) {
+    const { tab, ids } = await page(browser, { dir });
+    for (const { id, frame, form, kind } of ids.filter((one) => one.kind === 'wide')) {
+      const label = `${name} ${dir}, ${form} in a ${frame}`;
+      const at = await geometry(tab, id);
+      assert.ok(at.overflow > 0, `${label}: the wide table scrolls`);
+      near(at.box.start, at.inner.start, `${label}: its box starts at the frame's inner edge`);
+      near(at.box.end, at.inner.end, `${label}: its box ends at the frame's inner edge`);
+      near(at.atStart.first, at.content.start, `${label}: scrolled to the start, its first cell starts where the frame's content does`);
+      near(at.atEnd.last, at.content.end, `${label}: scrolled to the end, its last cell ends where the frame's content does`);
+      if (at.note !== null) near(at.note, at.content.start, `${label}: its note stands where the frame's content starts`);
+    }
+    await tab.close();
+  }
+});
+
+test('a table that fits stands where it did: it does not scroll, and its first cell\'s text starts at the frame\'s content edge', { timeout: 300000 }, async () => {
+  for (const [name, browser] of browsers) for (const dir of ['ltr', 'rtl']) {
+    const { tab, ids } = await page(browser, { dir });
+    for (const { id, frame, form } of ids.filter((one) => one.kind === 'narrow')) {
+      const label = `${name} ${dir}, ${form} in a ${frame}`;
+      const at = await geometry(tab, id);
+      assert.equal(at.overflow, 0, `${label}: the narrow table does not scroll`);
+      near(at.atStart.text, at.content.start, `${label}: its first cell's text starts at the frame's content edge`);
+    }
+    await tab.close();
+  }
+});
+
+test('a box that stands inside a column within a frame does not reach, nor a Table on a Surface of its own', { timeout: 120000 }, async () => {
+  const inner = `<aside class="kn-fact-box" data-kn-surface="tint"><ul><li id="item">${await FORMS.core(WIDE, 'listed')}</li></ul>${(await render('Table', { caption: 'Plated', surface: 'raised', columns: columnsOf(WIDE), rows: WIDE.rows })).replace('<table class="kn-table"', '<table class="kn-table" id="plated"')}</aside>`;
+  for (const [name, browser] of browsers) {
+    const tab = await open(browser, `<div class="kn-body-text">${inner}</div>`);
+    const found = await tab.evaluate(() => {
+      const item = document.getElementById('item').getBoundingClientRect();
+      const listed = document.getElementById('listed').parentElement.getBoundingClientRect();
+      const frame = document.querySelector('.kn-fact-box');
+      const pad = parseFloat(getComputedStyle(frame).paddingInlineStart);
+      const plated = document.getElementById('plated').parentElement.getBoundingClientRect();
+      return { item: [item.left, item.right], listed: [listed.left, listed.right], content: [frame.getBoundingClientRect().left + pad, frame.getBoundingClientRect().right - pad], plated: [plated.left, plated.right] };
+    });
+    near(found.listed[0], found.item[0], `${name}: the box in a list item starts with the item`);
+    near(found.listed[1], found.item[1], `${name}: the box in a list item ends with the item`);
+    near(found.plated[0], found.content[0], `${name}: a Table on a Surface stands in the frame's content`);
+    near(found.plated[1], found.content[1], `${name}: a Table on a Surface ends in the frame's content`);
+    await tab.close();
+  }
+});
+
+// The middle colour of a column of pixels one pixel wide, `inset` pixels inside an edge of an element: what most of
+// that column shows, so a glyph or a rule that crosses it does not count.
+async function edgeColour(tab, selector, side, inset = 1) {
+  const rect = await tab.evaluate((selector) => { const r = document.querySelector(selector).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, height: r.height }; }, selector);
+  const x = Math.round(side === 'left' ? rect.left + inset : rect.right - inset - 1);
+  const { height, channels, pixels } = decodePng(await tab.screenshot({ clip: { x, y: Math.round(rect.top), width: 1, height: Math.floor(rect.height) } }));
+  const colours = Array.from({ length: height }, (_, y) => [0, 1, 2].map((c) => pixels[y * channels + c]));
+  colours.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]);
+  return colours[Math.floor(height / 2)];
+}
+const groundOf = (tab, selector) => tab.evaluate((selector) => {
+  let element = document.querySelector(selector);
+  while (getComputedStyle(element).backgroundColor === 'rgba(0, 0, 0, 0)') element = element.parentElement;
+  return getComputedStyle(element).backgroundColor.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+}, selector);
+const distance = (one, other) => Math.max(...one.map((value, at) => Math.abs(value - other[at])));
+// After a little while, so that a scroll timeline has followed.
+const scrollTo = (tab, selector, to) => tab.evaluate(([selector, to]) => {
+  const box = document.querySelector(selector);
+  const rtl = getComputedStyle(box).direction === 'rtl';
+  box.scrollLeft = to === 'start' ? 0 : to === 'end' ? (rtl ? -1 : 1) * box.scrollWidth : (rtl ? -1 : 1) * (box.scrollWidth - box.clientWidth) / 2;
+}, [selector, to]).then(() => tab.waitForTimeout(100));
+
+test('a shade shows at an edge only while there is more to scroll that way, on the frame\'s own ground, in light and dark mode, on a tinted Surface and on the page, either way of writing', { timeout: 300000 }, async () => {
+  const PLACES = {
+    'fact box': async (form) => `<aside class="kn-fact-box" data-kn-surface="tint">${form}</aside>`,
+    'body text': async (form) => form,
+    'question\'s answer': async (form) => (await render('AccordionItem', { label: 'More', open: true }, { default: form })),
+  };
+  for (const [name, browser] of browsers) for (const mode of ['light', 'dark']) for (const dir of ['ltr', 'rtl']) for (const [place, holder] of Object.entries(PLACES)) for (const form of ['core', 'component', 'bare']) {
+    const label = `${name} ${mode} ${dir}, ${form} in ${place}`;
+    const body = `<div class="kn-body-text">${await holder(await FORMS[form](WIDER, 'wide'))}${await holder(await FORMS[form](NARROW, 'narrow'))}</div>`;
+    const tab = await open(browser, body, { dir, mode });
+    const port = async (id) => (form === 'bare' ? `#${id}` : await tab.evaluate((id) => {
+      const holder = document.getElementById(id).parentElement;
+      holder.id = `${id}-box`;
+      return `#${id}-box`;
+    }, id));
+    const [wide, narrow] = [await port('wide'), await port('narrow')];
+    const ground = await groundOf(tab, wide);
+    const [startSide, endSide] = dir === 'rtl' ? ['right', 'left'] : ['left', 'right'];
+    const shade = async (selector, side) => distance(await edgeColour(tab, selector, side), ground);
+    // A table that fits: no shade at either edge, and its ground as the frame's.
+    assert.ok(await shade(narrow, 'left') <= 2 && await shade(narrow, 'right') <= 2, `${label}: no shade on a table that fits`);
+    await scrollTo(tab, wide, 'start');
+    assert.ok(await shade(wide, startSide) <= 2, `${label}: at rest, no shade on the start side, and no patch`);
+    assert.ok(await shade(wide, endSide) >= 8, `${label}: at rest, a shade on the end side`);
+    await scrollTo(tab, wide, 'middle');
+    const between = [await shade(wide, startSide), await shade(wide, endSide)];
+    assert.ok(between[0] >= 8 && between[1] >= 8, `${label}: in between, a shade on both sides, ${between}`);
+    await scrollTo(tab, wide, 'end');
+    assert.ok(await shade(wide, endSide) <= 2, `${label}: scrolled to the end, no shade on the end side, and no patch`);
+    assert.ok(await shade(wide, startSide) >= 8, `${label}: scrolled to the end, a shade on the start side`);
+    await tab.close();
+  }
+});
+
+test('cells take their inline padding from space step 2, the outer columns none on their outer side, except where rows have a fill of their own or a cell spans rows at an edge', { timeout: 120000 }, async () => {
+  const merged = await render('Table', { caption: 'Merged', columns: [{ label: 'Group' }, { label: 'Item' }, { label: 'Count', numeric: true }], rows: [[{ text: 'Fruit', header: true, rowspan: 2 }, 'Apple', '3'], ['Pear', '4']] });
+  const body = [
+    `<div data-case="core">${await FORMS.core(WIDE, 'a')}</div>`,
+    `<div data-case="bare">${tableOf(WIDE, 'b')}</div>`,
+    `<div data-case="component">${await FORMS.component(WIDE, 'c')}</div>`,
+    `<div data-case="striped" data-fill>${await render('Table', { caption: 'Striped', striped: true, columns: columnsOf(WIDE), rows: WIDE.rows })}</div>`,
+    `<div data-case="surface" data-fill>${await render('Table', { caption: 'Plated', surface: 'raised', columns: columnsOf(WIDE), rows: WIDE.rows })}</div>`,
+    `<div data-case="merged" data-merged>${merged}</div>`,
+  ].join('');
+  for (const [name, browser] of browsers) for (const dir of ['ltr', 'rtl']) {
+    const tab = await open(browser, `<div class="kn-body-text">${body}</div><p id="probe" style="padding-inline: var(--kn-space-2)"></p>`, { dir, width: 1280 });
+    const found = await tab.evaluate(() => {
+      const step = parseFloat(getComputedStyle(document.getElementById('probe')).paddingInlineStart);
+      return { step, cases: [...document.querySelectorAll('[data-case]')].map((holder) => ({
+        name: holder.dataset.case, fill: holder.hasAttribute('data-fill'), merged: holder.hasAttribute('data-merged'),
+        rows: [...holder.querySelectorAll('tr')].map((row) => [...row.cells].map((cell) => [parseFloat(getComputedStyle(cell).paddingInlineStart), parseFloat(getComputedStyle(cell).paddingInlineEnd)])),
+      })) };
+    });
+    assert.ok(found.step >= 12 && found.step <= 16, `${name}: space step 2 is ${found.step}px at 1280px`);
+    for (const { name: kind, fill, merged, rows } of found.cases) for (const [at, row] of rows.entries()) for (const [column, [start, end]] of row.entries()) {
+      const label = `${name} ${dir}, ${kind}, row ${at + 1}, cell ${column + 1}`;
+      // A row under a cell that spans rows starts in the second column: its first cell is no outer cell.
+      const outerStart = column === 0 && !fill && !merged;
+      const outerEnd = column === row.length - 1 && !fill;
+      near(start, outerStart ? 0 : found.step, `${label}: its start padding`);
+      near(end, outerEnd ? 0 : found.step, `${label}: its end padding`);
+    }
+    await tab.close();
+  }
+});
+
+// Every run of a table cell that a line ends inside. A run is what stands between breakable spaces (a no-break space
+// joins a figure's groups and its unit), read across inline elements; a line break, a block or an inline block ends it.
+// A line may end inside a run only after a hyphen, a dash, a slash, a soft hyphen or a zero-width space.
+const brokenRuns = () => {
+  const offered = /[-‐–—/­​]/;
+  const run = /(?:[^\s​]|[   ])+/g;
+  const broken = new Set();
+  const collect = (node, glyphs) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      for (let offset = 0; offset < node.data.length; offset++) glyphs.push({ node, offset });
+      return;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    const inline = node.localName !== 'br' && getComputedStyle(node).display === 'inline';
+    if (!inline) glyphs.push(null);
+    for (const child of node.childNodes) collect(child, glyphs);
+    if (!inline) glyphs.push(null);
+  };
+  for (const cell of document.querySelectorAll(':is(.kn-table-scroll, .konzilo-table, .kn-body-text) :is(th, td)')) {
+    const glyphs = [];
+    collect(cell, glyphs);
+    const text = glyphs.map((glyph) => (glyph ? glyph.node.data[glyph.offset] : ' ')).join('');
+    for (const found of text.matchAll(run)) {
+      let previous = null, after = found.index;
+      for (let index = found.index; index < found.index + found[0].length; index++) {
+        const range = document.createRange();
+        range.setStart(glyphs[index].node, glyphs[index].offset);
+        range.setEnd(glyphs[index].node, glyphs[index].offset + 1);
+        const glyph = [...range.getClientRects()].find((rect) => rect.width > 0);
+        if (!glyph) continue;
+        // A new line: this glyph's middle lies below the previous glyph's bottom.
+        if (previous && (glyph.top + glyph.bottom) / 2 > previous.bottom && !offered.test(text.slice(after, index))) broken.add(found[0]);
+        previous = glyph;
+        after = index;
+      }
+    }
+  }
+  return [...broken];
+};
+
+test('no line in a cell ends inside a word or a figure, at 320, 390 and 430 px, at the default text size and a larger one', { timeout: 300000 }, async () => {
+  for (const [name, browser] of browsers) for (const width of [320, 390, 430]) for (const size of ['100%', '125%']) {
+    const { tab } = await page(browser, { width, extra: `html { font-size: ${size}; }` });
+    assert.deepEqual(await tab.evaluate(brokenRuns), [], `${name} at ${width}px, text at ${size}`);
+    await tab.close();
+  }
+});
+
+test('in print a table in a frame stands as it did, within the frame\'s content, and draws no shade', { timeout: 120000 }, async () => {
+  // Each table as it would stand without reaching, set on what holds `data-today`.
+  const today = '[data-today] :is(.konzilo-table, .kn-table-scroll, table) { margin-inline: 0 !important; padding-inline: 0 !important; }';
+  const framed = (form, today) => `<div class="kn-body-text"${today ? ' data-today' : ''}><aside class="kn-fact-box" data-kn-surface="tint">${form}</aside></div>`;
+  const body = (await Promise.all(Object.values(FORMS).map(async (draw, at) => framed(await draw(WIDE, `p${at}`), false) + framed(await draw(WIDE, `p${at}t`), true)))).join('');
+  for (const [name, browser] of browsers) {
+    const tab = await open(browser, body, { print: true, extra: today });
+    const found = await tab.evaluate(() => [...document.querySelectorAll('table')].map((table) => {
+      const box = table.closest('.konzilo-table, .kn-table-scroll') ?? table;
+      const { left, width, height } = table.tBodies[0].getBoundingClientRect();
+      return { id: table.id, left, width, height, image: getComputedStyle(box).backgroundImage };
+    }));
+    for (const one of found.filter((table) => !table.id.endsWith('t'))) {
+      const other = found.find((table) => table.id === `${one.id}t`);
+      assert.ok(Math.abs(one.left - other.left) <= 0.5 && Math.abs(one.width - other.width) <= 0.5 && Math.abs(one.height - other.height) <= 0.5, `${name}, ${one.id}: ${JSON.stringify(one)} where it was ${JSON.stringify(other)}`);
+      assert.equal(one.image, 'none', `${name}, ${one.id}: no shade on paper`);
+    }
+    await tab.close();
+  }
+});
+
+test('a box that reaches a frame\'s edge draws its focus ring inside itself, within the frame, and keeps its region, name and description', { timeout: 120000 }, async () => {
+  const table = (await render('Table', { caption: 'Holders', note: 'Source: the register', columns: columnsOf(WIDE), rows: WIDE.rows }));
+  assert.match(table, /<div class="kn-table-scroll" tabindex="0" role="region" aria-labelledby="kn-table-caption-\d+" aria-describedby="kn-table-note-\d+">/);
+  for (const [name, browser] of browsers) {
+    const tab = await open(browser, `<div class="kn-body-text"><aside class="kn-fact-box" data-kn-surface="tint">${table}</aside></div>`);
+    await tab.keyboard.press('Tab');
+    const found = await tab.evaluate(() => {
+      const box = document.activeElement;
+      const style = getComputedStyle(box);
+      const frame = box.closest('.kn-fact-box').getBoundingClientRect();
+      const rect = box.getBoundingClientRect();
+      const reach = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+      return { focused: box.matches('.kn-table-scroll:focus-visible'), outer: [rect.left - reach + 0.5, rect.right + reach - 0.5], frame: [frame.left, frame.right] };
+    });
+    assert.ok(found.focused, `${name}: the box takes the focus`);
+    assert.ok(found.outer[0] >= found.frame[0] && found.outer[1] <= found.frame[1], `${name}: its ring ${found.outer} within the frame ${found.frame}`);
+    await tab.close();
+  }
+});

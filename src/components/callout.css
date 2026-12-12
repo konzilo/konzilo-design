@@ -1,5 +1,7 @@
 @layer kn-components {
-  .kn-callout { --kn-callout-mark: var(--kn-info); margin-block: 1.5em; padding: 1.25em; border: 1px solid var(--kn-callout-mark); border-inline-start: 0.3rem solid var(--kn-callout-mark); border-radius: var(--kn-radius-control); color: var(--kn-text); overflow-wrap: anywhere; }
+  /* Its inline padding is stated once, in `--kn-part-inline-start` and `-end`, which a table that scrolls in it reaches
+     across (table.css). */
+  .kn-callout { --kn-callout-mark: var(--kn-info); --kn-part-inline-start: 1.25em; --kn-part-inline-end: 1.25em; margin-block: 1.5em; padding-block: 1.25em; padding-inline: var(--kn-part-inline-start) var(--kn-part-inline-end); border: 1px solid var(--kn-callout-mark); border-inline-start: 0.3rem solid var(--kn-callout-mark); border-radius: var(--kn-radius-control); color: var(--kn-text); overflow-wrap: anywhere; }
   .kn-callout[data-kn-variant="success"] { --kn-callout-mark: var(--kn-success); }
   .kn-callout[data-kn-variant="warning"] { --kn-callout-mark: var(--kn-warning); }
   .kn-callout[data-kn-variant="error"] { --kn-callout-mark: var(--kn-error); }

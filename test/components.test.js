@@ -29,7 +29,8 @@ test('component CSS uses only logical properties, role reads and permitted drawi
     const ast = parse(source, { parseCustomProperty: true });
     const local = new Set();
     walk(ast, { visit: 'Declaration', enter(node) { if (node.property.startsWith('--kn-')) local.add(node.property); } });
-    assert.doesNotMatch(source, /--kn-space-[1-8]\b/, name);
+    // A table's cells read space step 2 for their inline padding, as the owner settled for issue #74 (2026-12-11).
+    assert.doesNotMatch(name === 'table.css' ? source.replaceAll('padding-inline: var(--kn-space-2)', '') : source, /--kn-space-[1-8]\b/, name);
     // Style queries only where something reads a switch no selector can: the Reading Area's columns, which the core
     // sets by a media query, and the page frame's scroll flags and edges (header.md and footer.md, How it is built).
     // A plate's roles never depend on one (plates.md, point 7). A card's rise under the pointer reads whether the design
@@ -46,12 +47,15 @@ test('component CSS uses only logical properties, role reads and permitted drawi
       if (declaration.property === 'line-height') assert.doesNotMatch(generate(declaration.value), /\d(?:px|rem|em|%)/, name);
       walk(declaration.value, (node) => {
         assert.notEqual(node.type, 'Hash', `${name}: literal colour`);
-        if (node.type === 'Function') assert.ok(!colorFunctions.test(node.name), `${name}: literal colour function ${node.name}`);
+        // A table's scroll shade, the text at a fifth of its strength, mixes no colour of its own (issue #74): that one
+        // form, in table.css alone.
+        if (node.type === 'Function' && !(name === 'table.css' && generate(node) === 'color-mix(in srgb,var(--kn-text) 20%,transparent)')) assert.ok(!colorFunctions.test(node.name), `${name}: literal colour function ${node.name}`);
         if (node.type === 'Identifier' && !['currentcolor', 'transparent'].includes(node.name.toLowerCase())) {
           assert.ok(!lexer.matchType('color', node).matched, `${name}: literal colour ${node.name}`);
         }
         if (node.type === 'Dimension' && node.unit === 'px') {
-          assert.ok(['1', '2'].includes(node.value), `${name}: non-drawing pixel length`);
+          // A line's width, or its offset, inward too, as a table's box that reaches draws its focus ring (issue #74).
+          assert.ok(['1', '2'].includes(node.value.replace(/^-/, '')), `${name}: non-drawing pixel length`);
           assert.match(declaration.property, /^(?:border|outline|box-shadow|text-decoration-thickness)/, `${name}: pixels outside a drawn line`);
         }
       });
@@ -78,7 +82,7 @@ test('the plain HTML stylesheet flattens the component entry point and preserves
   assert.equal(execFileSync(process.execPath, [new URL('../bin/konzilo-design.js', import.meta.url).pathname, 'components-css'], { encoding: 'utf8' }), css);
 });
 
-test('every component has a typed wrapper; only the declared client entries, the footer\'s fit and the header\'s, footer\'s and following menu\'s polyfill loaders', async () => {
+test('every component has a typed wrapper; only the declared client entries, the footer\'s fit, the header\'s, footer\'s and following menu\'s polyfill loaders and a table\'s runs', async () => {
   const names = (await readdir(directory)).filter((name) => name.endsWith('.astro'));
   for (const name of names) {
     const source = await readFile(new URL(name, directory), 'utf8');
@@ -113,6 +117,11 @@ test('every component has a typed wrapper; only the declared client entries, the
       assert.match(source, /<TableOfContentsList entries=\{entries\} \/>\{follows && <Fragment set:html=\{scrollMarkersLoader\} \/>\}\n<\/nav>\}/);
       assert.match(source, /^import \{ scrollMarkersLoader \} from '\.\/scroll-markers-loader\.js';$/m);
       assert.equal(followingMenuLoader('/_astro/scroll-markers-polyfill.js'), `<script data-kn-polyfill="scroll-markers">(function(){const src = "/_astro/scroll-markers-polyfill.js";\nif (!CSS.supports('scroll-target-group: auto')) import(src);})();</script>`);
+    } else if (name === 'Table.astro') {
+      // A table with a head row ends its box with the script that lines up a run of tables, inline, one text in every
+      // box, so the core's policy needs one hash for it (issue #71).
+      assert.deepEqual([...source.matchAll(/<script\b[^>]*>/g)].map(([tag]) => tag), ['<script is:inline data-kn-table-runs set:html={tableRunsScript}>']);
+      assert.match(source, /^import \{ tableRunsScript \} from '\.\/table-runs\.js';$/m);
     } else if (name === 'Accordion.astro') {
       assert.equal([...source.matchAll(/<script/g)].length, 1);
       // Its FAQ's questions, as the core's mark of a template's questions, inert data (issue #69).
