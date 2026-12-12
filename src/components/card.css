@@ -15,8 +15,14 @@
   .kn-card-body { display: flex; flex-direction: column; gap: var(--kn-space-component-gap); min-inline-size: 0; }
   .kn-card-body > * { margin-block: 0; }
   .kn-card:has(> .kn-card-picture) { border: 0; padding-block-start: 0; }
+  /* A card's inline padding, none unplated, is stated once, in `--kn-part-inline-start` and `-end`, which a table that
+     scrolls in it reaches across (table.css). */
+  .kn-card { --kn-part-inline-start: 0rem; --kn-part-inline-end: 0rem; }
   .kn-card[data-kn-surface] {
-    padding: var(--kn-space-plate);
+    --kn-part-inline-start: var(--kn-space-plate);
+    --kn-part-inline-end: var(--kn-space-plate);
+    padding-block: var(--kn-space-plate);
+    padding-inline: var(--kn-part-inline-start) var(--kn-part-inline-end);
     border: var(--kn-frame-width) solid var(--kn-frame-color);
     border-radius: var(--kn-radius-card);
     box-shadow: var(--kn-shadow-box);

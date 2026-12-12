@@ -82,7 +82,8 @@ async function open(browser, body, { width, height = 844, dir = 'ltr', print = f
   return tab;
 }
 
-// Each table under `[data-at]`: its box's width and whether it scrolls, the table's width and height, the lines of each
+// Each table under `[data-at]`: its box's width inside its padding, which a box that reaches across its part's padding
+// has (issue #74), and whether it scrolls, the table's width and height, the lines of each
 // cell's text, and the display of its parts.
 const measure = (tab) => tab.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-at]')].map((holder) => {
   const table = holder.querySelector('table');
@@ -94,7 +95,7 @@ const measure = (tab) => tab.evaluate(() => Object.fromEntries([...document.quer
   };
   const { width, height } = table.getBoundingClientRect();
   return [holder.dataset.at, {
-    box: box.clientWidth, scrolls: box.scrollWidth > box.clientWidth + 1, width, height,
+    box: box.clientWidth - parseFloat(getComputedStyle(box).paddingInlineStart) - parseFloat(getComputedStyle(box).paddingInlineEnd), scrolls: box.scrollWidth > box.clientWidth + 1, width, height,
     lines: [...table.querySelectorAll('tbody tr')].map((row) => [...row.cells].map(lines)),
     display: ['table', 'caption', 'thead', 'tbody', 'tr', 'th', 'td'].map((part) => getComputedStyle(table.matches(part) ? table : table.querySelector(part)).display),
   }];

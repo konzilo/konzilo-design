@@ -64,8 +64,10 @@
   .kn-choice-item[open] > .kn-choice-answer { box-shadow: var(--kn-shadow-box); cursor: default; pointer-events: none; }
   .kn-choice-item[open] > .kn-choice-answer::before { box-shadow: inset 0 0 0 max(2px, var(--kn-frame-width)) var(--kn-accent); }
   .kn-choice-item[open] > .kn-choice-answer::after { border-color: var(--kn-accent); background: radial-gradient(circle closest-side, var(--kn-accent) 55%, transparent 60%); }
-  .kn-choice-panel { margin-block-start: var(--kn-space-component-gap); min-inline-size: 0; }
-  .kn-choice-panel[data-kn-surface] { padding: var(--kn-space-plate); border: var(--kn-frame-width) solid var(--kn-frame-color); border-radius: var(--kn-radius-card); box-shadow: var(--kn-shadow-box); }
+  /* Its inline padding, none unplated, is stated once, in `--kn-part-inline-start` and `-end`, which a table that scrolls
+     in it reaches across (table.css). */
+  .kn-choice-panel { --kn-part-inline-start: 0rem; --kn-part-inline-end: 0rem; margin-block-start: var(--kn-space-component-gap); min-inline-size: 0; }
+  .kn-choice-panel[data-kn-surface] { --kn-part-inline-start: var(--kn-space-plate); --kn-part-inline-end: var(--kn-space-plate); padding-block: var(--kn-space-plate); padding-inline: var(--kn-part-inline-start) var(--kn-part-inline-end); border: var(--kn-frame-width) solid var(--kn-frame-color); border-radius: var(--kn-radius-card); box-shadow: var(--kn-shadow-box); }
   .kn-choice-panel > :first-child { margin-block-start: 0; }
   .kn-choice-panel > :last-child { margin-block-end: 0; }
 

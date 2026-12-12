@@ -475,12 +475,13 @@
   /* A table in a body, in the wrapper the core is asked to write round it: the wrapper scrolls, so the table is a table
      again, as wide as its column however few its columns, and as wide as its least column widths where those are more;
      where those overflow the wrapper anyway, it takes 9rem a column, or less where its cells need less on one line each.
-     table.css sets that width, the Table component's with it, so this layer, after the components, writes none. Without
+     table.css sets that width, the Table component's with it, so this layer, after the components, writes none; nor the
+     wrapper's, which table.css gives the Table component's box too, as much as its part's padding wider where it
+     reaches across it, with the shade at an edge while there is more to scroll that way. Without
      the wrapper the table is its own scrollport (table.css) and keeps its own width. The wrapper stands where the
      bare table stands, by table.css, which gives both their space round them in body text and in the parts whose words
      flow as body text's do, and none of their own in a card. A table with a note stands in a figure round the wrapper,
      the note after it, which table.css draws with the Table component's. */
-  .konzilo-table { min-inline-size: 0; max-inline-size: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
   .konzilo-table > table { display: table; margin: 0; }
   @media print {
     .konzilo-table { overflow: visible; }

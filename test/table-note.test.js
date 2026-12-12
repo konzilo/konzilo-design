@@ -212,7 +212,9 @@ const measure = (tab) => tab.evaluate(() => {
       at: holder.dataset.at, caption: box(table.querySelector('caption')), note: box(note), noteLook: look(note),
       link: note?.querySelector('a') && getComputedStyle(note.querySelector('a')).color,
       rows: { top: Math.min(...rows.map((row) => row.top)), bottom: Math.max(...rows.map((row) => row.bottom)) },
-      scroller: { bottom: own.bottom, left: own.left, right: own.right, wide: scroller.scrollWidth > scroller.clientWidth + 1 },
+      // Its edges inside its padding, which a box that reaches across its part's padding has (issue #74): where its table
+      // starts at rest.
+      scroller: { bottom: own.bottom, left: own.left + Number.parseFloat(getComputedStyle(scroller).paddingLeft), right: own.right - Number.parseFloat(getComputedStyle(scroller).paddingRight), wide: scroller.scrollWidth > scroller.clientWidth + 1 },
       gap: note ? box(note).top - own.bottom : null,
       figure: note && (({ marginInlineStart, marginInlineEnd }) => ({ marginInlineStart, marginInlineEnd }))(getComputedStyle(note.parentElement)),
     };

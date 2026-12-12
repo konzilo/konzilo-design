@@ -9,7 +9,9 @@
   .kn-accordion-summary:hover { background: var(--kn-background-alt); }
   .kn-accordion-chevron { transition: rotate var(--kn-duration-feedback) var(--kn-easing-standard); }
   .kn-accordion-item[open] > .kn-accordion-summary > .kn-accordion-chevron { rotate: 180deg; }
-  .kn-accordion-content { padding-block-end: 1em; padding-inline: 0.75em; }
+  /* An answer's inline padding is stated once, in `--kn-part-inline-start` and `-end`, which a table that scrolls in it
+     reaches across (table.css). */
+  .kn-accordion-content { --kn-part-inline-start: 0.75em; --kn-part-inline-end: 0.75em; padding-block-end: 1em; padding-inline: var(--kn-part-inline-start) var(--kn-part-inline-end); }
   .kn-accordion[data-kn-variant="boxes"] { display: grid; gap: 0.5em; }
   .kn-accordion[data-kn-variant="boxes"] > .kn-accordion-item { border: 1px solid var(--kn-border-strong); border-radius: var(--kn-radius-control); overflow: clip; }
   .kn-accordion[data-kn-variant="boxes"] .kn-accordion-summary { background: var(--kn-background-alt); }
@@ -27,7 +29,9 @@
     font-stretch: var(--kn-type-heading-5-stretch, normal);
     font-variation-settings: var(--kn-type-heading-5-variation, normal);
   }
-  .kn-accordion[data-kn-questions] > .kn-accordion-item > .kn-accordion-content { position: relative; padding-inline: 1.75em 0.75em; }
+  /* The rule stands in the answer's start padding, 0.75em in and 0.1875rem wide, so a table that scrolls in it reaches
+     across the padding after the rule, to the rule, and slides under it no further. */
+  .kn-accordion[data-kn-questions] > .kn-accordion-item > .kn-accordion-content { --kn-part-inline-start: calc(1em - 0.1875rem); position: relative; padding-inline: 1.75em var(--kn-part-inline-end); }
   .kn-accordion[data-kn-questions] > .kn-accordion-item > .kn-accordion-content::before { content: ""; position: absolute; inset-block: 0 1em; inset-inline-start: 0.75em; inline-size: 0.1875rem; background: var(--kn-accent); }
   .kn-accordion[data-kn-questions][data-kn-variant="boxes"] > .kn-accordion-item > .kn-accordion-content::before { inset-block-start: 1em; }
   .kn-accordion[data-kn-questions] > .kn-accordion-item > .kn-accordion-content > :last-child { margin-block-end: 0; }

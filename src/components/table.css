@@ -1,5 +1,16 @@
+/* The inline padding of a part that frames what it holds, its start's and its end's, as each part states it once: a
+   table's box that scrolls in the part reaches across it (below). Registered, so that an em resolves against the part
+   and not against the table's smaller type, and so that a part that states none has none. */
+@property --kn-part-inline-start { syntax: '<length>'; inherits: true; initial-value: 0; }
+@property --kn-part-inline-end { syntax: '<length>'; inherits: true; initial-value: 0; }
+/* The width of the shade at a table's start and end side, where a scroll timeline sets it (below). */
+@property --kn-table-cue-start { syntax: '<length>'; inherits: false; initial-value: 0; }
+@property --kn-table-cue-end { syntax: '<length>'; inherits: false; initial-value: 0; }
 @layer kn-components {
-  .kn-table-scroll { min-inline-size: 0; max-inline-size: 100%; overflow-x: auto; overscroll-behavior-inline: contain; margin-block: 1.5em; }
+  /* The box that scrolls a table, the Table component's and the Konzilo core's, `.konzilo-table`, no wider than its
+     column, unless it reaches across its part's padding (below). */
+  :is(.kn-table-scroll, .konzilo-table) { min-inline-size: 0; max-inline-size: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+  .kn-table-scroll { margin-block: 1.5em; }
   /* Breakout geometry may exceed the reading column, while scrolling stays local. */
   .kn-table-scroll[data-kn-width]:not([data-kn-width="narrow"]) { max-inline-size: none; }
   :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) { inline-size: 100%; border-collapse: collapse; color: var(--kn-text); font-family: var(--kn-typeface-main); font-size: var(--kn-type-small-size); line-height: var(--kn-type-small-line-height); font-weight: var(--kn-type-small-weight); letter-spacing: var(--kn-type-small-letter-spacing); }
@@ -19,7 +30,16 @@
   .kn-table-figure { margin: 1.5em 0; min-inline-size: 0; }
   :is(.kn-table-figure, .konzilo-table-figure) > :is(.kn-table-scroll, .konzilo-table) { margin-block: 0; }
   :is(.kn-table-figure, .konzilo-table-figure) > figcaption { padding-block-start: var(--kn-space-component-gap); color: var(--kn-text-muted); font-family: var(--kn-typeface-main); font-size: var(--kn-type-small-size); line-height: var(--kn-type-small-line-height); font-weight: var(--kn-type-small-weight); letter-spacing: var(--kn-type-small-letter-spacing); font-feature-settings: var(--kn-type-small-features); font-stretch: var(--kn-type-small-stretch, normal); font-variation-settings: var(--kn-type-small-variation, normal); text-align: start; overflow-wrap: anywhere; break-before: avoid; }
-  :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) :is(th, td) { padding-block: 0.75em; padding-inline: 0.9em; border-block-end: 1px solid var(--kn-border); text-align: start; vertical-align: top; }
+  /* A cell's inline padding is the design's space step 2, so the space between columns follows the window as the
+     design's other spaces do, and the first and last columns have none on their outer side, so that a table's text
+     lines up with the text round it, at the edge of its column or its part (the owner, 2026-12-11, issue #74). A row with
+     a fill of its own, a striped table's or a Table's on a Surface, keeps it on both sides, since text flush against a
+     fill looks cut; a hovered row's fill passes and does not count. A table with a cell that spans rows in its first or
+     last column keeps it on that side too, since the rows under that cell start or end in another column (the
+     assistant's choices). */
+  :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) :is(th, td) { padding-block: 0.75em; padding-inline: var(--kn-space-2); border-block-end: 1px solid var(--kn-border); text-align: start; vertical-align: top; }
+  :is(.kn-table, .kn-table-scroll > table, .kn-body-text table):not([data-kn-striped], .kn-table-scroll:is([data-kn-striped], [data-kn-surface]) > table, :has(> * > tr > [rowspan]:first-child)) > * > tr > :first-child { padding-inline-start: 0; }
+  :is(.kn-table, .kn-table-scroll > table, .kn-body-text table):not([data-kn-striped], .kn-table-scroll:is([data-kn-striped], [data-kn-surface]) > table, :has(> * > tr > [rowspan]:last-child)) > * > tr > :last-child { padding-inline-end: 0; }
   /* A column is at least 6rem wide, so that a table in a narrow column or on a phone scrolls rather than squeezing its
      words a few letters to a line (the assistant's choice after 0.6.1). */
   :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) :is(th, td) { overflow-wrap: normal; min-inline-size: 6rem; }
@@ -82,6 +102,61 @@
      rules, so that a table first or last in a fact box, a tab or a choice's panel stands at its edge, as a paragraph
      does. A card, a step and a reason set all they hold apart by their gap, a table too, and are not named here. */
   :where(.kn-fact-box, .kn-tabs-panel, .kn-tabs-text, .kn-choice-panel, .kn-reading-area-flow) > :is(table:not(.kn-table), .konzilo-table, .konzilo-table-figure) { margin-block: calc(1.5 * var(--kn-type-small-size)); }
+  /* A table's box that stands straight in a part that frames what it holds, or in a table's figure there, reaches the
+     part's inner edges, and the part's inline padding becomes part of what scrolls: scrolled to the start, the start
+     side looks as the part does at rest, scrolled to the end, the end side does, and in between the table slides under
+     both edges, so that a table cut at the part's edge does not look as if it ended there. A table that fits stands
+     where it did. The parts state their padding in `--kn-part-inline-start` and `-end`: a fact box, a callout, a
+     choice's panel, an Aside Block and a card, each on a Surface, and an accordion's answer; unplated they state none.
+     A box in a column inside the part, such as a list item, does not reach, nor a Table on a Surface of its own, which
+     is a plate itself. Its focus ring is drawn inside it, so that the part does not cut it (issue #74). */
+  :where(.kn-fact-box, .kn-callout > .kn-callout-content, .kn-choice-panel, .kn-aside-block, .kn-card, .kn-accordion-content) > :is(.kn-table-scroll:not([data-kn-surface]), .konzilo-table),
+  :where(.kn-fact-box, .kn-callout > .kn-callout-content, .kn-choice-panel, .kn-aside-block, .kn-card, .kn-accordion-content) > :is(.kn-table-figure, .konzilo-table-figure) > :is(.kn-table-scroll:not([data-kn-surface]), .konzilo-table),
+  .kn-body-text :where(.kn-fact-box, .kn-callout > .kn-callout-content, .kn-choice-panel, .kn-aside-block, .kn-card, .kn-accordion-content) > table:not(.kn-table, .kn-table-scroll > table, .konzilo-table > table),
+  .kn-body-text:where(.kn-accordion-content, .kn-callout-content) > table:not(.kn-table, .kn-table-scroll > table, .konzilo-table > table) {
+    inline-size: calc(100% + var(--kn-part-inline-start) + var(--kn-part-inline-end));
+    max-inline-size: calc(100% + var(--kn-part-inline-start) + var(--kn-part-inline-end));
+    margin-inline: calc(-1 * var(--kn-part-inline-start)) calc(-1 * var(--kn-part-inline-end));
+    padding-inline: var(--kn-part-inline-start) var(--kn-part-inline-end);
+    outline-offset: calc(-1 * 2px);
+  }
+  /* A shade at an edge of a table's box while there is more to scroll that way, and only then, on every table that
+     scrolls, in a part or not, with no script (issue #74). The shade is the design's text at a fifth of its
+     strength, fading out over 0.75rem, so it shows on every Surface, in light and dark mode, in a flat design too: a
+     cue that there is more, not elevation. A row's fill, striped or hovered, lies over it. Two shades stay at the
+     box's edges, and two covers on the ground of what the box stands on travel with the table at its two ends, so
+     that a cover hides its shade until the table's end has moved past that edge, over the first 2rem of scrolling;
+     each cover is opaque across its whole shade. WebKit places a background that travels with what scrolls wrongly
+     in a box read from right to left, so where the engine has scroll timelines, as Chromium and WebKit have, the
+     box's own timeline sets each shade's width instead, over the first and the last 2rem of scrolling, with no
+     covers; Gecko, which has none, draws the covers right. */
+  @media not print {
+    :is(.kn-table-scroll, .konzilo-table, .kn-body-text table:not(.kn-table, .kn-table-scroll > table, .konzilo-table > table)) {
+      background-image:
+        linear-gradient(to right, var(--kn-background) 0.875rem, transparent 2rem),
+        linear-gradient(to left, var(--kn-background) 0.875rem, transparent 2rem),
+        radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--kn-text) 20%, transparent), transparent),
+        radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--kn-text) 20%, transparent), transparent);
+      background-position: 0 0, 100% 0, 0 0, 100% 0;
+      background-size: 2rem 100%, 2rem 100%, 0.75rem 100%, 0.75rem 100%;
+      background-repeat: no-repeat;
+      background-attachment: local, local, scroll, scroll;
+    }
+    @supports (animation-timeline: scroll()) {
+      :is(.kn-table-scroll, .konzilo-table, .kn-body-text table:not(.kn-table, .kn-table-scroll > table, .konzilo-table > table)) {
+        background-image: radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--kn-text) 20%, transparent), transparent), radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--kn-text) 20%, transparent), transparent);
+        background-position: 0 0, 100% 0;
+        background-size: var(--kn-table-cue-start) 100%, var(--kn-table-cue-end) 100%;
+        background-attachment: scroll;
+        animation: kn-table-cue-start linear both, kn-table-cue-end linear both;
+        animation-timeline: scroll(self inline);
+        animation-range: 0 2rem, calc(100% - 2rem) 100%;
+      }
+      :is(.kn-table-scroll, .konzilo-table, .kn-body-text table:not(.kn-table, .kn-table-scroll > table, .konzilo-table > table)):dir(rtl) { background-size: var(--kn-table-cue-end) 100%, var(--kn-table-cue-start) 100%; }
+    }
+  }
+  @keyframes kn-table-cue-start { from { --kn-table-cue-start: 0rem; } to { --kn-table-cue-start: 0.75rem; } }
+  @keyframes kn-table-cue-end { from { --kn-table-cue-end: 0.75rem; } to { --kn-table-cue-end: 0rem; } }
   @media print {
     .kn-table-scroll, .kn-body-text table:not(.kn-table, .kn-table-scroll > table, .konzilo-table > table) { overflow: visible; }
     :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) thead { display: table-header-group; }

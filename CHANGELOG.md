@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - A table too wide for its column on a phone keeps its text columns readable. Where its columns, at their least width, overflow the column anyway, the table takes 9rem a column, or less where every cell then stands on one line, and still scrolls sideways: a four-column table of phrases stands about half as tall, and a column of codes or figures keeps to one line. A table that fits its column fills it as before, at every window width, and print is unchanged. A bare table without the core's box keeps its own width (#70).
+- A table that scrolls inside a fact box, a callout, a choice's panel, an aside block or a card on a Surface, or an answer runs out to the part's edges, and the part's padding scrolls with it, so the table no longer looks cut off a padding's width inside the part. A shade at an edge of every table that scrolls shows while there is more to scroll that way. Cells space their columns by the design's spacing, a little wider than before, and the first and last columns have no space on their outer side, so a table's text lines up with the text round it; a striped table and a table on a Surface keep it (#74).
 
 ## [0.31.1] – 2026-12-11
 

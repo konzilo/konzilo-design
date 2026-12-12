@@ -29,7 +29,8 @@ test('component CSS uses only logical properties, role reads and permitted drawi
     const ast = parse(source, { parseCustomProperty: true });
     const local = new Set();
     walk(ast, { visit: 'Declaration', enter(node) { if (node.property.startsWith('--kn-')) local.add(node.property); } });
-    assert.doesNotMatch(source, /--kn-space-[1-8]\b/, name);
+    // A table's cells read space step 2 for their inline padding, as the owner settled for issue #74 (2026-12-11).
+    assert.doesNotMatch(name === 'table.css' ? source.replaceAll('padding-inline: var(--kn-space-2)', '') : source, /--kn-space-[1-8]\b/, name);
     // Style queries only where something reads a switch no selector can: the Reading Area's columns, which the core
     // sets by a media query, and the page frame's scroll flags and edges (header.md and footer.md, How it is built).
     // A plate's roles never depend on one (plates.md, point 7). A card's rise under the pointer reads whether the design
@@ -46,7 +47,8 @@ test('component CSS uses only logical properties, role reads and permitted drawi
       if (declaration.property === 'line-height') assert.doesNotMatch(generate(declaration.value), /\d(?:px|rem|em|%)/, name);
       walk(declaration.value, (node) => {
         assert.notEqual(node.type, 'Hash', `${name}: literal colour`);
-        if (node.type === 'Function') assert.ok(!colorFunctions.test(node.name), `${name}: literal colour function ${node.name}`);
+        // A role at a strength, as a table's scroll cue draws the text, mixes no colour of its own (issue #74).
+        if (node.type === 'Function' && !/^color-mix\(in srgb,var\(--kn-[\w-]+\) \d+%,transparent\)$/.test(generate(node))) assert.ok(!colorFunctions.test(node.name), `${name}: literal colour function ${node.name}`);
         if (node.type === 'Identifier' && !['currentcolor', 'transparent'].includes(node.name.toLowerCase())) {
           assert.ok(!lexer.matchType('color', node).matched, `${name}: literal colour ${node.name}`);
         }

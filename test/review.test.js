@@ -46,12 +46,15 @@ test('exports refuse missing hover/info roles and stale hover reports', async ()
   ]) { const inputs = defaultInputs(); const resolved = await resolve(inputs); tamper(resolved); await assert.rejects(emitCss({ format: 1, inputs, resolved, project: {} })); }
 });
 
-test('every plain and striped table has whole-row feedback and keeps both edge paddings', async () => {
+test('every plain and striped table has whole-row feedback, and a striped table keeps both edge paddings', async () => {
   const source = await css('table');
   assert.match(source, /\.kn-body-text table\) > tbody > tr:hover \{ background: var\(--kn-background-alt\)/);
   assert.match(source, /data-kn-striped[^\n]+tr:hover \{ background: var\(--kn-background-hover\)/);
   assert.match(source, /transition: background-color var\(--kn-duration-feedback\)/);
-  assert.match(source, /padding-inline: 0.9em/); assert.doesNotMatch(source, /data-kn-column|padding-inline-(?:start|end): 0/);
+  // Cells pad by space step 2, and the outer columns lose theirs on the outer side except where rows have a fill of their
+  // own (issue #74, held in the browser by test/table-reach.test.js); no attribute marks a column.
+  assert.match(source, /padding-inline: var\(--kn-space-2\)/); assert.doesNotMatch(source, /data-kn-column/);
+  for (const side of ['start', 'end']) assert.match(source, new RegExp(`:not\\(\\[data-kn-striped\\], \\.kn-table-scroll:is\\(\\[data-kn-striped\\], \\[data-kn-surface\\]\\) > table, [^\\n]+\\{ padding-inline-${side}: 0; \\}`));
 });
 
 test('Accordion variants keep FAQ invisible and open at once in every engine, including named single groups', async () => {
