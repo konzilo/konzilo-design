@@ -47,13 +47,15 @@ test('component CSS uses only logical properties, role reads and permitted drawi
       if (declaration.property === 'line-height') assert.doesNotMatch(generate(declaration.value), /\d(?:px|rem|em|%)/, name);
       walk(declaration.value, (node) => {
         assert.notEqual(node.type, 'Hash', `${name}: literal colour`);
-        // A role at a strength, as a table's scroll cue draws the text, mixes no colour of its own (issue #74).
-        if (node.type === 'Function' && !/^color-mix\(in srgb,var\(--kn-[\w-]+\) \d+%,transparent\)$/.test(generate(node))) assert.ok(!colorFunctions.test(node.name), `${name}: literal colour function ${node.name}`);
+        // A table's scroll shade, the text at a fifth of its strength, mixes no colour of its own (issue #74): that one
+        // form, in table.css alone.
+        if (node.type === 'Function' && !(name === 'table.css' && generate(node) === 'color-mix(in srgb,var(--kn-text) 20%,transparent)')) assert.ok(!colorFunctions.test(node.name), `${name}: literal colour function ${node.name}`);
         if (node.type === 'Identifier' && !['currentcolor', 'transparent'].includes(node.name.toLowerCase())) {
           assert.ok(!lexer.matchType('color', node).matched, `${name}: literal colour ${node.name}`);
         }
         if (node.type === 'Dimension' && node.unit === 'px') {
-          assert.ok(['1', '2'].includes(node.value), `${name}: non-drawing pixel length`);
+          // A line's width, or its offset, inward too, as a table's box that reaches draws its focus ring (issue #74).
+          assert.ok(['1', '2'].includes(node.value.replace(/^-/, '')), `${name}: non-drawing pixel length`);
           assert.match(declaration.property, /^(?:border|outline|box-shadow|text-decoration-thickness)/, `${name}: pixels outside a drawn line`);
         }
       });

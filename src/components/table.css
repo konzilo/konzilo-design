@@ -53,7 +53,14 @@
      since a cell is border-box and its 6rem holds its padding: there `max-inline-size` is 9rem a column, and elsewhere
      nothing, so that `min-inline-size` makes the table as wide as its box, as before. On paper a table keeps its old
      width. A bare table in body text, its own scrolling box, holds its rows in a table of their own that no stylesheet
-     reaches, so it keeps its own width. */
+     reaches, so it keeps its own width.
+     The `clamp()` is a step on the box's width, `100%`: `6rem` a column less the box is negative or nought where the
+     columns fit, which the lower bound makes 0, and positive where they overflow; `* 1000` makes an overflow of more than
+     9rem a column over a thousand, under 2px for twelve columns, reach the upper bound, so the result is 0 or 9rem a
+     column but for that sliver, where the table still stands as wide as its box, `min-inline-size` winning. The factor
+     only has to make the sliver less than a pixel or two; a larger one changes nothing. The count of columns stops at
+     twelve on purpose, as names.md records `--kn-table-columns` from 1 to 12: a table of more counts twelve, and its
+     columns' own least widths, under which no table goes, carry it past that. */
   :is(.kn-table, .kn-table-scroll > table, .konzilo-table > table) { inline-size: 100%; }
   @media not print {
     :is(.kn-table, .kn-table-scroll > table, .konzilo-table > table) { --kn-table-columns: 1; inline-size: max-content; min-inline-size: 100%; max-inline-size: clamp(0rem, (var(--kn-table-columns) * 6rem - 100%) * 1000, var(--kn-table-columns) * 9rem); }
@@ -104,7 +111,10 @@
      is the scrollport. Its rows then stand in a table of their own width, which no stylesheet can stretch in every
      engine, so a table narrower than its column keeps its own width; one the Konzilo core writes in its wrapper,
      `.konzilo-table` (konzilo.css), takes the whole column. */
-  .kn-body-text table:not(.kn-table, .kn-table-scroll > table, .konzilo-table > table) { display: block; max-inline-size: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+  .kn-body-text table:not(.kn-table, .kn-table-scroll > table, .konzilo-table > table) {
+    display: block; max-inline-size: 100%; overflow-x: auto; overscroll-behavior-inline: contain;
+    @media print { overflow: visible; }
+  }
   /* Straight in body text, a table stands off the text round it by one and a half times its own size. The core's wrapper
      round it stands where the table would stand without it, in the same places, by the table's size and as strongly, and
      so does the figure that holds the wrapper and a note. */
@@ -125,13 +135,12 @@
      is a plate itself. Its focus ring is drawn inside it, so that the part does not cut it (issue #74). */
   :where(.kn-fact-box, .kn-callout > .kn-callout-content, .kn-choice-panel, .kn-aside-block, .kn-card, .kn-accordion-content) > :is(.kn-table-scroll:not([data-kn-surface]), .konzilo-table),
   :where(.kn-fact-box, .kn-callout > .kn-callout-content, .kn-choice-panel, .kn-aside-block, .kn-card, .kn-accordion-content) > :is(.kn-table-figure, .konzilo-table-figure) > :is(.kn-table-scroll:not([data-kn-surface]), .konzilo-table),
-  .kn-body-text :where(.kn-fact-box, .kn-callout > .kn-callout-content, .kn-choice-panel, .kn-aside-block, .kn-card, .kn-accordion-content) > table:not(.kn-table, .kn-table-scroll > table, .konzilo-table > table),
-  .kn-body-text:where(.kn-accordion-content, .kn-callout-content) > table:not(.kn-table, .kn-table-scroll > table, .konzilo-table > table) {
+  :is(.kn-body-text :where(.kn-fact-box, .kn-callout > .kn-callout-content, .kn-choice-panel, .kn-aside-block, .kn-card, .kn-accordion-content), .kn-body-text:where(.kn-accordion-content, .kn-callout-content)) > table:not(.kn-table, .kn-table-scroll > table, .konzilo-table > table) {
     inline-size: calc(100% + var(--kn-part-inline-start) + var(--kn-part-inline-end));
     max-inline-size: calc(100% + var(--kn-part-inline-start) + var(--kn-part-inline-end));
     margin-inline: calc(-1 * var(--kn-part-inline-start)) calc(-1 * var(--kn-part-inline-end));
     padding-inline: var(--kn-part-inline-start) var(--kn-part-inline-end);
-    outline-offset: calc(-1 * 2px);
+    outline-offset: -2px;
   }
   /* A shade at an edge of a table's box while there is more to scroll that way, and only then, on every table that
      scrolls, in a part or not, with no script (issue #74). The shade is the design's text at a fifth of its
@@ -145,33 +154,32 @@
      covers; Gecko, which has none, draws the covers right. */
   @media not print {
     :is(.kn-table-scroll, .konzilo-table, .kn-body-text table:not(.kn-table, .kn-table-scroll > table, .konzilo-table > table)) {
+      --kn-table-shade: color-mix(in srgb, var(--kn-text) 20%, transparent);
       background-image:
         linear-gradient(to right, var(--kn-background) 0.875rem, transparent 2rem),
         linear-gradient(to left, var(--kn-background) 0.875rem, transparent 2rem),
-        radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--kn-text) 20%, transparent), transparent),
-        radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--kn-text) 20%, transparent), transparent);
+        radial-gradient(farthest-side at 0 50%, var(--kn-table-shade), transparent),
+        radial-gradient(farthest-side at 100% 50%, var(--kn-table-shade), transparent);
       background-position: 0 0, 100% 0, 0 0, 100% 0;
       background-size: 2rem 100%, 2rem 100%, 0.75rem 100%, 0.75rem 100%;
       background-repeat: no-repeat;
       background-attachment: local, local, scroll, scroll;
-    }
-    @supports (animation-timeline: scroll()) {
-      :is(.kn-table-scroll, .konzilo-table, .kn-body-text table:not(.kn-table, .kn-table-scroll > table, .konzilo-table > table)) {
-        background-image: radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--kn-text) 20%, transparent), transparent), radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--kn-text) 20%, transparent), transparent);
+      @supports (animation-timeline: scroll()) {
+        background-image: radial-gradient(farthest-side at 0 50%, var(--kn-table-shade), transparent), radial-gradient(farthest-side at 100% 50%, var(--kn-table-shade), transparent);
         background-position: 0 0, 100% 0;
         background-size: var(--kn-table-cue-start) 100%, var(--kn-table-cue-end) 100%;
         background-attachment: scroll;
         animation: kn-table-cue-start linear both, kn-table-cue-end linear both;
         animation-timeline: scroll(self inline);
         animation-range: 0 2rem, calc(100% - 2rem) 100%;
+        &:dir(rtl) { background-size: var(--kn-table-cue-end) 100%, var(--kn-table-cue-start) 100%; }
       }
-      :is(.kn-table-scroll, .konzilo-table, .kn-body-text table:not(.kn-table, .kn-table-scroll > table, .konzilo-table > table)):dir(rtl) { background-size: var(--kn-table-cue-end) 100%, var(--kn-table-cue-start) 100%; }
     }
   }
   @keyframes kn-table-cue-start { from { --kn-table-cue-start: 0rem; } to { --kn-table-cue-start: 0.75rem; } }
   @keyframes kn-table-cue-end { from { --kn-table-cue-end: 0.75rem; } to { --kn-table-cue-end: 0rem; } }
   @media print {
-    .kn-table-scroll, .kn-body-text table:not(.kn-table, .kn-table-scroll > table, .konzilo-table > table) { overflow: visible; }
+    .kn-table-scroll { overflow: visible; }
     :is(.kn-table, .kn-table-scroll > table, .kn-body-text table) thead { display: table-header-group; }
   }
   @media print {

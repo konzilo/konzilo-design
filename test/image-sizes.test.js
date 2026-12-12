@@ -283,7 +283,8 @@ test('the lengths the CSS draws the pictures from a body by are the CSS\'s own',
   const accordion = read('../src/components/accordion.css');
   // An answer pads with the inline padding it states for a table to reach across (issue #74).
   assert.ok(accordion.includes(`.kn-accordion-content { --kn-part-inline-start: ${ACCORDION.padding / 2}em; --kn-part-inline-end: ${ACCORDION.padding / 2}em; padding-block-end: 1em; padding-inline: var(--kn-part-inline-start) var(--kn-part-inline-end); }`));
-  assert.ok(accordion.includes(`> .kn-accordion-content { --kn-part-inline-start: calc(1em - 0.1875rem); position: relative; padding-inline: ${ACCORDION.questions - ACCORDION.padding / 2}em var(--kn-part-inline-end); }`));
+  const indent = ACCORDION.questions - ACCORDION.padding / 2;
+  assert.ok(accordion.includes(`--kn-part-inline-start: calc(${indent}em - var(--kn-accordion-rule-place) - var(--kn-accordion-rule-width));\n    position: relative;\n    padding-inline: ${indent}em var(--kn-part-inline-end);`));
   // A picture cropped to cover its box: a card's at 16:9, or behind its text at least 20rem high; a section's photo up to
   // a square and 85svh beside the text, and corner to corner as tall as its band, up to 85svh beside text no taller; and
   // a hero's at least its share of the window less the header (card.css, cards.css, section.css, hero.css).
