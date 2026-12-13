@@ -26,8 +26,10 @@ const why = !core ? 'set KONZILO_CORE to a checkout of the Konzilo core\'s relea
 const CORE = ['@kntnt', 'konzilo'].join('/');
 
 const wire = (site, ...args) => spawnSync(process.execPath, [cli, 'wire', site, ...args], { encoding: 'utf8' });
-// Every file in a folder with its bytes' hash, so that a refusal is seen to change nothing.
-const snapshot = (folder) => Object.fromEntries(readdirSync(folder, { recursive: true }).filter((path) => !path.split('/').includes('.git') && statSync(join(folder, path)).isFile())
+// Every file in a folder with its bytes' hash, so that a refusal is seen to change nothing. A `.claude` folder is left
+// out as `.git` is: the core's checkout a site links to may hold agents' worktrees there, which change under the test.
+const TOOLING = ['.git', '.claude'];
+const snapshot = (folder) => Object.fromEntries(readdirSync(folder, { recursive: true }).filter((path) => !path.split('/').some((part) => TOOLING.includes(part)) && statSync(join(folder, path)).isFile())
   .map((path) => [path, createHash('sha256').update(readFileSync(join(folder, path))).digest('hex')]).sort());
 
 const scratch = mkdtempSync(join(tmpdir(), 'kn-wire-'));
