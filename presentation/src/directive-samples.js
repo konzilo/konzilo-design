@@ -62,6 +62,11 @@ export const DIRECTIVE_SPECIMENS = {
       caption: 'directive.section.cta',
       body: section(`<div data-directive="eyebrow">No cost</div><h2 id="book-a-first-meeting">Book a first meeting</h2><p>An hour together, to find what matters most.</p>${actions(['Book a meeting', '#contact'], ['See the services', '#services'])}`, ' data-surface="accent" data-type="cta"'),
     },
+    // Its heading at another level than a section's own: the band draws it alike at every level.
+    {
+      caption: 'directive.section.cta-level',
+      body: section(`<h4 id="rather-write-to-us">Rather write to us?</h4><p>Tell us what you need, and we answer within two working days.</p>${actions(['Write to us', '#contact'])}`, ' data-surface="tint" data-type="cta"'),
+    },
   ],
   // The text with a role: the trail, an eyebrow over a heading, and small print.
   'directive-text-roles': () => [{

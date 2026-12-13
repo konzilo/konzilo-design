@@ -25,7 +25,7 @@ const SHOWS = {
   sections: {
     band: [['Tint', 'Brand colour', 'Dark'], { '.kn-band': 3 }],
     section: [[], { '.kn-section': 4, '.kn-section-picture': 4, '.kn-section-caption': 1 }],
-    'section-directive': [['A picture first · On the tint', 'A head beside an accordion', 'In columns, with a post list', 'Centred · On the brand colour', 'A call to action · On the accent'], { '.kn-section': 4, '.kn-section-picture': 1, '.kn-section .kn-accordion': 1, '.kn-section[data-kn-body="columns"] .kn-post-list': 1, '.kn-section[data-kn-align="center"][data-kn-surface="brand"]': 1, '.kn-cta-band[data-kn-surface="accent"]': 1 }],
+    'section-directive': [['A picture first · On the tint', 'A head beside an accordion', 'In columns, with a post list', 'Centred · On the brand colour', 'A call to action · On the accent', 'A call to action, its heading at level 4 · On the tint'], { '.kn-section': 4, '.kn-section-picture': 1, '.kn-section .kn-accordion': 1, '.kn-section[data-kn-body="columns"] .kn-post-list': 1, '.kn-section[data-kn-align="center"][data-kn-surface="brand"]': 1, '.kn-cta-band[data-kn-surface="accent"]': 1, '.kn-cta-band[data-kn-surface="tint"] h4.kn-heading-group-heading[data-kn-type="heading-3"]': 1 }],
     'text-and-image': [['Picture right', 'Picture left'], { '.kn-text-image': 2, '.kn-text-image[data-kn-image-side="start"]': 1 }],
     'cta-band-and-key-figures': [[], { '.kn-cta-band': 1, '.kn-cta-band .kn-heading-group-eyebrow': 1, '.kn-cta-band-actions > .kn-actions': 1, '.kn-key-figures': 1 }],
     logos: [[], { '.kn-logos': 2, '.kn-logos .kn-logo.kn-one-color': 8 }],

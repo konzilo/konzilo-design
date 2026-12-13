@@ -139,6 +139,7 @@
   "directive.section.columns": "In columns, with a post list",
   "directive.section.centre": "Centred · On the brand colour",
   "directive.section.cta": "A call to action · On the accent",
+  "directive.section.cta-level": "A call to action, its heading at level 4 · On the tint",
   "directive.list.markers": "Markers in two levels",
   "directive.list.description": "Description",
   "directive.list.values": "Values",

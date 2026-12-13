@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A call to action, `:::section{type="cta"}`, takes its heading at any level a body takes, `##` to `######`. The component check refused every level but `##`, "A call to action's heading is written as ##, and “…” is written as ###.", so an editor who made the heading in the structure field, where a new heading starts at level 3, could not publish. The band draws its heading the same at every level, on screen and on paper, and the HTML keeps the level as written. The check's reason for a call to action with no heading no longer names a level: "A call to action has a heading, and this has none, so its words would stand without one." The presentation's Sections page, and the tool's, show a call to action with its heading at level 4.
+
 ## [0.32.1] – 2026-12-12
 
 ### Fixed

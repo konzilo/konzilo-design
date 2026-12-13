@@ -484,7 +484,7 @@ test('offline ZIP reader works from file URLs for normal, primary-only and stres
 // Band on it, and a directive's heading in the heading typeface the components' headings have (issue #14).
 const DIRECTIVE_SPECIMENS = {
   opening: { 'directive-hero': { '.kn-hero': 1, '.kn-hero .kn-breadcrumbs': 1, '.kn-hero .kn-actions': 1, '.kn-hero .kn-fine-print': 1 } },
-  sections: { 'directive-section': { '.kn-section': 4, '.kn-section-picture': 1, '.kn-section .kn-accordion': 1, '.kn-section[data-kn-body="columns"] .kn-post-list': 1, '.kn-section[data-kn-align="center"][data-kn-surface="brand"]': 1, '.kn-cta-band[data-kn-surface="accent"]': 1 } },
+  sections: { 'directive-section': { '.kn-section': 4, '.kn-section-picture': 1, '.kn-section .kn-accordion': 1, '.kn-section[data-kn-body="columns"] .kn-post-list': 1, '.kn-section[data-kn-align="center"][data-kn-surface="brand"]': 1, '.kn-cta-band[data-kn-surface="accent"]': 1, '.kn-cta-band[data-kn-surface="tint"] h4.kn-heading-group-heading[data-kn-type="heading-3"]': 1 } },
   text: {
     'directive-text-roles': { '.kn-breadcrumbs': 1, '.kn-heading-group-eyebrow': 1, '.kn-fine-print': 1 },
     'directive-toc': { '.kn-reading-area .kn-toc[data-kn-follow]': 1 },
