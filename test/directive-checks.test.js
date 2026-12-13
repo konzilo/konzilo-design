@@ -90,6 +90,11 @@ test('a call to action holds an eyebrow, its heading, at most one paragraph and 
   none('section', cta, [h(2, 'Ready for the first bed?'), p('We visit your garden at no cost.'), actions]);
   none('section', cta, [directive('eyebrow'), h(2, 'Ready?'), actions]);
   none('section', { ...cta, surface: 'accent', anchor: 'visit', align: 'start' }, [h(2, 'Ready?'), actions]);
+  // Its first heading is its heading, at any level a body takes.
+  for (const level of [3, 4, 5, 6]) {
+    none('section', cta, [h(level, 'Ready?'), actions]);
+    none('section', cta, [directive('eyebrow'), h(level, 'Ready for the first bed?'), p('We visit your garden at no cost.'), actions]);
+  }
   const words = (what) => new RegExp(`^A call to action holds an eyebrow, its heading, one short paragraph and its actions, in that order, and ${what} has no place in it, so it would be drawn out of place among its words\\. Put it in a section of its own\\.$`);
   refused('section', cta, [h(2, 'Ready?'), p('One.'), p('Two.'), actions], words('the paragraph “Two\\.”'));
   refused('section', cta, [p('Before.'), h(2, 'Ready?'), actions], words('the paragraph “Before\\.”'));
@@ -101,8 +106,8 @@ test('a call to action holds an eyebrow, its heading, at most one paragraph and 
   refused('section', cta, [h(2, 'Ready?'), directive('cards', {}, [h(3, 'One')]), actions], words('the cards'));
   refused('section', cta, [h(2, 'Ready?'), list(item('One')), actions], words('a list'));
   refused('section', cta, [h(2, 'Ready?'), h(3, 'More'), actions], words('the heading “More”'));
-  refused('section', cta, [p('We visit your garden.'), actions], /^A call to action has a heading, written as ##, and this has none, so its words would stand without one\.$/);
-  refused('section', cta, [h(3, 'Ready?'), actions], /^A call to action's heading is written as ##, and “Ready\?” is written as ###\.$/);
+  refused('section', cta, [h(4, 'Ready?'), h(2, 'More'), actions], words('the heading “More”'));
+  refused('section', cta, [p('We visit your garden.'), actions], /^A call to action has a heading, and this has none, so its words would stand without one\.$/);
   refused('section', cta, [h(2, 'Ready?'), p('We visit your garden.')], /^A call to action ends with its actions, a styled list of actions, and this has none, so it would call for nothing\.$/);
   refused('section', { ...cta, body: 'columns' }, [h(2, 'Ready?'), actions], /^A call to action sets its actions beside its words already, so its body cannot be in columns\. Leave out body="columns" or type="cta"\.$/);
   refused('section', { ...cta, align: 'center' }, [h(2, 'Ready?'), actions], /^A call to action sets its actions beside its words, so it cannot be centred\. Leave out align="center" or type="cta"\.$/);

@@ -151,7 +151,7 @@ A coloured band is the tint, the brand band or the accent band of any brand colo
 | Directive | Refused |
 |---|---|
 | `hero` | A heading, which the post's title stands in for; a gallery; more than two pictures, a logo and its own |
-| `section` | With `body="columns"`, anything but one post list with `presentation="cards"` and one plain quotation, in either order, after its head; with `align="center"`, a layout that sets parts side by side: a picture first, a heading with a form right after it, a head with an accordion alone or with paragraphs alone, or a body in columns; with `type="cta"`, anything but an eyebrow, the `##` heading, at most one paragraph and one styled list of actions, in that order, a missing heading or actions, a heading not written as `##`, and `body="columns"` or `align="center"` |
+| `section` | With `body="columns"`, anything but one post list with `presentation="cards"` and one plain quotation, in either order, after its head; with `align="center"`, a layout that sets parts side by side: a picture first, a heading with a form right after it, a head with an accordion alone or with paragraphs alone, or a body in columns; with `type="cta"`, anything but an eyebrow, its heading, at most one paragraph and one styled list of actions, in that order, a missing heading or actions, and `body="columns"` or `align="center"`; its heading's level is never refused |
 | `list` | Anything but exactly one Markdown list; with `type="actions"`, an item that is more than one link, in bold or not, and a second main action; with `values` or `description`, an item without its value or description under it; with `logos`, an item that is no picture or linked picture; `colors` with any other type, or none; with `figures`, an item that does not begin with its value in bold, has no words after it, or has more than one note under it or a list under its note |
 | `cards`, `accordion`, `tabs`, `toc`, `choice` | No heading to begin an item at; a choice of one answer; in a table of contents, more than one paragraph before the first heading |
 | `cards` | With `type="navigation"`, a heading that is not one link, another link in the card, and `markers`; with `symbol`, a card without a picture; a numbering in `markers` with `picture` or `symbol`; with `type="people"`, a link in a heading, and `markers`, `picture` or `symbol` |
@@ -504,7 +504,7 @@ What that means for what a section holds:
 
 ***Built* 2026-11-30, for issue #51 (settled by the owner in triage, 2026-11-29: a call-to-action band is a type of `section`, so no section that stands today changes; what the brief left open, the assistant's choices of the same day, which the owner may veto):** `type="cta"` draws a section as CTA Band: its heading and one short paragraph, and its actions at the end side, wrapping below on a narrow window. A section without `type` is drawn as before, byte for byte.
 
-**Markup.** CTA Band's, with the section's `anchor` as `id` and its `surface`, which writes nothing for `page`, as a section's does. The eyebrow and the heading stand in a heading group, the heading in the `heading-3` look, as CTA Band's Heading Group draws it, and the paragraph under it; the actions stand after the text, as `:::list{type="actions"}` draws them. Every element drawn for a block keeps the block's mark in the live preview, and the band the section's own.
+**Markup.** CTA Band's, with the section's `anchor` as `id` and its `surface`, which writes nothing for `page`, as a section's does. The eyebrow and the heading stand in a heading group, the heading as the element of the level it is written at, `h2` to `h6`, and in the `heading-3` look at every level, as CTA Band's Heading Group draws it, and the paragraph under it; the actions stand after the text, as `:::list{type="actions"}` draws them. Every element drawn for a block keeps the block's mark in the live preview, and the band the section's own.
 
 ```html
 <section class="kn-band kn-cta-band" id="visit" data-kn-surface="accent">
@@ -542,20 +542,22 @@ We visit your garden at no cost.
 ::::
 ```
 
-An eyebrow where it has one, the `##` heading, at most one paragraph, and the actions last.
+An eyebrow where it has one, its heading, at most one paragraph, and the actions last. The heading is written at any level a body takes, `##` to `######`: the first heading is the call to action's, and `### Ready for the first bed?` is drawn as the `##` above is, as an `h3`.
 
 **Read from content.** Nothing: the order is the markup's. The section draws everything that has its place from its tree, since an eyebrow, a heading, a paragraph and the actions need nothing of the core's drawing, so a call to action as the check takes it asks the core for no slot. What the check refuses, where it reaches the component all the same, it draws with a warning: a block that has no place among its words stands in its text, in the order written, as any item's block does, through its slot where it is a form, a post list, a component or a picture, so that the core draws it rather than leaving its plain rendering empty, and `body="columns"` and `align="center"` write nothing, so the band keeps its one row at the start edge.
 
-**Behaviour.** *(CSS)* CTA Band's: the text and the actions in a row that wraps, the text wanting 28rem and the actions at the end side, under the text where the row is too narrow; the paragraph in `text-muted`, at most Narrow wide. It is a Band, so it joins a run of bands on its Surface as a section does (page.md, point 3). Where the design puts the page's H1 under the hero and a call to action follows the hero, a title band stands between them, as before a band with no heading: a call to action's heading calls for an action and names no page.
+**Behaviour.** *(CSS)* CTA Band's: the text and the actions in a row that wraps, the text wanting 28rem and the actions at the end side, under the text where the row is too narrow; the paragraph in `text-muted`, at most Narrow wide. The heading's look is its role's, `heading-3`, and no rule reads its element, so the band is the same at every level, on screen and on paper. It is a Band, so it joins a run of bands on its Surface as a section does (page.md, point 3). Where the design puts the page's H1 under the hero and a call to action follows the hero, a title band stands between them, as before a band with no heading: a call to action's heading calls for an action and names no page.
 
 **Component.** CTA Band, which takes `eyebrow` since 2026-11-30, so that a template writes the same markup; Heading Group and Actions.
 
 **The assistant's choices** (2026-11-30, which the owner may veto):
 
-- *The heading is required, written as `##`, and the actions too.* A band without a heading has nothing to stand on, and one without actions calls for nothing; the heading is the section's `h2` that every section's head has, so the page's headings keep their order. The paragraph is optional, as CTA Band's text is.
+- *The heading is required, and the actions too.* A band without a heading has nothing to stand on, and one without actions calls for nothing. The paragraph is optional, as CTA Band's text is.
 - *The blocks stand in their order*, the eyebrow, the heading, the paragraph and the actions, and a block out of that order is refused as one that has no place, since the band would draw it elsewhere than written.
 - *It takes its heading's id* as every section's heading does, and its `anchor` wins over an id of the same name.
 - *The page's H1 is never its heading*, as the band after the hero, above.
+
+**The heading's level is the writer's** (the owner, 2026-12-13: a site refuses only what it cannot present as written, or could present only by dropping or redrawing a part of it, and never a matter of taste or of semantics). The band draws a heading of every level alike, so the check has no reason for the level, and an editor who makes the heading in the core's structure field, where a new heading starts at level 3, is not refused. The HTML keeps the level as written, so the page's outline is the one the writer wrote. A second heading is still a block with no place among the band's words.
 
 ## `aside`
 

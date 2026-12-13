@@ -586,6 +586,18 @@ We visit your garden at no cost.
 
 :::
 
+::::
+
+::::section{type="cta" surface="tint" anchor="write"}
+
+#### Rather write to us?
+
+:::list{type="actions"}
+
+- [Write to us](/pages/garden/)
+
+:::
+
 ::::`;
 
 const QUESTIONS = md`::::section
@@ -1052,6 +1064,9 @@ test('a site built by the core draws every directive with the package\'s compone
   // A call to action in the body, as CTA Band draws it (issue #51).
   const visit = /<section class="kn-band kn-cta-band" id="visit"[\s\S]*?<\/section>/.exec(html)[0];
   assert.equal(visit.replace(/>\s+</g, '><'), '<section class="kn-band kn-cta-band" id="visit" data-kn-surface="accent"><div class="kn-band-content kn-cta-band-content"><div class="kn-cta-band-text"><hgroup class="kn-heading-group"><p class="kn-heading-group-eyebrow" data-kn-type="label">No cost</p><h2 class="kn-heading-group-heading" data-kn-type="heading-3" id="ready-for-the-first-bed">Ready for the first bed?</h2></hgroup><p>We visit your garden at no cost.</p></div><div class="kn-cta-band-actions"><ul class="kn-actions" role="list"><li><a class="kn-action" href="/pages/garden/" data-kn-main>Book a visit</a></li></ul></div></div></section>');
+  // Its heading at the level it is written, drawn as the band's heading all the same.
+  const write = /<section class="kn-band kn-cta-band" id="write"[\s\S]*?<\/section>/.exec(html)[0];
+  assert.equal(write.replace(/>\s+</g, '><'), '<section class="kn-band kn-cta-band" id="write" data-kn-surface="tint"><div class="kn-band-content kn-cta-band-content"><div class="kn-cta-band-text"><hgroup class="kn-heading-group"><h4 class="kn-heading-group-heading" data-kn-type="heading-3" id="rather-write-to-us">Rather write to us?</h4></hgroup></div><div class="kn-cta-band-actions"><ul class="kn-actions" role="list"><li><a class="kn-action" href="/pages/garden/">Write to us</a></li></ul></div></div></section>');
   // The latest: the presentations and the core's form in the section's body, each where it was written.
   const latest = /<section class="kn-band kn-section" id="latest">[\s\S]*?<\/section>/.exec(html)[0];
   assert.match(latest, /<header class="kn-section-head"><hgroup class="kn-heading-group"><p class="kn-heading-group-eyebrow" data-kn-type="label">Latest<\/p><h2[^>]*>From the journal<\/h2><\/hgroup><\/header><div class="kn-section-body kn-body-text"><div class="kn-post-list" data-kn-presentation="featured"><div class="kn-featured"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture" src="\/_astro\/[^"]+" srcset="[^"]+"[^>]*><p class="kn-card-eyebrow" data-kn-type="label">Guides<\/p><h3 class="kn-card-heading" data-kn-type="heading-3"><a class="kn-card-link" href="\/articles\/soil\/">Know your soil<\/a><\/h3><p class="kn-card-text" data-kn-type="small">All about soil\.<\/p>/);
@@ -1464,6 +1479,9 @@ test('the core\'s body check reads the package\'s declarations and runs its chec
   // A call to action: its type declared, and what CTA Band cannot draw refused (issue #51).
   const cta = (attributes, inside) => reasons(`::::section{type="cta"${attributes}}\n\n## Ready?\n\n${inside}:::list{type="actions"}\n\n- [Book a visit](/visit/)\n\n:::\n\n::::`);
   assert.deepEqual(cta(' surface="accent"', 'We visit your garden.\n\n'), []);
+  // Its heading at any level a body takes, and none refused.
+  for (const marks of ['###', '####', '#####', '######']) assert.deepEqual(reasons(`::::section{type="cta"}\n\n${marks} Ready?\n\n:::list{type="actions"}\n\n- [Book a visit](/visit/)\n\n:::\n\n::::`), [], marks);
+  assert.deepEqual(reasons('::::section{type="cta"}\n\n:::list{type="actions"}\n\n- [Book a visit](/visit/)\n\n:::\n\n::::'), ['A call to action has a heading, and this has none, so its words would stand without one.']);
   assert.deepEqual(cta('', 'One.\n\nTwo.\n\n'), ['A call to action holds an eyebrow, its heading, one short paragraph and its actions, in that order, and the paragraph “Two.” has no place in it, so it would be drawn out of place among its words. Put it in a section of its own.']);
   assert.deepEqual(cta(' align="center"', ''), ['A call to action sets its actions beside its words, so it cannot be centred. Leave out align="center" or type="cta".']);
   assert.match(reasons('::::section{type="banner"}\n\nWords.\n\n::::').join(), /A section's type is cta, a call to action, not banner\. Leave the type out for an ordinary section\./);

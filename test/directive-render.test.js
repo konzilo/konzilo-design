@@ -142,6 +142,37 @@ We visit your garden at no cost.
 ::::`)), '<section class="kn-band kn-cta-band" id="ready"><div class="kn-band-content kn-cta-band-content"><div class="kn-cta-band-text"><hgroup class="kn-heading-group"><h2 class="kn-heading-group-heading" data-kn-type="heading-3">Ready</h2></hgroup></div><div class="kn-cta-band-actions"><ul class="kn-actions" role="list"><li><a class="kn-action" href="/contact/">Write to us</a></li></ul></div></div></section>');
 });
 
+test('a call to action draws its heading alike at every level a body takes, the element as written', () => {
+  const written = (marks) => md`::::section{type="cta" surface="accent" anchor="visit"}
+
+::eyebrow[No cost]
+
+${marks} Ready for the first bed?
+
+We visit your garden at no cost.
+
+:::list{type="actions"}
+
+- **[Book a visit](/contact/)**
+- [See the plans](/plans/)
+
+:::
+
+::::`;
+  const second = page(written('##'));
+  for (const level of [3, 4, 5, 6]) {
+    const warnings = [];
+    const html = page(written('#'.repeat(level)), { warn: (message) => warnings.push(message) });
+    assert.match(html, new RegExp(`<h${level} class="kn-heading-group-heading" data-kn-type="heading-3" id="ready-for-the-first-bed">Ready for the first bed\\?</h${level}>`));
+    assert.equal(html.replaceAll(`h${level}`, 'h2'), second, `h${level}`);
+    assert.deepEqual(warnings, [], `h${level}`);
+    // In the live preview its heading keeps its block's mark, and it asks the core for no slot.
+    assert.match(page(written('#'.repeat(level)), { preview: true }), new RegExp(`<h${level}[^>]*data-konzilo-block="0\\.1"`));
+    const ctx = pageContext({ design: testDesign(), title: 'T', warn: () => {} });
+    assert.deepEqual(blockSlots('section', { type: 'cta' }, treeOf(written('#'.repeat(level))).content, ctx), []);
+  }
+});
+
 test('a call to action written otherwise than the check takes is drawn with a warning: what has no place among its words, columns and centring left out', () => {
   const warnings = [];
   const html = page(md`::::section{type="cta" align="center" body="columns"}

@@ -90,7 +90,7 @@ function blockName(block) {
 // A call to action (directives.md, A call to action): CTA Band draws an eyebrow and the heading over one short
 // paragraph, and its actions beside them, so anything else would stand out of place among its words, and it stands
 // neither in columns nor centred. The blocks are read in order: what comes where nothing more of that kind may stand
-// has no place.
+// has no place. Its first heading is its heading at whatever level it is written, since the band draws every level alike.
 function callToAction(attributes, blocks) {
   const reasons = [];
   if (attributes.body === 'columns') reasons.push('A call to action sets its actions beside its words already, so its body cannot be in columns. Leave out body="columns" or type="cta".');
@@ -106,8 +106,7 @@ function callToAction(attributes, blocks) {
     else if (stage < 4 && isDirective(block, 'list') && block.attributes?.type === 'actions') [stage, actions] = [4, block];
     else stray.push(block);
   }
-  if (!heading) reasons.push('A call to action has a heading, written as ##, and this has none, so its words would stand without one.');
-  else if (heading.level !== 2) reasons.push(`A call to action's heading is written as ##, and ${quoted(textOf(heading.children))} is written as ${'#'.repeat(heading.level)}.`);
+  if (!heading) reasons.push('A call to action has a heading, and this has none, so its words would stand without one.');
   if (!actions) reasons.push('A call to action ends with its actions, a styled list of actions, and this has none, so it would call for nothing.');
   for (const block of stray) reasons.push(`A call to action holds an eyebrow, its heading, one short paragraph and its actions, in that order, and ${blockName(block)} has no place in it, so it would be drawn out of place among its words. Put it in a section of its own.`);
   return reasons;

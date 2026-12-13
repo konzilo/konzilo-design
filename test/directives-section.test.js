@@ -102,12 +102,24 @@ before(async () => {
 after(() => Promise.all(browsers.map(([, browser]) => browser.close())));
 
 // No script runs: the stylesheet alone lays every section out (principles.md).
-async function open(browser, { width = 1440, height = 900 } = {}) {
+async function open(browser, { width = 1440, height = 900, html = fixture } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, javaScriptEnabled: false });
   const tab = await context.newPage();
-  await tab.setContent(`<!doctype html><html lang="en"><head><style>${styles}</style></head><body data-kn-surface="page"><main>${fixture}</main></body></html>`);
+  await tab.setContent(`<!doctype html><html lang="en"><head><style>${styles}</style></head><body data-kn-surface="page"><main>${html}</main></body></html>`);
   tab.on('close', () => context.close().catch(() => {}));
   return tab;
+}
+// A font size of the design's, as the window's width and the medium resolve it.
+async function sizeOf(browser, value, width, media) {
+  const tab = await open(browser, { width, html: '' });
+  await tab.emulateMedia({ media });
+  const size = await tab.evaluate((length) => {
+    const probe = document.body.appendChild(document.createElement('div'));
+    probe.style.fontSize = length;
+    return getComputedStyle(probe).fontSize;
+  }, value);
+  await tab.close();
+  return size;
 }
 // For each section, how its groups stand: beside (media or head and body side by side, sharing some height) or stacked, and the head's alignment.
 const layout = (tab) => tab.$$eval('main > .kn-section', (sections) => Object.fromEntries(sections.map((section) => {
@@ -181,6 +193,41 @@ test('a call to action sets its actions at the end side beside its words, under 
     assert.equal(facts.joined, true, `${name} at ${width}: the accent band before it joins it`);
     assert.equal(facts.muted, true, `${name} at ${width}: its paragraph is muted`);
     await tab.close();
+  }
+});
+
+// A call to action's heading stands at the level it is written (directives.md, A call to action), and is drawn as the
+// band's heading whatever the level: the same type, colour and room, so nothing in the band moves with it.
+test('a call to action draws its heading alike at every level, on screen and on paper', { timeout: 240000 }, async () => {
+  const written = '<h2 class="kn-heading-group-heading" data-kn-type="heading-3">Ready for the first bed?</h2>';
+  assert.equal(fixture.split(written).length, 2, 'the fixture\'s call to action has its heading once, as an h2');
+  const TYPE = ['display', 'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'fontFeatureSettings', 'fontVariationSettings', 'lineHeight', 'letterSpacing', 'textTransform', 'textWrap', 'textAlign', 'color',
+    'marginTop', 'marginRight', 'marginBottom', 'marginLeft', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'maxInlineSize', 'breakAfter', 'breakInside', 'breakBefore'];
+  const drawn = (tab) => tab.evaluate((properties) => {
+    const band = document.querySelector('#visit');
+    const heading = band.querySelector('.kn-heading-group-heading');
+    const style = getComputedStyle(heading);
+    return {
+      element: heading.localName,
+      type: Object.fromEntries(properties.map((property) => [property, style[property]])),
+      boxes: [band, ...band.querySelectorAll('*')].map((element) => { const { x, y, width, height } = element.getBoundingClientRect(); return [x, y, width, height].map((value) => Math.round(value * 10) / 10).join(); }),
+    };
+  }, TYPE);
+  for (const [name, browser] of browsers) for (const width of [390, 1440]) for (const media of ['screen', 'print']) {
+    const found = {};
+    for (const level of [2, 3, 4, 5, 6]) {
+      const tab = await open(browser, { width, html: fixture.replace(written, written.replaceAll('h2', `h${level}`)) });
+      await tab.emulateMedia({ media });
+      found[level] = await drawn(tab);
+      await tab.close();
+    }
+    const at = `${name} at ${width}, ${media}`;
+    assert.equal(found[2].type.fontSize, await sizeOf(browser, 'var(--kn-type-heading-3-size)', width, media), `${at}: an h2 in the heading-3 look`);
+    for (const level of [3, 4, 5, 6]) {
+      assert.equal(found[level].element, `h${level}`, at);
+      assert.deepEqual(found[level].type, found[2].type, `${at}: an h${level}'s type`);
+      assert.deepEqual(found[level].boxes, found[2].boxes, `${at}: the band with an h${level}`);
+    }
   }
 });
 

@@ -168,8 +168,10 @@ Start small.
 
 Words.`, ctx), ctx));
   assert.match(bare, /<\/section><section class="kn-band kn-section"><div class="kn-band-content"><header class="kn-section-head"><nav class="kn-breadcrumbs".*<h1 class="kn-heading-group-heading" data-kn-type="heading-1">Planning a garden<\/h1>.*<\/section><section class="kn-band kn-section"><div class="kn-band-content"><div class="kn-section-body kn-body-text"><p>Words\.<\/p>/s);
-  // A call to action's heading calls for an action and names no page, so a title band stands before it too (issue #51).
-  const cta = tight(pageBody(drawn(md`::::hero
+  // A call to action's heading calls for an action and names no page, so a title band stands before it too (issue #51),
+  // at whatever level the heading is written.
+  for (const level of [2, 4]) {
+    const cta = tight(pageBody(drawn(md`::::hero
 
 Start small.
 
@@ -177,7 +179,7 @@ Start small.
 
 ::::section{type="cta"}
 
-## Ready for the first bed?
+${'#'.repeat(level)} Ready for the first bed?
 
 :::list{type="actions"}
 
@@ -186,8 +188,9 @@ Start small.
 :::
 
 ::::`, ctx), ctx));
-  assert.match(cta, /<\/section><section class="kn-band kn-section"><div class="kn-band-content"><header class="kn-section-head"><nav class="kn-breadcrumbs".*<h1 class="kn-heading-group-heading" data-kn-type="heading-1">Planning a garden<\/h1>.*<\/section><section class="kn-band kn-cta-band">.*<h2 class="kn-heading-group-heading" data-kn-type="heading-3"[^>]*>Ready for the first bed\?<\/h2>/s);
-  assert.equal((cta.match(/<h1/g) ?? []).length, 1);
+    assert.match(cta, new RegExp(`</section><section class="kn-band kn-section"><div class="kn-band-content"><header class="kn-section-head"><nav class="kn-breadcrumbs".*<h1 class="kn-heading-group-heading" data-kn-type="heading-1">Planning a garden</h1>.*</section><section class="kn-band kn-cta-band">.*<h${level} class="kn-heading-group-heading" data-kn-type="heading-3"[^>]*>Ready for the first bed\\?</h${level}>`, 's'));
+    assert.equal((cta.match(/<h1/g) ?? []).length, 1);
+  }
 });
 
 test('the meta line is the core\'s pieces: a byline of the authors, the date as a time, the category as a link, and the topics as pills', () => {
