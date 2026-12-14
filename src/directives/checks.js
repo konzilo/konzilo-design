@@ -19,14 +19,21 @@
 // `block` the block within the component it is about, where it is about one, by its place among `blocks`, from 1, a
 // list's item as `2.1`; and `acts` what would put it right where there is one plain way to: a setting taken out or set,
 // a block added, the links taken out of a text. The core gives each place as the body's own path, so nothing here
-// counts one.
+// counts one. An act is given only where doing it brings no reason the directive did not have (componentProblems()).
 //
-// A reason stays only for what would otherwise be dropped or drawn wrong, and its texts say which: a setting the
-// component has no use for, a block or a part of one it would leave out or draw elsewhere than written, and a component
-// with nothing to draw itself from. What is merely unusual, a heading in an opening, a call to action with no actions, a
-// list of figures whose figure has no value, is drawn as written and has no reason. A post list, a form and a component
-// of a site's own stand anywhere: a part takes each through its block's slot, as the core draws it (render.js,
-// throughSlot()).
+// A reason stays for what would otherwise be dropped or drawn wrong, and its texts say which: a setting the component
+// has no use for, and a block or a part of one it would leave out or draw elsewhere than written. Three kinds stay
+// beyond that, which the owner may strike (directives.md, The checks, Reasons that stay against the letter of the
+// rule): a form with no heading and a styled list with no list, which draw nothing of themselves, and a section in
+// columns that holds anything but the one pair they draw. What is merely unusual, a heading in an opening, a call to
+// action with no actions, a list of figures whose figure has no value, is drawn as written and has no reason.
+//
+// Not everything a component drops or draws wrong has a reason. A list under a value or a description of a styled list
+// is left out, and a block that is no paragraph in the label of tabs, of cards that lead on or of a list of logos is
+// drawn as a paragraph of that label, each with no reason, as before the reasons were held to the rule.
+//
+// A post list, a form and a component of a site's own stand anywhere: a part takes each through its block's slot, as
+// the core draws it (render.js, throughSlot()).
 import { seriesItems } from './items.js';
 import { markerAttributes } from './markers.js';
 import { afterActions, sectionParts } from './section.js';
@@ -41,6 +48,7 @@ const kindOf = (block) => (block?.type === 'image' ? 'picture' : isDirective(blo
 const visible = (nodes = []) => nodes.filter((node) => !(node.type === 'text' && node.value.trim() === ''));
 const linksIn = (nodes = []) => nodes.flatMap((node) => (node.type === 'link' ? [node] : linksIn(node.children)));
 const imagesIn = (nodes = []) => nodes.flatMap((node) => (node.type === 'image' ? [node] : imagesIn(node.children)));
+
 // A reason about one setting of the component's, with the acts that would put it right.
 const about = (name, attribute, ...acts) => ({ name, attribute, acts });
 const unset = (attribute) => ({ act: 'unset', attribute });
