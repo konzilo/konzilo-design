@@ -173,7 +173,20 @@ We visit your garden at no cost.
   }
 });
 
-test('a call to action written otherwise than the check takes is drawn with a warning: what has no place among its words, columns and centring left out', () => {
+test('a call to action draws its words as written, with no warning: no heading, no actions, and any block among its words', () => {
+  const warnings = [];
+  const drawn = (markdown) => tight(page(markdown, { warn: (message) => warnings.push(message) }));
+  const actions = ':::list{type="actions"}\n\n- [Write to us](/contact/)\n\n:::';
+  const band = (text, buttons = '<div class="kn-cta-band-actions"><ul class="kn-actions" role="list"><li><a class="kn-action" href="/contact/">Write to us</a></li></ul></div>') => `<section class="kn-band kn-cta-band"><div class="kn-band-content kn-cta-band-content"><div class="kn-cta-band-text">${text}</div>${buttons}</div></section>`;
+  const group = '<hgroup class="kn-heading-group"><h2 class="kn-heading-group-heading" data-kn-type="heading-3" id="ready">Ready?</h2></hgroup>';
+  assert.equal(drawn(`::::section{type="cta"}\n\nWe visit your garden.\n\n${actions}\n\n::::`), band('<p>We visit your garden.</p>'));
+  assert.equal(drawn('::::section{type="cta"}\n\n## Ready?\n\nWe visit your garden.\n\n::::'), band(`${group}<p>We visit your garden.</p>`, ''));
+  assert.equal(drawn(`::::section{type="cta"}\n\nBefore.\n\n## Ready?\n\nWe visit your garden.\n\nA second paragraph.\n\n### More\n\n${actions}\n\n::::`),
+    band(`<p>Before.</p>${group}<p>We visit your garden.</p><p>A second paragraph.</p><h3 id="more">More</h3>`));
+  assert.deepEqual(warnings, []);
+});
+
+test('a call to action written otherwise than the check takes is drawn with a warning: a block after its actions before them, columns and centring left out', () => {
   const warnings = [];
   const html = page(md`::::section{type="cta" align="center" body="columns"}
 
@@ -181,21 +194,22 @@ test('a call to action written otherwise than the check takes is drawn with a wa
 
 We visit your garden.
 
-A second paragraph.
-
 :::list{type="actions"}
 
 - [Write to us](/contact/)
 
 :::
 
+::small[No strings attached.]
+
 ::::`, { warn: (message) => warnings.push(message) });
-  assert.match(tight(html), /^<section class="kn-band kn-cta-band"><div class="kn-band-content kn-cta-band-content"><div class="kn-cta-band-text"><hgroup class="kn-heading-group"><h2[^>]*>Ready\?<\/h2><\/hgroup><p>We visit your garden\.<\/p><p>A second paragraph\.<\/p><\/div><div class="kn-cta-band-actions">/);
-  assert.equal(warnings.length, 2, warnings.join('\n'));
-  assert.match(warnings.join('\n'), /a :::section of the type cta holds more than an eyebrow, its heading, one paragraph and its actions/);
-  assert.match(warnings.join('\n'), /a :::section of the type cta stands neither in columns nor centred/);
-  // A block that has no place, which the check refuses, stands among its words as any item's block does, through its
-  // slot where it is a form, a post list, a component or a picture: the core draws it.
+  assert.match(tight(html), /^<section class="kn-band kn-cta-band"><div class="kn-band-content kn-cta-band-content"><div class="kn-cta-band-text"><hgroup class="kn-heading-group"><h2[^>]*>Ready\?<\/h2><\/hgroup><p>We visit your garden\.<\/p><p class="kn-fine-print" data-kn-type="small">No strings attached\.<\/p><\/div><div class="kn-cta-band-actions">/);
+  assert.deepEqual(warnings, [
+    'a :::section of the type cta holds a block after its actions; it is drawn among its words, before them',
+    'a :::section of the type cta stands neither in columns nor centred, since its actions stand beside its words; it is drawn at the start edge, in one row',
+  ]);
+  // A block among its words that the tree holds only as the core's plain rendering stands there as any item's block
+  // does, through its slot where it is a form, a post list, a component or a picture: the core draws it.
   const stray = md`::::section{type="cta"}
 
 ## Go

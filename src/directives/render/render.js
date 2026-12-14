@@ -628,20 +628,18 @@ function bandSurface(kind, ctx, name) {
 }
 
 // A call to action, `type="cta"` (directives.md, A call to action): CTA Band's markup, on the section's Surface and with
-// its anchor. Its text is the eyebrow and the heading in a heading group, as CTA Band's HeadingGroup writes them, over
-// its paragraph; its actions stand after the text, at the end side. All that has its place is drawn from its tree, so
-// such a call to action asks the core for no slot. What the check refuses, a block that has no place among its words,
-// columns and centring, it draws with a warning: such a block in its text, in order, as any item's block, through its
-// slot where it is a form, a post list, a component or a picture, and the band neither in columns nor centred.
+// its anchor. Its text is what it holds but its actions, in the order written: an eyebrow right before its first heading
+// with it in a heading group, as CTA Band's HeadingGroup writes them, a paragraph as it is, and any other block as any
+// item's block, through its slot where it is a form, a post list, a component or a picture. Its actions stand after the
+// text, at the end side. An eyebrow, a heading, a paragraph and the actions it draws from its tree, so a call to action
+// of those alone asks the core for no slot. What the check refuses it draws with a warning: a block written after the
+// actions among its words, before them, and the band neither in columns nor centred.
 function callToAction(attrs, blocks, ctx, surface) {
   const band = within(ctx, surface);
   const actions = blocks.filter(isActions);
   const text = blocks.filter((node) => !isActions(node));
   const at = text.findIndex(isHeading);
-  const eyebrows = at > 0 ? text.slice(0, at) : [];
-  const fits = at >= 0 && at <= 1 && eyebrows.every(isEyebrow) && text.slice(at + 1).every((node, index) => index === 0 && isElement(node, 'p') && !pictureOf(node))
-    && actions.length === 1 && blocks.at(-1) === actions[0];
-  if (!fits) ctx.warn('a :::section of the type cta holds more than an eyebrow, its heading, one paragraph and its actions, in that order; what has no place among its words stands there all the same');
+  if (actions.length && blocks.slice(blocks.indexOf(actions[0])).some((node) => !isActions(node))) ctx.warn('a :::section of the type cta holds a block after its actions; it is drawn among its words, before them');
   if (attrs.body === 'columns' || attrs.align === 'center') ctx.warn('a :::section of the type cta stands neither in columns nor centred, since its actions stand beside its words; it is drawn at the start edge, in one row');
   const words = [];
   for (let index = 0; index < text.length; index += 1) {
@@ -759,13 +757,12 @@ function actions(list) {
 }
 
 // A figure of Key Figures from a list item (directives.md, `type="figures"`): the bold it begins with is the value, the
-// words after it the label, before the value in document order, and its sub-item the note. An item that begins with no
-// bold, which the checks refuse, is drawn as a label alone.
-function figure(item, ctx) {
+// words after it the label, before the value in document order, and each sub-item a note. An item that begins with no
+// bold is drawn as a label alone, as written.
+function figure(item) {
   const { own, subs } = itemParts(item);
   const at = own.findIndex((node) => !(node.type === 'text' && node.value.trim() === ''));
   const bold = isElement(own[at], 'strong') ? own[at] : null;
-  if (!bold) ctx.warn(`a figure in a :::list of the type figures begins with no value in bold: ${textOf({ children: own }).trim()}`);
   const label = bold ? own.slice(at + 1) : own;
   return tag('div', { class: 'kn-key-figures-item', ...markOf(item) },
     tag('dt', { 'data-kn-type': 'small' }, ownHtml(label)),
@@ -809,7 +806,7 @@ function list(attrs, blocks, ctx) {
     case 'actions':
       return labels(intro, ctx) + actions(body) + after;
     case 'figures':
-      return labels(intro, ctx) + tag('dl', { class: 'kn-key-figures', ...markOf(body) }, itemsOfList(body).map((item) => figure(item, ctx))) + after;
+      return labels(intro, ctx) + tag('dl', { class: 'kn-key-figures', ...markOf(body) }, itemsOfList(body).map(figure)) + after;
     default:
       if (attrs.type) ctx.warn(`a :::list of the type ${attrs.type}, which this package does not draw, stands as a plain list`);
       if (attrs.markers) markList(body, attrs.markers);
@@ -824,10 +821,10 @@ function cards(attrs, blocks, ctx) {
   const numbering = markerAttributes(attrs.markers, 1, true);
   const sign = markerAttributes(attrs.markers, 1, false);
   const navigation = attrs.type === 'navigation';
-  // Cards that lead on take no markers, which the checks refuse; drawn all the same, they are left out with a warning,
+  // Cards that lead on take no markers, which the check refuses; drawn all the same, they are left out with a warning,
   // and each card is a link card.
   if (navigation && attrs.markers !== undefined) ctx.warn(`a :::cards of the type navigation takes no markers; markers="${attrs.markers}" is left out, and each card is drawn as a link card`);
-  // People's cards take no markers, picture behind or symbol, which the checks refuse; drawn all the same, they are left
+  // People's cards take no markers, picture behind or symbol, which the check refuses; drawn all the same, they are left
   // out, and the series stays one of people.
   const people = attrs.type === 'people';
   const pictured = items.some((item) => [...item.before, ...item.blocks].some((node) => pictureOf(node)));

@@ -1432,18 +1432,20 @@ test('in the core\'s live preview every part keeps its block\'s mark, and a sect
 // from its checkout, as the intake would load them.
 test('the core\'s body check reads the package\'s declarations and runs its checks', { skip: why ?? false }, async () => {
   const from = (path) => import(new URL(`file://${join(core, path)}`).href);
-  const [{ readBody }, { embedOf }, { readComponents, withComponents }, { reader }, { default: rules }, { componentProblems }] = await Promise.all([
+  const [{ readBody }, { embedOf }, { readComponents, withComponents }, { reader }, { default: rules }, { componentChecksOf }, { readSiteDescription }] = await Promise.all([
     from('src/format/body.js'), from('src/format/embeds.js'), from('src/format/components.js'), from('src/intake/reader.js'),
-    import(new URL(`file://${join(core, 'src/format/rules.json')}`).href, { with: { type: 'json' } }), import('../src/directives/checks.js'),
+    import(new URL(`file://${join(core, 'src/format/rules.json')}`).href, { with: { type: 'json' } }), from('src/intake/component-checks.js'), from('src/site-description.js'),
   ]);
   const declared = JSON.parse(readFileSync(join(repo, 'src/directives/components.json'), 'utf8'));
   const problems = [];
   // The package's components, and the site's own beside them.
   const components = readComponents({ ...declared, ...description.components }, rules, 'componentsFrom', problems, (label) => label);
   assert.deepEqual(problems, [], 'the core takes the declarations as they are');
+  // The package's check as the intake hands it to the body check: found from the site as it names it, and held to what
+  // the core takes of a reason, which throws for one it cannot take.
   const hands = {
     reader, rules: withComponents(rules, components), elements: ELEMENTS, embedOf, adminHost: null, declared: { forms: ['contact'] },
-    link: (id) => ({ href: `/${id}/` }), image: (address) => ({ src: address }), components: componentProblems,
+    link: (id) => ({ href: `/${id}/` }), image: (address) => ({ src: address }), components: await componentChecksOf(readSiteDescription(join(site, 'site-description.json')), site),
   };
   const reasons = (body) => readBody(body, hands).problems.map(({ reason }) => (typeof reason === 'string' ? reason : reason.name));
   assert.deepEqual(reasons(GARDEN), []);
@@ -1456,18 +1458,19 @@ test('the core\'s body check reads the package\'s declarations and runs its chec
 
 ::::`), []);
   assert.deepEqual(reasons(SLOTS), []);
+  // What is merely unusual is drawn as written: two main actions, and a figure with no value in bold.
   assert.deepEqual(reasons(md`:::list{type="actions"}
 
 - **[One](/one/)**
 - **[Two](/two/)**
 
-:::`), ['A styled list of actions has at most one main action, the one link in bold, and this has 2.']);
-  // A figure begins with its value in bold, and its note is a sub-item, since the core takes no second paragraph in an item.
+:::`), []);
   assert.deepEqual(reasons(md`:::list{type="figures"}
 
 - 120 gardens planted
 
-:::`), ['Each figure in a styled list of figures begins with its value in bold, its words after it, and at most one note under it, written as an item inside it, and “120 gardens planted” does not begin with its value in bold.']);
+:::`), []);
+  // A figure's note is a sub-item, since the core takes no second paragraph in an item.
   assert.ok(reasons(md`:::list{type="figures"}
 
 - **15** years in the trade
@@ -1481,11 +1484,12 @@ test('the core\'s body check reads the package\'s declarations and runs its chec
   assert.deepEqual(cta(' surface="accent"', 'We visit your garden.\n\n'), []);
   // Its heading at any level a body takes, and none refused.
   for (const marks of ['###', '####', '#####', '######']) assert.deepEqual(reasons(`::::section{type="cta"}\n\n${marks} Ready?\n\n:::list{type="actions"}\n\n- [Book a visit](/visit/)\n\n:::\n\n::::`), [], marks);
-  assert.deepEqual(reasons('::::section{type="cta"}\n\n:::list{type="actions"}\n\n- [Book a visit](/visit/)\n\n:::\n\n::::'), ['A call to action has a heading, and this has none, so its words would stand without one.']);
-  assert.deepEqual(cta('', 'One.\n\nTwo.\n\n'), ['A call to action holds an eyebrow, its heading, one short paragraph and its actions, in that order, and the paragraph “Two.” has no place in it, so it would be drawn out of place among its words. Put it in a section of its own.']);
-  assert.deepEqual(cta(' align="center"', ''), ['A call to action sets its actions beside its words, so it cannot be centred. Leave out align="center" or type="cta".']);
+  // No heading, and any words before its actions: drawn as written. What it cannot draw as written is refused by name.
+  assert.deepEqual(reasons('::::section{type="cta"}\n\n:::list{type="actions"}\n\n- [Book a visit](/visit/)\n\n:::\n\n::::'), []);
+  assert.deepEqual(cta('', 'One.\n\nTwo.\n\n### More\n\n'), []);
+  assert.deepEqual(cta(' align="center"', ''), ['cta-centred']);
   assert.match(reasons('::::section{type="banner"}\n\nWords.\n\n::::').join(), /A section's type is cta, a call to action, not banner\. Leave the type out for an ordinary section\./);
-  // People's cards: a name is no link, and they take no markers, picture behind or symbol (issue #49).
+  // People's cards take no markers, picture behind or symbol, and a link in a name is drawn as written.
   assert.deepEqual(reasons(md`:::cards{type="people" symbol="item"}
 
 ![Anna](../media/anna.webp)
@@ -1494,10 +1498,7 @@ test('the core\'s body check reads the package\'s declarations and runs its chec
 
 Head gardener
 
-:::`), [
-    'People\'s cards show each picture as a portrait, not as a symbol, so symbol="item" would be dropped. Leave it out.',
-    'A person\'s name is not a link, and the card “Anna Lind” has one, which would stand in its heading and not lead from the card. Write the link as a paragraph of its own under the name: an email address or a phone number is drawn as a contact.',
-  ]);
+:::`), ['people-symbol']);
   assert.match(reasons(':::cards{type="team"}\n\n### One\n\n:::').join(), /Cards are of the type navigation or people, or of none, not team\./);
   assert.match(reasons('::::section{surface="green"}\n\nWords.\n\n::::').join(), /A section stands on page, raised, inverse, tint, brand or accent, or on tint, brand or accent in the second or third colour, such as tint-secondary or brand-tertiary, not on green\./);
   assert.match(reasons('::::hero{height="tall"}\n\nWords.\n\n::::').join(), /An opening's height is third, half, two-thirds or full, its share of the screen, not tall\. Leave it out for the design's own\./);
@@ -1509,10 +1510,10 @@ Head gardener
   }
   assert.deepEqual(reasons('::::hero{logoColors="two"}\n\nWords.\n\n::::'), ['An opening\'s logo is drawn in one colour, one, or in its own colours, as its file has them, own, not two. Leave it out for the design\'s own.']);
   assert.deepEqual(reasons(':::list{type="logos" colors="two"}\n\n- ![A mark](../media/mark.svg)\n\n:::'), ['A styled list of logos draws them in one colour, one, or in their own colours, as their files have them, own, not two. Leave it out for the design\'s own.']);
-  assert.deepEqual(reasons(':::list{type="actions" colors="own"}\n\n- [Book a visit](/visit/)\n\n:::'), ['Only a styled list of logos takes colours, so colors="own" would be dropped. Leave it out, or make the list\'s type logos.']);
-  assert.deepEqual(reasons(':::list{colors="one"}\n\n- One\n\n:::'), ['Only a styled list of logos takes colours, so colors="one" would be dropped. Leave it out, or make the list\'s type logos.']);
+  assert.deepEqual(reasons(':::list{type="actions" colors="own"}\n\n- [Book a visit](/visit/)\n\n:::'), ['colours-without-logos']);
+  assert.deepEqual(reasons(':::list{colors="one"}\n\n- One\n\n:::'), ['colours-without-logos']);
   assert.match(reasons(':::section{body="split"}\n\nWords.\n\n:::').join(), /A section's body is columns, or stacked where this is left out, not split\./);
-  assert.match(reasons(':::section{body="columns"}\n\n> Only a quotation.\n\n:::').join(), /one post list with presentation="cards" and one quotation/);
+  assert.deepEqual(reasons(':::section{body="columns"}\n\n> Only a quotation.\n\n:::'), ['columns-blocks']);
   assert.match(reasons(':::section{align="middle"}\n\nWords.\n\n:::').join(), /A section's alignment is start or center, and start where this is left out, not middle\./);
   // A list of rows takes the option pictures its site declares, and the core refuses one it does not (issue #12).
   const [{ readPostList }, { postListModel, siteDescription }] = await Promise.all([from('src/format/post-list.js'), from('src/site-description.js')]);
@@ -1525,7 +1526,188 @@ Head gardener
   assert.deepEqual(list({ group: 'year' }), []);
   assert.notDeepEqual(list({ group: 'month' }), []);
   assert.deepEqual(reasons(':::section{align="center"}\n\n## Ready?\n\nTell us where you live.\n\n::form{name="contact"}\n\n:::'), []);
-  assert.deepEqual(reasons(':::section{align="center"}\n\n## Our story\n\nOne.\n\nTwo.\n\n:::'), ['A section with a heading and paragraphs alone sets the paragraphs beside the heading, so it cannot be centred. Leave out align="center".']);
+  assert.deepEqual(reasons(':::section{align="center"}\n\n## Our story\n\nOne.\n\nTwo.\n\n:::'), ['centred-paragraphs']);
+});
+
+// The core's intake, with the package's check as the site names it, found from the site and held to what the core takes
+// of a reason: a post's refusals, each without the words that say where its post is.
+async function intakeOf() {
+  const from = (path) => import(new URL(`file://${join(core, path)}`).href);
+  const [{ intake }, { componentChecksOf }, { readSiteDescription }, { partsIn }] = await Promise.all([
+    from('src/intake/index.js'), from('src/intake/component-checks.js'), from('src/site-description.js'), from('src/refusals.js'),
+  ]);
+  const read = readSiteDescription(join(site, 'site-description.json'));
+  const components = await componentChecksOf(read, site);
+  // What a master's name says of its original, which the command fills with sharp: none is read here.
+  const images = (path) => ({ hash: Buffer.from(path).toString('hex').padEnd(64, '0').slice(-64), extension: path.endsWith('.svg') ? 'svg' : 'webp', svg: path.endsWith('.svg'), width: 1600, height: 1000, contents: `the master of ${path}` });
+  const source = (body) => `---\ntitle: "Refused"\nslug: "refused"\nstatus: "published"\n---\n\n${body}\n`;
+  const refusals = (body) => intake({ files: [{ path: 'pages/1a2b3c4d5e6f.md', contents: source(body) }], site: read, now: new Date('2026-11-03T12:00:00Z'), images, components }).refusals;
+  return { refusals, partsIn, lineOf: (body, line) => source(body).split('\n')[line - 1] };
+}
+
+// Every reason the check gives, through the core's intake: the core takes it, which it does only for a name the
+// component declares texts for, a setting its block declares, a place that holds a block and acts that can be done, and
+// its refusal stands on the block it is about, with the texts components.json gives.
+test('the core\'s intake takes every reason the package\'s check gives, and refuses the block it is about', { skip: why ?? false }, async () => {
+  const { refusals, partsIn, lineOf } = await intakeOf();
+  const declared = JSON.parse(readFileSync(join(repo, 'src/directives/components.json'), 'utf8'));
+  const actions = ':::list{type="actions"}\n\n- [Book a visit](/visit/)\n\n:::';
+  const unset = (attribute) => ({ act: 'unset', path: '1', attribute });
+  // Each reason: its component, a body whose one component it is given for, the block its refusal stands on, by path
+  // and element, the setting it is about as it is written, and its acts as the refusal carries them.
+  const REASONS = [
+    ['section', 'columns-blocks', ':::section{body="columns"}\n\n> Only a quotation.\n\n:::', '1', 'section', 'body="columns"', [unset('body')]],
+    ['section', 'centred-picture', ':::section{align="center"}\n\n![A shed](../media/shed.webp)\n\n## A shed\n\nWords.\n\n:::', '1', 'section', 'align="center"', [unset('align')]],
+    ['section', 'centred-columns', ':::section{align="center" body="columns"}\n\n## A shared garden\n\n::post-list{type="article" presentation="cards"}\n\n> We stop to see what has grown.\n\n:::', '1', 'section', 'align="center"', [unset('align'), unset('body')]],
+    ['section', 'centred-form', ':::section{align="center"}\n\n## Write to us\n\n::form{name="contact"}\n\n:::', '1', 'section', 'align="center"', [unset('align')]],
+    ['section', 'centred-accordion', '::::section{align="center"}\n\n## Questions\n\n:::accordion\n\n### A question\n\nAn answer.\n\n:::\n\n::::', '1', 'section', 'align="center"', [unset('align')]],
+    ['section', 'centred-paragraphs', ':::section{align="center"}\n\n## Our story\n\nOne.\n\nTwo.\n\n:::', '1', 'section', 'align="center"', [unset('align')]],
+    ['section', 'cta-columns', `::::section{type="cta" body="columns"}\n\n## Ready?\n\n${actions}\n\n::::`, '1', 'section', 'body="columns"', [unset('body'), unset('type')]],
+    ['section', 'cta-centred', `::::section{type="cta" align="center"}\n\n## Ready?\n\n${actions}\n\n::::`, '1', 'section', 'align="center"', [unset('align'), unset('type')]],
+    ['section', 'cta-after-actions', `::::section{type="cta"}\n\n## Ready?\n\n${actions}\n\n::small[No strings attached.]\n\n::::`, '1.3', 'small'],
+    ['list', 'colours-without-logos', ':::list{colors="one"}\n\n- One\n\n:::', '1', 'list-directive', 'colors="one"', [unset('colors'), { act: 'set', path: '1', attribute: 'type', value: 'logos' }]],
+    ['list', 'no-list', ':::list{type="values"}\n\nOnly words.\n\n:::', '1', 'list-directive', undefined, [{ act: 'add', path: '1', block: 'list', at: 'end' }]],
+    ['list', 'further-list', ':::list\n\n- One\n\nBetween.\n\n- Two\n\n:::', '1.3', 'list'],
+    ['list', 'action-more-than-link', ':::list{type="actions"}\n\n- [One](/one/)\n- See [two](/two/)\n\n:::', '1.1.2', 'list'],
+    ['list', 'logo-more-than-picture', ':::list{type="logos"}\n\n- ![A mark](../media/mark.svg)\n- ![A mark](../media/mark.svg) and its name\n\n:::', '1.1.2', 'list'],
+    ['list', 'note-list', ':::list{type="figures"}\n\n- **15** years in the trade\n  - A note\n    - Below it.\n\n:::', '1.1.1.1', 'list'],
+    ['cards', 'no-headings', ':::cards\n\nOnly words.\n\n:::', '1', 'cards', undefined, [{ act: 'add', path: '1', block: 'heading', at: 'start' }]],
+    ['cards', 'navigation-markers', ':::cards{type="navigation" markers="1."}\n\n### [A page](/a/)\n\n:::', '1', 'cards', 'markers="1."', [unset('markers'), unset('type')]],
+    ['cards', 'steps-picture', ':::cards{markers="1." picture="behind"}\n\n### One\n\n:::', '1', 'cards', 'picture="behind"', [unset('picture'), unset('markers')]],
+    ['cards', 'steps-symbol', ':::cards{markers="heading" symbol="item"}\n\n### 2011\n\n:::', '1', 'cards', 'symbol="item"', [unset('symbol'), unset('markers')]],
+    ['cards', 'navigation-no-link', ':::cards{type="navigation"}\n\n### [A page](/a/)\n\n### Another\n\nIts text.\n\n:::', '1.2', 'heading'],
+    ['cards', 'navigation-heading-links', ':::cards{type="navigation"}\n\n### [A](/a/) and [B](/b/)\n\n:::', '1.1', 'heading'],
+    ['cards', 'navigation-further-link', ':::cards{type="navigation"}\n\n### [A page](/a/)\n\nSee [also](/b/).\n\n:::', '1.2', 'paragraph', undefined, [{ act: 'unmark', path: '1.2', mark: 'a' }]],
+    ['cards', 'people-markers', ':::cards{type="people" markers="v"}\n\n### Anna Lind\n\n:::', '1', 'cards', 'markers="v"', [unset('markers')]],
+    ['cards', 'people-picture', ':::cards{type="people" picture="behind"}\n\n### Anna Lind\n\n:::', '1', 'cards', 'picture="behind"', [unset('picture')]],
+    ['cards', 'people-symbol', ':::cards{type="people" symbol="heading"}\n\n### Anna Lind\n\n:::', '1', 'cards', 'symbol="heading"', [unset('symbol')]],
+    ['accordion', 'no-headings', ':::accordion\n\nOnly words.\n\n:::', '1', 'accordion', undefined, [{ act: 'add', path: '1', block: 'heading', at: 'start' }]],
+    ['tabs', 'no-headings', ':::tabs\n\nOnly words.\n\n:::', '1', 'tabs', undefined, [{ act: 'add', path: '1', block: 'heading', at: 'start' }]],
+    ['toc', 'no-headings', ':::toc\n\nIn depth\n\n:::', '1', 'toc', undefined, [{ act: 'add', path: '1', block: 'heading', at: 'start' }]],
+    ['toc', 'label-not-paragraph', ':::toc\n\n- A list\n\n### One\n\n:::', '1.1', 'list'],
+    ['toc', 'before-first-heading', ':::toc\n\nIn depth\n\nMore words.\n\n### One\n\n:::', '1.2', 'paragraph'],
+    ['choice', 'no-headings', ':::choice\n\nA question?\n\n:::', '1', 'choice', undefined, [{ act: 'add', path: '1', block: 'heading', at: 'start' }]],
+  ];
+  assert.deepEqual(Object.fromEntries(Object.entries(declared).filter(([, one]) => one.reasons).map(([name, one]) => [name, Object.keys(one.reasons)])),
+    Object.fromEntries(Object.keys(declared).filter((name) => declared[name].reasons).map((name) => [name, REASONS.filter(([component]) => component === name).map(([, reason]) => reason)])), 'every reason declared, in order');
+  for (const [component, name, body, path, element, written, acts] of REASONS) {
+    const at = `${component}: ${name}`;
+    const [refusal, ...rest] = refusals(body);
+    assert.deepEqual(rest.map((one) => one.name), [], at);
+    assert.equal(refusal?.name, name, at);
+    assert.equal(refusal.block.path, path, at);
+    assert.equal(refusal.block.name, element, at);
+    assert.deepEqual(refusal.acts, acts, at);
+    // The setting it is about, where it is about one, with where it is written on the component's line.
+    if (written === undefined) assert.ok(refusal.attribute === undefined && refusal.written === undefined, at);
+    else {
+      assert.equal(refusal.attribute, written.split('=')[0], at);
+      assert.equal(lineOf(body, refusal.written.line).slice(refusal.written.column - 1, refusal.written.column - 1 + refusal.written.length), written, at);
+    }
+    for (const language of ['en', 'sv']) {
+      assert.deepEqual(partsIn(language, refusal), Object.fromEntries(Object.entries(declared[component].reasons[name]).map(([part, words]) => [part, words[language]])), `${at} in ${language}`);
+    }
+    const { what, how } = declared[component].reasons[name];
+    assert.equal(refusal.reason, `${what.en} ${how.en}`, at);
+  }
+});
+
+// A page of the kind the demo's are, an opening over bands of cards and a call to action, with three of them written
+// as the site cannot draw them: each refusal stands on the block it is about, the setting, the heading and the block
+// after the actions, and is told in the interface language.
+test('a refused component on a page of bands gives its refusal on the right block, in Swedish and in British English', { skip: why ?? false }, async () => {
+  const { refusals, partsIn, lineOf } = await intakeOf();
+  const body = md`::::hero
+
+Solar, storage and charging for the buildings you already own.
+
+:::list{type="actions"}
+
+- **[Book a visit](/visit/)**
+
+:::
+
+::::
+
+::::section{surface="tint" align="center"}
+
+![A roof of panels](../media/roof.webp)
+
+## What we build
+
+Rooftop solar, battery storage and fleet charging.
+
+::::
+
+::::section
+
+:::cards{type="navigation"}
+
+Where most visitors are going
+
+### [Solutions](/solutions/)
+
+Rooftop solar and battery storage.
+
+### Customers
+
+What we built, and what it changed.
+
+:::
+
+::::
+
+::::section{type="cta" surface="accent"}
+
+## Ready for the first roof?
+
+:::list{type="actions"}
+
+- **[Book a visit](/visit/)**
+
+:::
+
+We visit at no cost.
+
+::::`;
+  const found = refusals(body);
+  assert.deepEqual(found.map((one) => [one.name, one.block.path, one.block.name]), [
+    ['centred-picture', '2', 'section'],
+    ['navigation-no-link', '3.1.4', 'heading'],
+    ['cta-after-actions', '4.3', 'paragraph'],
+  ]);
+  const [centred, link, after] = found;
+  // The section's, at its setting, with the act that takes it out.
+  assert.equal(centred.attribute, 'align');
+  assert.equal(lineOf(body, centred.written.line).slice(centred.written.column - 1, centred.written.column - 1 + centred.written.length), 'align="center"');
+  assert.deepEqual(centred.acts, [{ act: 'unset', path: '2', attribute: 'align' }]);
+  assert.deepEqual(partsIn('sv', centred), {
+    short: 'Sektionen kan inte centreras',
+    what: 'En sektion som börjar med en bild ställer bilden bredvid rubriken och texten. Då finns ingen mitt för dem att stå i, så inställningen skulle ignoreras.',
+    how: 'Ta bort inställningen, eller flytta bilden till efter rubriken.',
+  });
+  assert.deepEqual(partsIn('en', centred), {
+    short: 'The section cannot be centred',
+    what: 'A section that begins with a picture sets the picture beside its heading and text. Then there is no middle for them to stand in, so the setting would be dropped.',
+    how: 'Take the setting out, or move the picture below the heading.',
+  });
+  // The heading of the card that leads nowhere, within the cards within the section, on its own line.
+  assert.equal(lineOf(body, link.line), '### Customers');
+  assert.deepEqual(partsIn('sv', link), {
+    short: 'Ett länkkort utan länk',
+    what: 'Ett kort av typen ”navigation” leder vidare genom länken i sin rubrik. Den här rubriken innehåller ingen länk, så kortet skulle ritas som ett länkkort, med sin pil, utan att leda någonstans.',
+    how: 'Gör rubriken till en länk dit kortet ska leda.',
+  });
+  assert.equal(partsIn('en', link).short, 'A link card without a link');
+  assert.match(link.message, /block 3\.1\.4 \(heading\), line \d+: A card of the type ‘navigation’ leads on by the link in its heading\. This heading holds no link, so its card would be drawn as a link card, with its arrow, and lead nowhere\. Make the heading a link to where the card leads\.$/);
+  // The paragraph after the call to action's actions.
+  assert.equal(lineOf(body, after.line), 'We visit at no cost.');
+  assert.deepEqual(partsIn('sv', after), {
+    short: 'Block efter knapparna',
+    what: 'En sektion av typen ”cta”, en uppmaning, ritar sina knappar sist, bredvid texten eller under den. Det här blocket står efter knapparna, så det skulle ritas före dem och inte där det står.',
+    how: 'Flytta det till före knapparna, eller till en egen sektion.',
+  });
+  assert.equal(partsIn('en', after).short, 'Block after the actions');
 });
 
 // A body's image drawn by the package's article body in a site the core builds, at a phone's width: a browser loads the

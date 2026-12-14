@@ -93,8 +93,8 @@ A coloured band is the tint, the brand band or the accent band of any brand colo
 |---|---|---|
 | The components | `@kntnt/konzilo-design/directives/<Name>.astro`: `Hero`, `Section`, `Aside`, `List`, `Cards`, `Accordion`, `Tabs`, `Toc`, `Choice`, `Eyebrow`, `Small`, `Breadcrumbs` | One for each directive, registered by its name in `konzilo({ directives })` (`DESIGN_DIRECTIVES`, konzilo.md). Each takes its attributes, its tree and, in the live preview, its mark, and writes the HTML of this file. |
 | The renderer | `src/directives/render/` | Plain JavaScript with no dependency, which the components call: a directive's tree to its HTML, and a writer of the core's tree as HTML. |
-| The declarations | `@kntnt/konzilo-design/directives/components.json` | What a site description takes by `componentsFrom`: each directive's label, form, body and attributes, below. |
-| The checks | `@kntnt/konzilo-design/directives/checks` | `componentProblems(name, attributes, blocks)`, which the core's intake runs for a site that names it by `componentChecks`: what each directive may hold, below. |
+| The declarations | `@kntnt/konzilo-design/directives/components.json` | What a site description takes by `componentsFrom`: each directive's label, form, body and attributes, and the texts of the reasons its check gives, below. |
+| The checks | `@kntnt/konzilo-design/directives/checks` | `componentProblems(name, attributes, blocks)`, which the core's intake runs for a site that names it by `componentChecks`: what each directive cannot draw as it is written, each reason by its name, below. Its texts are the declarations'. |
 | The presentations | `@kntnt/konzilo-design/presentations/<Name>.astro`: `Cards`, `Featured`, `Filtered`, `Rows` | The post list's presentations `cards`, `featured`, `filtered` and `rows` (`::post-list`, below), registered by name in `konzilo({ presentations })` (`DESIGN_PRESENTATIONS`). |
 | The page's context | `designPage(Astro, { design, title, breadcrumbs, … })` in `design-props` | What a component is not handed by the core, which a page's template gives once, before its body (konzilo.md, How a site takes its design). |
 
@@ -123,22 +123,22 @@ A coloured band is the tint, the brand band or the accent band of any brand colo
 
 ### The declarations
 
-`components.json` is their source, and a test holds this table to it. A site takes them whole and gives them labels of its own by language under `componentLabels`. Each attribute that takes listed values or a pattern refuses another value in an editor's words. A type's `elements` names a directive by its element.
+`components.json` is their source, and a test holds this table to it. Each label, a directive's and an attribute's, is given in British English and in Swedish, the Swedish in italics below, and an editor sees the one of the interface language. A site takes them whole and gives them labels of its own by language under `componentLabels`. Each attribute that takes listed values or a pattern refuses another value in an editor's words, in British English. Under `reasons` a directive gives the texts of the reasons its check gives (The checks, below). A type's `elements` names a directive by its element.
 
 | Directive | Element | Form | Label | Attributes |
 |---|---|---|---|---|
-| `hero` | `hero` | container, blocks | Opening | `surface`: `page`, `raised`, `inverse`, `tint`, `brand` or `accent`, or a further colour's `tint-secondary`, `brand-secondary`, `accent-secondary`, `tint-tertiary`, `brand-tertiary` or `accent-tertiary`, no default, the design's own where it is left out; `height`: `third`, `half`, `two-thirds` or `full`, no default, the design's own where it is left out; `logoColors`: `one` or `own`, no default, the design's `logos.colors` where it is left out |
-| `section` | `section` | container, blocks | Section | `surface`: `page`, `raised`, `inverse`, `tint`, `brand` or `accent`, or a further colour's `tint-secondary`, `brand-secondary`, `accent-secondary`, `tint-tertiary`, `brand-tertiary` or `accent-tertiary`, default `page`; `anchor`: the section's id, of lowercase letters `a` to `z`, digits, hyphens and underscores; `body`: `columns`, no default, a stacked body where it is left out; `align`: `start` or `center`, default `start`; `type`: `cta`, no default, an ordinary section where it is left out |
-| `aside` | `aside` | container, blocks | Fact box | `anchor`: the fact box's id, as a section's |
-| `list` | `list-directive` | container, blocks | Styled list | `type`: `description`, `values`, `logos`, `actions` or `figures`, no default, a list with the design's bullets or markers where it is left out; `markers`: a value for each level, apart by `/` (List, below); `colors`: `one` or `own`, with `type="logos"` alone, no default, the design's `logos.colors` where it is left out |
-| `cards` | `cards` | container, blocks | Cards | `type`: `navigation` or `people`, no default; `markers`: one value, a sign, a numbering or `heading`; `picture`: `behind`, no default; `symbol`: `item` or `heading`, no default |
-| `accordion` | `accordion` | container, blocks | Accordion | `first`: `open` or `closed`, default `closed`; `expand`: `one` or `many`, default `many` |
-| `tabs` | `tabs` | container, blocks | Tabs | none |
-| `toc` | `toc` | container, blocks | Table of contents | none |
-| `choice` | `choice` | container, blocks | Choice | none |
-| `eyebrow` | `eyebrow` | leaf, text | Eyebrow | none |
-| `small` | `small` | leaf, text | Small print | none |
-| `breadcrumbs` | `breadcrumbs` | leaf, none | Breadcrumbs | none |
+| `hero` | `hero` | container, blocks | Opening, *Inledning* | `surface`: `page`, `raised`, `inverse`, `tint`, `brand` or `accent`, or a further colour's `tint-secondary`, `brand-secondary`, `accent-secondary`, `tint-tertiary`, `brand-tertiary` or `accent-tertiary`, no default, the design's own where it is left out; `height`: `third`, `half`, `two-thirds` or `full`, no default, the design's own where it is left out; `logoColors`: `one` or `own`, no default, the design's `logos.colors` where it is left out |
+| `section` | `section` | container, blocks | Section, *Sektion* | `surface`: `page`, `raised`, `inverse`, `tint`, `brand` or `accent`, or a further colour's `tint-secondary`, `brand-secondary`, `accent-secondary`, `tint-tertiary`, `brand-tertiary` or `accent-tertiary`, default `page`; `anchor`: the section's id, of lowercase letters `a` to `z`, digits, hyphens and underscores; `body`: `columns`, no default, a stacked body where it is left out; `align`: `start` or `center`, default `start`; `type`: `cta`, no default, an ordinary section where it is left out |
+| `aside` | `aside` | container, blocks | Fact box, *Faktaruta* | `anchor`: the fact box's id, as a section's |
+| `list` | `list-directive` | container, blocks | Styled list, *Formaterad lista* | `type`: `description`, `values`, `logos`, `actions` or `figures`, no default, a list with the design's bullets or markers where it is left out; `markers`: a value for each level, apart by `/` (List, below); `colors`: `one` or `own`, with `type="logos"` alone, no default, the design's `logos.colors` where it is left out |
+| `cards` | `cards` | container, blocks | Cards, *Kort* | `type`: `navigation` or `people`, no default; `markers`: one value, a sign, a numbering or `heading`; `picture`: `behind`, no default; `symbol`: `item` or `heading`, no default |
+| `accordion` | `accordion` | container, blocks | Accordion, *Dragspel* | `first`: `open` or `closed`, default `closed`; `expand`: `one` or `many`, default `many` |
+| `tabs` | `tabs` | container, blocks | Tabs, *Flikar* | none |
+| `toc` | `toc` | container, blocks | Table of contents, *Innehållsförteckning* | none |
+| `choice` | `choice` | container, blocks | Choice, *Val* | none |
+| `eyebrow` | `eyebrow` | leaf, text | Eyebrow, *Dårrad* | none |
+| `small` | `small` | leaf, text | Small print, *Finstilt* | none |
+| `breadcrumbs` | `breadcrumbs` | leaf, none | Breadcrumbs, *Brödsmulor* | none |
 
 **Each is a directive of its own** (the assistant's choice, 2026-11-12): the list and its five forms, cards, accordion, tabs, a table of contents and a choice, as this file and the gallery have always named them, not `:::list{form="…"}`, which the core's ADR 0068, "the list … and its five forms", could also be read as. Only the list takes the element of another name, since the core's Markdown list is `list`.
 
@@ -146,16 +146,61 @@ A coloured band is the tint, the brand band or the accent band of any brand colo
 
 ### The checks
 
-`componentProblems()` says, in an editor's words, what would otherwise be dropped or drawn wrong, and the core's intake refuses the post for each reason. It reads the core's body model (the core's `src/format/body.js`), and passes a component of a site's own.
+`componentProblems()` gives a reason for what a directive cannot draw as it is written, and the core's intake refuses the post for each. It reads the core's body model (the core's `src/format/body.js`), and passes a component of a site's own.
 
-| Directive | Refused |
-|---|---|
-| `hero` | A heading, which the post's title stands in for; a gallery; more than two pictures, a logo and its own |
-| `section` | With `body="columns"`, anything but one post list with `presentation="cards"` and one plain quotation, in either order, after its head; with `align="center"`, a layout that sets parts side by side: a picture first, a heading with a form right after it, a head with an accordion alone or with paragraphs alone, or a body in columns; with `type="cta"`, anything but an eyebrow, its heading, at most one paragraph and one styled list of actions, in that order, a missing heading or actions, and `body="columns"` or `align="center"`; its heading's level is never refused |
-| `list` | Anything but exactly one Markdown list; with `type="actions"`, an item that is more than one link, in bold or not, and a second main action; with `values` or `description`, an item without its value or description under it; with `logos`, an item that is no picture or linked picture; `colors` with any other type, or none; with `figures`, an item that does not begin with its value in bold, has no words after it, or has more than one note under it or a list under its note |
-| `cards`, `accordion`, `tabs`, `toc`, `choice` | No heading to begin an item at; a choice of one answer; in a table of contents, more than one paragraph before the first heading |
-| `cards` | With `type="navigation"`, a heading that is not one link, another link in the card, and `markers`; with `symbol`, a card without a picture; a numbering in `markers` with `picture` or `symbol`; with `type="people"`, a link in a heading, and `markers`, `picture` or `symbol` |
-| `cards` with `markers="heading"` | `picture` or `symbol`; a step with a picture or a gallery |
+**What is refused** (the owner, 2026-12-13: a site refuses only what it cannot present as written, or could present only by dropping or redrawing a part of it, and never a matter of taste or of semantics, since the writer is not to be schooled). A reason stays only where what is written would otherwise be dropped or drawn wrong, and its text says which:
+
+- **a setting the directive has no use for**, which would be dropped, such as a section's alignment where its parts stand side by side, or markers on cards that lead on;
+- **a block, or a part of one, that would be left out or drawn elsewhere than written**, such as the words beside an action's link, or a block after a call to action's actions;
+- **a directive with nothing to draw itself from**, such as cards with no heading to begin a card at.
+
+What is merely unusual is drawn as written and has no reason: a heading, a gallery or a third picture in an opening; a call to action with no heading, no actions, or more among its words than an eyebrow, a heading and a paragraph; a choice of one answer; two main actions; an item of a styled list that lacks what its type draws it from, a link, a picture, a value, a description or a figure's value in bold; a step with a picture; a card with no picture where the cards show theirs as symbols; a person's name that is a link; and words beside the link in the heading of a card that leads on. Each of these was refused until 2026-12-14, when every reason was held to the rule, and the component drew each as written already.
+
+**A reason is given by name** (the core's ADR 0060, from Konzilo 0.39.0; its `content-format.md`, *What a component's check gives*), never as a sentence:
+
+```js
+{ name: 'navigation-markers', attribute: 'markers', acts: [{ act: 'unset', attribute: 'markers' }, { act: 'unset', attribute: 'type' }] }
+{ name: 'navigation-no-link', block: '2' }
+{ name: 'no-headings', acts: [{ act: 'add', block: 'heading', at: 'start' }] }
+```
+
+- **`name`**, by which the directive declares the reason's texts in `components.json`, under `reasons`.
+- **`attribute`**, the setting it is about, where it is about one, so that the editor tells it at that setting's label and the refusal says where the setting is written.
+- **`block`**, the block within the directive it is about, where it is about one, by its place among the blocks the check is handed, from 1: `2` is the second block, and `1.3` the third item of a list that is the first block. The core gives each place as the body's own path, so the refusal stands on that block, such as the heading of the one card that leads nowhere.
+- **`acts`**, what would put it right, where there is one plain way to: of the core's five acts, a setting taken out, `unset`, or set, `set`, a block added, `add`, and the links taken out of a block's text, `unmark`. An editor does each with a button. A reason whose way out is to move or to rewrite a block has none.
+
+No reason takes a value, so no text holds a `{key}`: the block a reason stands on says which card or item it is about.
+
+**Its texts** are three, in British English and Swedish: `short`, a short name of a few words in sentence case with no full stop; `what`, what is wrong, which says what would be dropped or drawn wrong; and `how`, what to do. They say what an editor does in the form, never what is written in Markdown: a setting by its label or as *the setting*, a value as the form shows it, in the language's quotation marks, and never `align="center"`. The Swedish words are the core's own for what both name, such as *inställning*, *punkt*, *stycke* and *rubrik*, and say *ritas* for drawn, *ignoreras* for a setting that would be dropped and *utelämnas* for content that would be left out. A site gives texts of its own over them under `componentLabels`, as it gives labels.
+
+| Directive | Reason | About | What would happen | Acts |
+|---|---|---|---|---|
+| `section` | `columns-blocks` | `body` | With its body in columns, a body that is anything but one post list with `presentation="cards"` and one plain quotation, in either order, after its head: each root of each block would take a column of its own | `unset` `body` |
+| `section` | `centred-picture`, `centred-form`, `centred-accordion`, `centred-paragraphs` | `align` | With `align="center"`, a layout that sets parts side by side, a picture first, a heading with a form right after it, or a head with an accordion alone or with paragraphs alone: the alignment would be dropped | `unset` `align` |
+| `section` | `centred-columns` | `align` | With `align="center"` and its body in columns: the alignment would be dropped | `unset` `align`, `unset` `body` |
+| `section` with `type="cta"` | `cta-columns`, `cta-centred` | `body`, `align` | The setting would be dropped, since the band sets its actions beside its words | `unset` the setting, `unset` `type` |
+| `section` with `type="cta"` | `cta-after-actions` | a block | A block after a list of actions that is no list of actions: it would be drawn among the words, before the actions | none |
+| `list` | `colours-without-logos` | `colors` | With any type but `logos`, or none: the setting would be dropped | `unset` `colors`, `set` `type` to `logos` |
+| `list` | `no-list` | the directive | No Markdown list: its type and markers would be dropped, and its blocks stand as plain text | `add` a `list` at the end |
+| `list` | `further-list` | a list | Each Markdown list after the first: it would be drawn as a plain list | none |
+| `list` with `type="actions"` | `action-more-than-link` | an item | An item that holds a link and more, words beside it, a further link or a list under it: all but the link's text would be left out | none |
+| `list` with `type="logos"` | `logo-more-than-picture` | an item | An item that holds a picture and more, words, a further picture or a list under it: all but the picture, and the link round it, would be left out | none |
+| `list` with `type="figures"` | `note-list` | a note | A list under a note: it would be left out | none |
+| `cards`, `accordion`, `tabs`, `toc`, `choice` | `no-headings` | the directive | No heading to begin an item at: no item would be drawn, and what it holds would stand as plain blocks, be drawn as a label or be left out | `add` a `heading` at the start |
+| `toc` | `label-not-paragraph` | a block | A first block before the first heading that is no paragraph: only its words would be drawn, as the label | none |
+| `toc` | `before-first-heading` | a block | Each further block before the first heading: it would be left out | none |
+| `cards` with `type="navigation"` | `navigation-markers` | `markers` | The markers would be dropped | `unset` `markers`, `unset` `type` |
+| `cards` with `type="navigation"` | `navigation-no-link` | a heading | A heading with no link: its card would be drawn as a link card, with its arrow, and lead nowhere | none |
+| `cards` with `type="navigation"` | `navigation-heading-links` | a heading | A heading with more than one link: the others would lie under the card's own | none |
+| `cards` with `type="navigation"` | `navigation-further-link` | a block | A block of a card that holds a link, where the heading holds the card's: the card would not be a link as a whole | `unmark` `a` on a paragraph, a heading, an eyebrow or small print; none on any other block |
+| `cards` with a numbering or `heading` in `markers` | `steps-picture`, `steps-symbol` | `picture`, `symbol` | The setting would be dropped, since steps have no picture behind their text and no symbol | `unset` the setting, `unset` `markers` |
+| `cards` with `type="people"` | `people-markers`, `people-picture`, `people-symbol` | `markers`, `picture`, `symbol` | The setting would be dropped | `unset` the setting |
+
+An opening has no reason.
+
+**One reason stays against the rule, for the owner:** `columns-blocks` refuses every body in columns but the one pair, though some, such as two paragraphs, would be drawn in two columns well enough. Drawing any blocks in columns takes a columns container that groups each block's roots, a part of its own that is not built (A quotation beside its teasers, below).
+
+**The assistant's choices** (2026-12-14, which the owner may veto): a heading added to a form with none stands first, so that what the form holds becomes the first item's own; a block that holds a link in a card that leads on offers to take its links out, and nothing is offered where the way out is to move or to rewrite; a reason about one layout has a name of its own, so that each has its own words; no reason quotes the text of the block it stands on; and the labels are given in Swedish too, since the texts name a setting by its label.
 
 ## The page parts
 
@@ -246,7 +291,7 @@ No directive has a runtime (2026-11-10): a site's layout imports no script for a
 ```
 
 - The heading is the post's title, as `h1`, or, where the design has `inputs.hero.h1` set to `below`, a paragraph in a `<div class="kn-heading-group">`, as Heading Group writes it (components.md, The H1, the trail and the hero's heading). `data-kn-type` is the design's `inputs.hero.type`.
-- The first paragraph is the deck. The last picture is the hero's picture, in `.kn-hero-media`; a picture before the text is a logo, `.kn-hero-logo`, first after the trail, at its own proportions, at most 4rem high and 16rem wide, as a section's badges are at most 4rem high and 8rem wide (the assistant's choice, 2026-11-10). ***Decided* by the owner (2026-11-11):** 4rem is a largest height, not a set one, so a small raster logo is never drawn past its own size and blurred; an SVG, whose `src` ends in `.svg` or which is an SVG data address, is drawn 4rem high, since one with only a `viewBox` has no size of its own. Everything else follows the heading group in the order written.
+- The first paragraph is the deck. The last picture is the hero's picture, in `.kn-hero-media`; a picture before the text is a logo, `.kn-hero-logo`, first after the trail, at its own proportions, at most 4rem high and 16rem wide, as a section's badges are at most 4rem high and 8rem wide (the assistant's choice, 2026-11-10). ***Decided* by the owner (2026-11-11):** 4rem is a largest height, not a set one, so a small raster logo is never drawn past its own size and blurred; an SVG, whose `src` ends in `.svg` or which is an SVG data address, is drawn 4rem high, since one with only a `viewBox` has no size of its own. Everything else follows the heading group in the order written: a heading of the hero's own, under the title, a gallery, and a picture that is neither the logo nor the last, each as the core wrote it. The check has no reason for an opening.
 - **The logo's colours** are the design's, as every logo's in a page's content is, `logos.colors` (`type="logos"`, The colours of the logos): in one colour, the default, the text's of the hero's Surface, over a picture behind it the picture Surface's, by its own shape; or as its file has them. The `<img>` keeps `.kn-hero-logo` and every rule above; the span round it, `.kn-logo`, is as wide as the picture, at its start, and takes its place and the space under it, so the fill lies on the picture (`hero.css`). ***Built* 2026-11-30, issue #9.** ***Settled* by the owner, 2026-11-30, issue #52:** the editor may choose the other where the logo stands, `logoColors`, `one` or `own`, and left out the design's choice holds, the HTML exactly as before. Given, it is written as `data-kn-colors` on the `.kn-logo`, `<span class="kn-logo kn-one-color" data-kn-colors="own" style="…">`, which `logos.css` reads beside the design's `--kn-logos-colors` (`type="logos"`, The colours of the logos). A value the core refuses, which reaches the renderer all the same, writes nothing, and a hero with no logo writes nothing. ***Built* 2026-11-30, issue #52.**
 - Where the design's `inputs.hero.picture` is `none` and the hero holds a picture, it stands at `end`, Hero's default side, since content the editor chose is never dropped.
 - **A picture behind** (***decided* by the owner, 2026-11-26**, issue #40, replacing a CSS background on the band): where the design puts it behind the text, the last picture is an `<img class="kn-band-picture">` after `.kn-band-content`, the band's last child, so a screen reader meets the heading first, as with a picture beside the text, and the band has no `.kn-hero-media` and no `data-kn-picture`:
@@ -439,7 +484,7 @@ On a narrow window everything beside stands above and below in document order, a
 :::
 ```
 
-The post list's type and selection are the site's own. A deck and actions may stand in the head as usual. The checks refuse extra body blocks, a missing partner and a list in another presentation, in the editor's words; other content belongs in another section or in an ordinary stacked body.
+The post list's type and selection are the site's own. A deck and actions may stand in the head as usual. The check refuses extra body blocks, a missing partner and a list in another presentation, at the setting, `columns-blocks`, with the act that takes the setting out; other content belongs in another section or in an ordinary stacked body. It refuses more than would be drawn wrong, since some other bodies, such as two paragraphs, would stand in two columns well enough, and it stays so until a columns container is built (Why this choice, below; The checks, above).
 
 **Markup and layout.** The section adds `data-kn-body="columns"` to its band; its head and body have the same markup as above. The body is a grid of two equal columns with the column gap between them, each at least 18rem wide where that fits; otherwise the two stack in document order, at the same gap. The blocks stand in the middle of each other's height. A lone teaser fills its own column here; a series elsewhere keeps its existing columns. A list that asked for one post stacks its teaser in its column unless the column is 40rem or wider, where its picture stands beside its words (issue #17, `presentation="cards"`). A quotation keeps Body Text's own look and source, with no new plate, type recipe or script.
 
@@ -471,8 +516,8 @@ Tell us where you live, and we will send what grows there.
 What that means for what a section holds:
 
 - **A series** in a centred section stands in the column of Narrow's width, as the whole body did under the old rule 3, and not across the content width. Its head stands in the middle over it, and rule 6 gives way: a long deck stays under its heading, never beside it.
-- **A heading and one paragraph cannot be centred.** The paragraph is no deck, since nothing but paragraphs follows the heading, so rule 5 sets it beside the head, and the check refuses `align="center"`. The way round is actions after the paragraph, as in the example: the paragraph is then the deck, the actions stand in the head, and the section stacks.
-- **Where a rule sets parts side by side**, a picture first (rule 1), a heading with a form right after it (rule 2), a head with an accordion alone (rule 4) or with paragraphs alone (rule 5), or `body="columns"`, the check refuses `align="center"`, its reason naming the layout and what to write instead (The checks, above). Where such a section reaches the stylesheet with the attribute all the same, it keeps the start edge at every width, its parts side by side as without it.
+- **A heading and one paragraph cannot be centred.** The paragraph is no deck, since nothing but paragraphs follows the heading, so rule 5 sets it beside the head, and the check refuses `align="center"`, which would be dropped. The way round is actions after the paragraph, as in the example: the paragraph is then the deck, the actions stand in the head, and the section stacks.
+- **Where a rule sets parts side by side**, a picture first (rule 1), a heading with a form right after it (rule 2), a head with an accordion alone (rule 4) or with paragraphs alone (rule 5), or `body="columns"`, the check refuses `align="center"`, at the setting, by a reason of each layout's own, which says that the alignment would be dropped and offers to take it out (The checks, above). Where such a section reaches the stylesheet with the attribute all the same, it keeps the start edge at every width, its parts side by side as without it.
 - **A template's `Section`** takes `align` too (The page parts, above), so a band a template adds, such as a newsletter at the page's end, can be centred as the same `:::section` is. No check reads a template's section, so there the stylesheet's start edge is what holds a side-by-side layout.
 
 **Why these choices** (the assistant's, 2026-11-25, which the owner may veto):
@@ -542,9 +587,9 @@ We visit your garden at no cost.
 ::::
 ```
 
-An eyebrow where it has one, its heading, at most one paragraph, and the actions last. The heading is written at any level a body takes, `##` to `######`: the first heading is the call to action's, and `### Ready for the first bed?` is drawn as the `##` above is, as an `h3`.
+An eyebrow where it has one, its heading, a short paragraph, and the actions last. None of them is needed, and its words may be more: whatever stands before the actions is drawn in the order written. The heading is written at any level a body takes, `##` to `######`: the first heading is the call to action's, and `### Ready for the first bed?` is drawn as the `##` above is, as an `h3`.
 
-**Read from content.** Nothing: the order is the markup's. The section draws everything that has its place from its tree, since an eyebrow, a heading, a paragraph and the actions need nothing of the core's drawing, so a call to action as the check takes it asks the core for no slot. What the check refuses, where it reaches the component all the same, it draws with a warning: a block that has no place among its words stands in its text, in the order written, as any item's block does, through its slot where it is a form, a post list, a component or a picture, so that the core draws it rather than leaving its plain rendering empty, and `body="columns"` and `align="center"` write nothing, so the band keeps its one row at the start edge.
+**Read from content.** Nothing: the order is the markup's. The band's text is all it holds but its lists of actions, in the order written: an eyebrow right before the first heading stands with it in the heading group, a paragraph as it is, and any other block, a second paragraph, a further heading, a picture, a form or a series, as any item's block does, through its slot where it is a form, a post list, a component or a picture, so that the core draws it rather than leaving its plain rendering empty. Its lists of actions stand after the text, at the end side, and a band with none has its text alone. An eyebrow, a heading, a paragraph and the actions need nothing of the core's drawing, so a call to action of those alone asks the core for no slot. What the check refuses, where it reaches the component all the same, it draws with a warning: a block written after the actions stands among the words, before them, and `body="columns"` and `align="center"` write nothing, so the band keeps its one row at the start edge.
 
 **Behaviour.** *(CSS)* CTA Band's: the text and the actions in a row that wraps, the text wanting 28rem and the actions at the end side, under the text where the row is too narrow; the paragraph in `text-muted`, at most Narrow wide. The heading's look is its role's, `heading-3`, and no rule reads its element, so the band is the same at every level, on screen and on paper. It is a Band, so it joins a run of bands on its Surface as a section does (page.md, point 3). Where the design puts the page's H1 under the hero and a call to action follows the hero, a title band stands between them, as before a band with no heading: a call to action's heading calls for an action and names no page.
 
@@ -552,12 +597,13 @@ An eyebrow where it has one, its heading, at most one paragraph, and the actions
 
 **The assistant's choices** (2026-11-30, which the owner may veto):
 
-- *The heading is required, and the actions too.* A band without a heading has nothing to stand on, and one without actions calls for nothing. The paragraph is optional, as CTA Band's text is.
-- *The blocks stand in their order*, the eyebrow, the heading, the paragraph and the actions, and a block out of that order is refused as one that has no place, since the band would draw it elsewhere than written.
+- *The heading was required, and the actions too*, and a block that was none of the eyebrow, the heading, one paragraph and the actions, in that order, was refused as one that had no place. ***Superseded* 2026-12-14**, below.
 - *It takes its heading's id* as every section's heading does, and its `anchor` wins over an id of the same name.
 - *The page's H1 is never its heading*, as the band after the hero, above.
 
-**The heading's level is the writer's** (the owner, 2026-12-13: a site refuses only what it cannot present as written, or could present only by dropping or redrawing a part of it, and never a matter of taste or of semantics). The band draws a heading of every level alike, so the check has no reason for the level, and an editor who makes the heading in the core's structure field, where a new heading starts at level 3, is not refused. The HTML keeps the level as written, so the page's outline is the one the writer wrote. A second heading is still a block with no place among the band's words.
+**The heading's level is the writer's** (the owner, 2026-12-13: a site refuses only what it cannot present as written, or could present only by dropping or redrawing a part of it, and never a matter of taste or of semantics). The band draws a heading of every level alike, so the check has no reason for the level, and an editor who makes the heading in the core's structure field, where a new heading starts at level 3, is not refused. The HTML keeps the level as written, so the page's outline is the one the writer wrote.
+
+**Its words are the writer's too** (2026-12-14, by the same rule; the assistant's reading of it, which the owner may veto). The band draws whatever stands before its actions in the order written, and stands as well with no heading or no actions, so the check has no reason for a missing heading, missing actions, a second paragraph, a further heading or any other block among its words. What it still cannot draw as written is refused: a block after the actions, which it would draw before them, since the actions stand last, at the end side, and `body="columns"` and `align="center"`, which it would drop.
 
 ## `aside`
 
@@ -669,7 +715,7 @@ Words we use
 
 ### `type="values"`
 
-**Markup.** Values with their labels: each item's text is the label, its sub-item the value. The intro is a label.
+**Markup.** Values with their labels: each item's text is the label, its sub-item the value. The intro is a label. An item with no sub-item is drawn as its label alone, here and in a list of descriptions.
 
 ```html
 <dl class="kn-value-list">
@@ -701,7 +747,7 @@ A value may be a link, such as `tel:`, kept as written. An address alone in a va
 
 ### `type="logos"`
 
-**Markup.** Each item an image, or an image that is a link, whose `alt` names it. The intro is the band's label.
+**Markup.** Each item an image, or an image that is a link, whose `alt` names it. The intro is the band's label. An item with no image is drawn as its words; what an item holds beside its image would be left out, which the check refuses on the item, `logo-more-than-picture`.
 
 ```html
 <div class="kn-logos">
@@ -748,7 +794,7 @@ Our partners
 
 ### `type="actions"`
 
-**Markup.** Each item a link and nothing else; the one in bold is the main action. The intro is a label.
+**Markup.** Each item a link and nothing else; the one in bold is the main action. The intro is a label. An item with no link is drawn as its words; what an item holds beside its link would be left out, since a button is drawn from the link's text alone, which the check refuses on the item, `action-more-than-link`.
 
 ```html
 <ul class="kn-actions" role="list">
@@ -758,7 +804,7 @@ Our partners
 </ul>
 ```
 
-- `data-kn-main` marks the bold link; at most one has it.
+- `data-kn-main` marks the bold link, each one that is written in bold: one main action is the design's intent, and the check has no reason for a second.
 - A link `serviceOf` knows carries `data-kn-service`, its icon from `iconHtml(icon)` and its text in `.kn-action-label`.
 
 **Markdown.** The main action is the link in bold, the strong around the link:
@@ -786,7 +832,7 @@ Our partners
 
 ***Built* 2026-11-30** (issue #48; the owner settled on 2026-11-29 that key figures are a type of `list`, each item a figure).
 
-**Markup.** Key Figures: each item a figure, the bold text it begins with the value, the rest of its words the label, and its one sub-item, where it has one, the note. The label stands before the value in document order. The intro is a label.
+**Markup.** Key Figures: each item a figure, the bold text it begins with the value, the rest of its words the label, and a sub-item, where it has one, the note. The label stands before the value in document order. The intro is a label. An item is drawn as it is written: one that begins with no bold as a label alone, one of a value alone with an empty label, and each further sub-item as a further note. A note is one line of text, so a list under a note would be left out, which the check refuses on the note, `note-list`.
 
 ```html
 <p data-kn-type="label">In numbers</p>
@@ -977,7 +1023,7 @@ An intro before the first heading stands before the timeline, as with numbered s
 
 **Behaviour.** None. **Component.** Timeline, with the heading as its mark (`timeline.css`).
 
-*The assistant's choices, 2026-11-30, for the owner to veto:* the timeline says that it is marked by its headings with `data-kn-marker="heading"`, not with a value of `data-kn-numbering`, since `markers.css` reads every numbering as a counter style; the heading takes `data-kn-type="heading-6"`, the number's recipe, in place of numbered steps' `heading-5`, so the mark looks as a number does; and the checks refuse a step with a picture or a gallery, which the step, words under its mark, has no place for, as the brief asked. Numbered steps take a picture as before.
+*The assistant's choices, 2026-11-30, for the owner to veto:* the timeline says that it is marked by its headings with `data-kn-marker="heading"`, not with a value of `data-kn-numbering`, since `markers.css` reads every numbering as a counter style; the heading takes `data-kn-type="heading-6"`, the number's recipe, in place of numbered steps' `heading-5`, so the mark looks as a number does; and the checks refused a step with a picture or a gallery, which the step, words under its mark, was to have no place for, as the brief asked. ***Superseded* 2026-12-14:** a picture in such a step is drawn among its words, as in a numbered step, so the check has no reason for it (The checks, above). `picture` and `symbol` are still refused, at each setting, since a step has no picture behind its text and no symbol, and each would be dropped.
 
 ### `markers` with a check or a cross, no pictures: reasons
 
@@ -1000,7 +1046,7 @@ With pictures, the series stays cards, `<div class="kn-card-grid kn-cards" data-
 
 ### `type="navigation"`
 
-**Markup.** Cards that lead on, under their label: a `<nav>` named by the intro, the series a list, every card a Card of the `link` variant whose heading's link is its only link.
+**Markup.** Cards that lead on, under their label: a `<nav>` named by the intro, the series a list, every card a Card of the `link` variant whose heading's link is its only link. Words beside the link in a heading are drawn as written, and the link is still the card's. The check refuses what would keep a card from leading on as a whole: a heading with no link, `navigation-no-link`, whose card would have its arrow and lead nowhere; a heading with more than one, `navigation-heading-links`, whose further links would lie under the card's own; and a block of the card that holds a link, `navigation-further-link`, with which the card is no link as a whole, since a link cannot hold another.
 
 ```html
 <nav class="kn-cards-nav" aria-labelledby="navigation-1">
@@ -1017,7 +1063,7 @@ With pictures, the series stays cards, `<div class="kn-card-grid kn-cards" data-
 
 Without an intro the `<nav>` has no label and no `aria-labelledby`.
 
-Cards that lead on take no `markers`, which the check refuses: drawn all the same, the markers are left out with a warning, and each card is a link card (***built* 2026-11-30**, after the review of the integration branch).
+Cards that lead on take no `markers`, which the check refuses at the setting, `navigation-markers`: drawn all the same, the markers are left out with a warning, and each card is a link card (***built* 2026-11-30**, after the review of the integration branch).
 
 **Markdown.**
 
@@ -1039,7 +1085,7 @@ What each plan holds.
 
 ***Built* 2026-11-30** (issue #49; the owner settled on 2026-11-29 that people's cards are a type of `cards`, each card a person).
 
-**Markup.** People's cards: a series as for cards, every card a Card of the `person` variant. Its picture is the portrait, its heading the name, never a link, and its paragraphs its text, the first the role. A paragraph whose only content is one link, for which `contactOf(href, text)` gives a kind, is a contact: the contacts stand together in `.kn-card-contacts`, where the first of them is written, each an item holding its link as written, with the Icon of its kind, `mail` or `phone`, before its words, an address breaking as in a card. The intro stands before the series as written.
+**Markup.** People's cards: a series as for cards, every card a Card of the `person` variant. Its picture is the portrait, its heading the name, which is never a link over the card, and its paragraphs its text, the first the role. A paragraph whose only content is one link, for which `contactOf(href, text)` gives a kind, is a contact: the contacts stand together in `.kn-card-contacts`, where the first of them is written, each an item holding its link as written, with the Icon of its kind, `mail` or `phone`, before its words, an address breaking as in a card. The intro stands before the series as written.
 
 ```html
 <div class="kn-card-grid kn-cards">
@@ -1085,7 +1131,7 @@ A card's picture is its own written before its heading or after it, as for cards
 
 **Read from content.** *(CSS)* As Card's `person` variant draws it (components.md): the portrait cropped to a square, the name in the heading-5 look, the role and the text small and muted, and the contacts in `link`, each an ordinary link and a tab stop, its icon 0.5em before its words. The number of people sets the columns, as for cards. The portrait takes the `sizes` of the width it is drawn at, an item of a series of so many in the place it stands in, as wide as its proportions make its square crop (Pictures, above; konzilo.md, Each picture's own sizes).
 
-**What it takes.** A person's card holds no link in its heading, and the series takes no `markers`, `picture` or `symbol`: the checks refuse each, saying what would be dropped. Drawn all the same, a link in a heading stays a link in the heading, not over the card, and the attributes are left out.
+**What it takes.** The series takes no `markers`, `picture` or `symbol`: the check refuses each at its setting, `people-markers`, `people-picture` and `people-symbol`, saying that it would be dropped, and drawn all the same the attributes are left out. A person's name is meant to be no link, and one that is written as a link is drawn as written, a link in the heading and not over the card, which the check has no reason for.
 
 **Behaviour.** None. **Component.** Card's `person` variant in Card Grid, with the series' readings above.
 
@@ -1109,7 +1155,7 @@ A card's picture is its own written before its heading or after it, as for cards
 
 ### `symbol="item"` and `symbol="heading"`
 
-**Markup.** `data-kn-symbol` on the series. A card's picture is then a symbol in `.kn-card-symbol`: by the card, first in it, for `item`; in the heading, before its words, for `heading`.
+**Markup.** `data-kn-symbol` on the series. A card's picture is then a symbol in `.kn-card-symbol`: by the card, first in it, for `item`; in the heading, before its words, for `heading`. A card with no picture has no symbol, and is drawn as written.
 
 ```html
 <div class="kn-card-grid kn-cards" data-kn-symbol="heading">
@@ -1304,7 +1350,7 @@ Words on the second part.
 :::
 ```
 
-One paragraph before the first heading is the label, and nothing else stands there.
+One paragraph before the first heading is the label, and nothing else stands there: a first block that is no paragraph would be drawn as its words alone, and each further block would be left out, which the check refuses on that block, `label-not-paragraph` and `before-first-heading`.
 
 **Read from content.** *(CSS)* As Reading Area and Table of Contents. `data-kn-side="start"` puts the menu before the text. An Aside Block that begins with a table of contents has no rule above it, so the menu's label stands level with the text (the owner, 2026-11-12).
 
@@ -1331,7 +1377,7 @@ One paragraph before the first heading is the label, and nothing else stands the
 
 ## `choice`
 
-**Markup.** An exclusive group of `<details>`, none open: the intro names the answers; each item's heading is an answer's `<summary>`, and what follows it the answer's panel, its headings raised a level.
+**Markup.** An exclusive group of `<details>`, none open: the intro names the answers; each item's heading is an answer's `<summary>`, and what follows it the answer's panel, its headings raised a level. A choice is meant to offer two answers or more, and one of a single answer is drawn as that answer.
 
 ```html
 <div class="kn-choice" role="group" aria-labelledby="choice-1">

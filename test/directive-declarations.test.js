@@ -23,6 +23,11 @@ const TYPES = ['string', 'integer', 'boolean'];
 // The core's elements: a component named as one that is no directive is the element `<name>-directive`.
 const CORE_ELEMENTS = ['paragraph', 'heading', 'list', 'quote', 'code', 'table', 'footnotes', 'embed', 'image', 'gallery', 'post-list', 'form'];
 const CORE_DIRECTIVES = ['post-list', 'form'];
+// A label in the two languages the package gives its texts in, British English, which the core needs, and Swedish.
+function assertLabel(label, at) {
+  assert.deepEqual(Object.keys(label), ['en', 'sv'], at);
+  for (const words of Object.values(label)) assert.ok(typeof words === 'string' && words !== '' && words.trim() === words, at);
+}
 const fits = (type, value) => (type === 'string' ? typeof value === 'string' : type === 'integer' ? Number.isInteger(value) : typeof value === 'boolean');
 
 test('each declaration has the shape the core reads a component in', () => {
@@ -30,11 +35,10 @@ test('each declaration has the shape the core reads a component in', () => {
   for (const [name, component] of Object.entries(components)) {
     assert.match(name, NAME, name);
     assert.ok(!CORE_DIRECTIVES.includes(name), `${name} is the core's own directive`);
-    assert.deepEqual(Object.keys(component).filter((key) => !['label', 'form', 'body', 'attributes', 'questions'].includes(key)), [], name);
+    assert.deepEqual(Object.keys(component).filter((key) => !['label', 'form', 'body', 'attributes', 'reasons', 'questions'].includes(key)), [], name);
     // `questions`, true or left out, says that a container holds questions and answers (the core's format/components.js).
     if (Object.hasOwn(component, 'questions')) assert.ok(component.questions === true && component.form === 'container', name);
-    assert.equal(typeof component.label, 'string', name);
-    assert.ok(component.label.trim(), name);
+    assertLabel(component.label, name);
     assert.ok(BODIES[component.form]?.includes(component.body), `${name}: ${component.form} with ${component.body}`);
     for (const [attribute, setting] of Object.entries(component.attributes ?? {})) {
       const at = `${name}.${attribute}`;
@@ -42,7 +46,7 @@ test('each declaration has the shape the core reads a component in', () => {
       assert.ok(!RESERVED.has(attribute), at);
       assert.deepEqual(Object.keys(setting).filter((key) => !['type', 'label', 'values', 'default', 'pattern', 'refusal', 'required'].includes(key)), [], at);
       assert.ok(TYPES.includes(setting.type), at);
-      assert.equal(typeof setting.label, 'string', at);
+      assertLabel(setting.label, at);
       if (setting.values) {
         assert.ok(setting.values.length > 0 && setting.values.every((value) => fits(setting.type, value)), at);
         assert.equal(new Set(setting.values).size, setting.values.length, at);
@@ -78,7 +82,7 @@ test('a section takes align start or center, start where it is left out, and ref
 test('a section takes the type cta, none where it is left out, and refuses any other by name', () => {
   const { type } = components.section.attributes;
   assert.equal(type.type, 'string');
-  assert.equal(type.label, 'Type');
+  assert.deepEqual(type.label, { en: 'Type', sv: 'Typ' });
   assert.deepEqual(type.values, ['cta']);
   assert.equal(Object.hasOwn(type, 'default'), false);
   assert.equal(type.refusal.replaceAll('{value}', 'banner'), 'A section\'s type is cta, a call to action, not banner. Leave the type out for an ordinary section.');
@@ -102,8 +106,8 @@ test('a hero takes logoColors and a styled list colors, one or own, the design\'
     assert.deepEqual(setting.values, ['one', 'own']);
     assert.equal(Object.hasOwn(setting, 'default'), false);
   }
-  assert.equal(logoColors.label, 'Logo\'s colours');
-  assert.equal(colors.label, 'Logos\' colours');
+  assert.deepEqual(logoColors.label, { en: 'Logo\'s colours', sv: 'Logotypens färger' });
+  assert.deepEqual(colors.label, { en: 'Logos\' colours', sv: 'Logotypernas färger' });
   assert.equal(logoColors.refusal.replaceAll('{value}', 'two'), 'An opening\'s logo is drawn in one colour, one, or in its own colours, as its file has them, own, not two. Leave it out for the design\'s own.');
   assert.equal(colors.refusal.replaceAll('{value}', 'two'), 'A styled list of logos draws them in one colour, one, or in their own colours, as their files have them, own, not two. Leave it out for the design\'s own.');
 });
@@ -111,7 +115,7 @@ test('a hero takes logoColors and a styled list colors, one or own, the design\'
 // Cards' types (directives.md, `cards`), people's cards among them since issue #49.
 test('cards take the types navigation and people, and refuse any other by name', () => {
   const { type } = components.cards.attributes;
-  assert.equal(type.label, 'Type');
+  assert.deepEqual(type.label, { en: 'Type', sv: 'Typ' });
   assert.deepEqual(type.values, ['navigation', 'people']);
   assert.equal(Object.hasOwn(type, 'default'), false);
   assert.equal(type.refusal.replaceAll('{value}', 'team'), 'Cards are of the type navigation or people, or of none, not team.');
@@ -194,7 +198,7 @@ test('directives.md\'s table of declarations is components.json\'s', () => {
     const [, element, form, label, attributes] = rows[name];
     assert.equal(element, `\`${CORE_ELEMENTS.includes(name) ? `${name}-directive` : name}\``, name);
     assert.equal(form, `${component.form}, ${component.body}`, name);
-    assert.equal(label, component.label, name);
+    assert.equal(label, `${component.label.en}, *${component.label.sv}*`, name);
     const named = [...attributes.matchAll(/`([a-zA-Z]+)`:/g)].map((match) => match[1]);
     assert.deepEqual(named, Object.keys(component.attributes ?? {}), name);
     for (const [attribute, setting] of Object.entries(component.attributes ?? {})) {
