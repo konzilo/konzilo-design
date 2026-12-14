@@ -470,6 +470,33 @@ test('a text names each setting it speaks of by its label, quoted, and a reason 
   }
 });
 
+// What to do and what the buttons do are one: each act a reason carries is named in its `how`, and a setting `how`
+// says to take out is one that some act of the reason takes out.
+test('what to do names each act its reason carries, and no setting to take out that no act takes out', () => {
+  const NAMED = {
+    unset: ({ attribute }, label) => (attribute === 'markers' ? { en: /the setting ‘Markers’|the markers/, sv: /inställningen ”Markörer”|markörerna/ } : { en: new RegExp(`the setting ‘${label.en}’`), sv: new RegExp(`inställningen ”${label.sv}”`) }),
+    set: ({ value }) => ({ en: new RegExp(`‘${value}’`), sv: new RegExp(`”${value}”`) }),
+    add: ({ block }) => (block === 'heading' ? { en: /^Add (?:a|the) headings?\b/, sv: /^Lägg till (?:en rubrik|rubrikerna)\b/ } : { en: /^Add a list\b/, sv: /^Lägg till en lista\b/ }),
+    unmark: () => ({ en: /^Take the links out\b/, sv: /^Ta bort länkarna\b/ }),
+  };
+  const done = new Map();
+  for (const { component, reason } of seen) {
+    const { how } = components[component].reasons[reason.name];
+    const key = `${component}: ${reason.name}`;
+    if (!done.has(key)) done.set(key, { component, how, attributes: new Set() });
+    for (const act of reason.acts ?? []) {
+      const named = NAMED[act.act](act, components[component].attributes?.[act.attribute]?.label);
+      for (const language of ['en', 'sv']) assert.match(how[language], named[language], `${key}: ${JSON.stringify(act)} in ${language}`);
+      if (act.attribute) done.get(key).attributes.add(act.attribute);
+    }
+  }
+  for (const [key, { component, how, attributes }] of done) {
+    for (const [attribute, { label }] of Object.entries(components[component].attributes ?? {})) {
+      if (how.en.includes(`the setting ‘${label.en}’`) || how.sv.includes(`inställningen ”${label.sv}”`)) assert.ok(attributes.has(attribute), `${key}: an act on ${attribute}, which its how names`);
+    }
+  }
+});
+
 test('each reason about one setting names it, and each about one block names that block, by its place', () => {
   // What each reason is about: a setting of the component's, a block within it, or the component as a whole.
   const ABOUT = {
