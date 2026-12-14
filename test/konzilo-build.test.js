@@ -1470,6 +1470,12 @@ test('the core\'s body check reads the package\'s declarations and runs its chec
 - 120 gardens planted
 
 :::`), []);
+  // An action is drawn from its link's words: a mark round the link is the link still, and a picture in it is refused.
+  assert.deepEqual(reasons(':::list{type="actions"}\n\n- *[One](/one/)*\n- ~~**[Two](/two/)**~~\n\n:::'), []);
+  assert.deepEqual(reasons(':::list{type="actions"}\n\n- [![A mark](../media/mark.svg) Words](/two/)\n\n:::'), ['action-more-than-link']);
+  // A table of contents' label is a line of text: a paragraph, an eyebrow or small print.
+  for (const label of ['In depth', '::eyebrow[In depth]', '::small[In depth]']) assert.deepEqual(reasons(`:::toc\n\n${label}\n\n### One\n\nWords.\n\n:::`), [], label);
+  assert.deepEqual(reasons(':::toc\n\n> In depth\n\n### One\n\nWords.\n\n:::'), ['label-not-paragraph']);
   // A figure's note is a sub-item, since the core takes no second paragraph in an item.
   assert.ok(reasons(md`:::list{type="figures"}
 
@@ -1533,8 +1539,8 @@ Head gardener
 // of a reason: a post's refusals, each without the words that say where its post is.
 async function intakeOf() {
   const from = (path) => import(new URL(`file://${join(core, path)}`).href);
-  const [{ intake }, { componentChecksOf }, { readSiteDescription }, { partsIn }] = await Promise.all([
-    from('src/intake/index.js'), from('src/intake/component-checks.js'), from('src/site-description.js'), from('src/refusals.js'),
+  const [{ intake }, { componentChecksOf }, { readSiteDescription }, { partsIn }, { bodyAfter }] = await Promise.all([
+    from('src/intake/index.js'), from('src/intake/component-checks.js'), from('src/site-description.js'), from('src/refusals.js'), from('src/cms/structure/acts.js'),
   ]);
   const read = readSiteDescription(join(site, 'site-description.json'));
   const components = await componentChecksOf(read, site);
@@ -1542,8 +1548,49 @@ async function intakeOf() {
   const images = (path) => ({ hash: Buffer.from(path).toString('hex').padEnd(64, '0').slice(-64), extension: path.endsWith('.svg') ? 'svg' : 'webp', svg: path.endsWith('.svg'), width: 1600, height: 1000, contents: `the master of ${path}` });
   const source = (body) => `---\ntitle: "Refused"\nslug: "refused"\nstatus: "published"\n---\n\n${body}\n`;
   const refusals = (body) => intake({ files: [{ path: 'pages/1a2b3c4d5e6f.md', contents: source(body) }], site: read, now: new Date('2026-11-03T12:00:00Z'), images, components }).refusals;
-  return { refusals, partsIn, lineOf: (body, line) => source(body).split('\n')[line - 1] };
+  // A body with an act done as the core's structure field does it, or null where the field cannot do it.
+  const done = (body, act) => bodyAfter(body, act, { levels: [2, 3, 4, 5, 6], words: { text: 'New text', heading: 'New heading', item: 'New item' } });
+  return { refusals, partsIn, done, lineOf: (body, line) => source(body).split('\n')[line - 1] };
 }
+
+// Each reason the check gives: its component, a body whose one component it is given for, the block its refusal stands
+// on, by path and element, the setting it is about as it is written, and its acts as the refusal carries them.
+const ACTIONS = ':::list{type="actions"}\n\n- [Book a visit](/visit/)\n\n:::';
+const unsetAt = (attribute) => ({ act: 'unset', path: '1', attribute });
+const addAt = (block, at) => ({ act: 'add', path: '1', block, at });
+const REASONS = [
+  ['section', 'columns-blocks', ':::section{body="columns"}\n\n> Only a quotation.\n\n:::', '1', 'section', 'body="columns"', [unsetAt('body')]],
+  ['section', 'centered-picture', ':::section{align="center"}\n\n![A shed](../media/shed.webp)\n\n## A shed\n\nWords.\n\n:::', '1', 'section', 'align="center"', [unsetAt('align')]],
+  ['section', 'centered-columns', ':::section{align="center" body="columns"}\n\n## A shared garden\n\n::post-list{type="article" presentation="cards"}\n\n> We stop to see what has grown.\n\n:::', '1', 'section', 'align="center"', [unsetAt('align'), unsetAt('body')]],
+  ['section', 'centered-form', ':::section{align="center"}\n\n## Write to us\n\n::form{name="contact"}\n\n:::', '1', 'section', 'align="center"', [unsetAt('align')]],
+  ['section', 'centered-accordion', '::::section{align="center"}\n\n## Questions\n\n:::accordion\n\n### A question\n\nAn answer.\n\n:::\n\n::::', '1', 'section', 'align="center"', [unsetAt('align')]],
+  ['section', 'centered-paragraphs', ':::section{align="center"}\n\n## Our story\n\nOne.\n\nTwo.\n\n:::', '1', 'section', 'align="center"', [unsetAt('align')]],
+  ['section', 'cta-columns', `::::section{type="cta" body="columns"}\n\n## Ready?\n\n${ACTIONS}\n\n::::`, '1', 'section', 'body="columns"', [unsetAt('body')]],
+  ['section', 'cta-centered', `::::section{type="cta" align="center"}\n\n## Ready?\n\n${ACTIONS}\n\n::::`, '1', 'section', 'align="center"', [unsetAt('align'), unsetAt('type')]],
+  ['section', 'cta-after-actions', `::::section{type="cta"}\n\n## Ready?\n\n${ACTIONS}\n\n::small[No strings attached.]\n\n::::`, '1.3', 'small'],
+  ['list', 'colors-without-logos', ':::list{colors="one"}\n\n- One\n\n:::', '1', 'list-directive', 'colors="one"', [unsetAt('colors'), { act: 'set', path: '1', attribute: 'type', value: 'logos' }]],
+  ['list', 'no-list', ':::list{type="values"}\n\nOnly words.\n\n:::', '1', 'list-directive', undefined, [addAt('list', 'end')]],
+  ['list', 'further-list', ':::list\n\n- One\n\nBetween.\n\n- Two\n\n:::', '1.3', 'list'],
+  ['list', 'action-more-than-link', ':::list{type="actions"}\n\n- [One](/one/)\n- See [two](/two/)\n\n:::', '1.1.2', 'list'],
+  ['list', 'logo-more-than-picture', ':::list{type="logos"}\n\n- ![A mark](../media/mark.svg)\n- ![A mark](../media/mark.svg) and its name\n\n:::', '1.1.2', 'list'],
+  ['list', 'note-list', ':::list{type="figures"}\n\n- **15** years in the trade\n  - A note\n    - Below it.\n\n:::', '1.1.1.1', 'list'],
+  ['cards', 'no-headings', ':::cards\n\nOnly words.\n\n:::', '1', 'cards', undefined, [addAt('heading', 'start')]],
+  ['cards', 'navigation-markers', ':::cards{type="navigation" markers="1."}\n\n### [A page](/a/)\n\n:::', '1', 'cards', 'markers="1."', [unsetAt('markers'), unsetAt('type')]],
+  ['cards', 'steps-picture', ':::cards{markers="1." picture="behind"}\n\n### One\n\n:::', '1', 'cards', 'picture="behind"', [unsetAt('picture'), unsetAt('markers')]],
+  ['cards', 'steps-symbol', ':::cards{markers="heading" symbol="item"}\n\n### 2011\n\n:::', '1', 'cards', 'symbol="item"', [unsetAt('symbol'), unsetAt('markers')]],
+  ['cards', 'navigation-no-link', ':::cards{type="navigation"}\n\n### [A page](/a/)\n\n### Another\n\nIts text.\n\n:::', '1.2', 'heading'],
+  ['cards', 'navigation-heading-links', ':::cards{type="navigation"}\n\n### [A](/a/) and [B](/b/)\n\n:::', '1.1', 'heading'],
+  ['cards', 'navigation-further-link', ':::cards{type="navigation"}\n\n### [A page](/a/)\n\nSee [also](/b/).\n\n:::', '1.2', 'paragraph', undefined, [{ act: 'unmark', path: '1.2', mark: 'a' }]],
+  ['cards', 'people-markers', ':::cards{type="people" markers="v"}\n\n### Anna Lind\n\n:::', '1', 'cards', 'markers="v"', [unsetAt('markers')]],
+  ['cards', 'people-picture', ':::cards{type="people" picture="behind"}\n\n### Anna Lind\n\n:::', '1', 'cards', 'picture="behind"', [unsetAt('picture')]],
+  ['cards', 'people-symbol', ':::cards{type="people" symbol="heading"}\n\n### Anna Lind\n\n:::', '1', 'cards', 'symbol="heading"', [unsetAt('symbol')]],
+  ['accordion', 'no-headings', ':::accordion\n\nOnly words.\n\n:::', '1', 'accordion', undefined, [addAt('heading', 'start')]],
+  ['tabs', 'no-headings', ':::tabs\n\nOnly words.\n\n:::', '1', 'tabs', undefined, [addAt('heading', 'end')]],
+  ['toc', 'no-headings', ':::toc\n\nIn depth\n\n:::', '1', 'toc', undefined, [addAt('heading', 'end')]],
+  ['toc', 'label-not-paragraph', ':::toc\n\n- A list\n\n### One\n\n:::', '1.1', 'list'],
+  ['toc', 'before-first-heading', ':::toc\n\nIn depth\n\nMore words.\n\n### One\n\n:::', '1.2', 'paragraph'],
+  ['choice', 'no-headings', ':::choice\n\nA question?\n\n:::', '1', 'choice', undefined, [addAt('heading', 'end')]],
+];
 
 // Every reason the check gives, through the core's intake: the core takes it, which it does only for a name the
 // component declares texts for, a setting its block declares, a place that holds a block and acts that can be done, and
@@ -1551,43 +1598,6 @@ async function intakeOf() {
 test('the core\'s intake takes every reason the package\'s check gives, and refuses the block it is about', { skip: why ?? false }, async () => {
   const { refusals, partsIn, lineOf } = await intakeOf();
   const declared = JSON.parse(readFileSync(join(repo, 'src/directives/components.json'), 'utf8'));
-  const actions = ':::list{type="actions"}\n\n- [Book a visit](/visit/)\n\n:::';
-  const unset = (attribute) => ({ act: 'unset', path: '1', attribute });
-  // Each reason: its component, a body whose one component it is given for, the block its refusal stands on, by path
-  // and element, the setting it is about as it is written, and its acts as the refusal carries them.
-  const REASONS = [
-    ['section', 'columns-blocks', ':::section{body="columns"}\n\n> Only a quotation.\n\n:::', '1', 'section', 'body="columns"', [unset('body')]],
-    ['section', 'centered-picture', ':::section{align="center"}\n\n![A shed](../media/shed.webp)\n\n## A shed\n\nWords.\n\n:::', '1', 'section', 'align="center"', [unset('align')]],
-    ['section', 'centered-columns', ':::section{align="center" body="columns"}\n\n## A shared garden\n\n::post-list{type="article" presentation="cards"}\n\n> We stop to see what has grown.\n\n:::', '1', 'section', 'align="center"', [unset('align'), unset('body')]],
-    ['section', 'centered-form', ':::section{align="center"}\n\n## Write to us\n\n::form{name="contact"}\n\n:::', '1', 'section', 'align="center"', [unset('align')]],
-    ['section', 'centered-accordion', '::::section{align="center"}\n\n## Questions\n\n:::accordion\n\n### A question\n\nAn answer.\n\n:::\n\n::::', '1', 'section', 'align="center"', [unset('align')]],
-    ['section', 'centered-paragraphs', ':::section{align="center"}\n\n## Our story\n\nOne.\n\nTwo.\n\n:::', '1', 'section', 'align="center"', [unset('align')]],
-    ['section', 'cta-columns', `::::section{type="cta" body="columns"}\n\n## Ready?\n\n${actions}\n\n::::`, '1', 'section', 'body="columns"', [unset('body'), unset('type')]],
-    ['section', 'cta-centered', `::::section{type="cta" align="center"}\n\n## Ready?\n\n${actions}\n\n::::`, '1', 'section', 'align="center"', [unset('align'), unset('type')]],
-    ['section', 'cta-after-actions', `::::section{type="cta"}\n\n## Ready?\n\n${actions}\n\n::small[No strings attached.]\n\n::::`, '1.3', 'small'],
-    ['list', 'colors-without-logos', ':::list{colors="one"}\n\n- One\n\n:::', '1', 'list-directive', 'colors="one"', [unset('colors'), { act: 'set', path: '1', attribute: 'type', value: 'logos' }]],
-    ['list', 'no-list', ':::list{type="values"}\n\nOnly words.\n\n:::', '1', 'list-directive', undefined, [{ act: 'add', path: '1', block: 'list', at: 'end' }]],
-    ['list', 'further-list', ':::list\n\n- One\n\nBetween.\n\n- Two\n\n:::', '1.3', 'list'],
-    ['list', 'action-more-than-link', ':::list{type="actions"}\n\n- [One](/one/)\n- See [two](/two/)\n\n:::', '1.1.2', 'list'],
-    ['list', 'logo-more-than-picture', ':::list{type="logos"}\n\n- ![A mark](../media/mark.svg)\n- ![A mark](../media/mark.svg) and its name\n\n:::', '1.1.2', 'list'],
-    ['list', 'note-list', ':::list{type="figures"}\n\n- **15** years in the trade\n  - A note\n    - Below it.\n\n:::', '1.1.1.1', 'list'],
-    ['cards', 'no-headings', ':::cards\n\nOnly words.\n\n:::', '1', 'cards', undefined, [{ act: 'add', path: '1', block: 'heading', at: 'start' }]],
-    ['cards', 'navigation-markers', ':::cards{type="navigation" markers="1."}\n\n### [A page](/a/)\n\n:::', '1', 'cards', 'markers="1."', [unset('markers'), unset('type')]],
-    ['cards', 'steps-picture', ':::cards{markers="1." picture="behind"}\n\n### One\n\n:::', '1', 'cards', 'picture="behind"', [unset('picture'), unset('markers')]],
-    ['cards', 'steps-symbol', ':::cards{markers="heading" symbol="item"}\n\n### 2011\n\n:::', '1', 'cards', 'symbol="item"', [unset('symbol'), unset('markers')]],
-    ['cards', 'navigation-no-link', ':::cards{type="navigation"}\n\n### [A page](/a/)\n\n### Another\n\nIts text.\n\n:::', '1.2', 'heading'],
-    ['cards', 'navigation-heading-links', ':::cards{type="navigation"}\n\n### [A](/a/) and [B](/b/)\n\n:::', '1.1', 'heading'],
-    ['cards', 'navigation-further-link', ':::cards{type="navigation"}\n\n### [A page](/a/)\n\nSee [also](/b/).\n\n:::', '1.2', 'paragraph', undefined, [{ act: 'unmark', path: '1.2', mark: 'a' }]],
-    ['cards', 'people-markers', ':::cards{type="people" markers="v"}\n\n### Anna Lind\n\n:::', '1', 'cards', 'markers="v"', [unset('markers')]],
-    ['cards', 'people-picture', ':::cards{type="people" picture="behind"}\n\n### Anna Lind\n\n:::', '1', 'cards', 'picture="behind"', [unset('picture')]],
-    ['cards', 'people-symbol', ':::cards{type="people" symbol="heading"}\n\n### Anna Lind\n\n:::', '1', 'cards', 'symbol="heading"', [unset('symbol')]],
-    ['accordion', 'no-headings', ':::accordion\n\nOnly words.\n\n:::', '1', 'accordion', undefined, [{ act: 'add', path: '1', block: 'heading', at: 'start' }]],
-    ['tabs', 'no-headings', ':::tabs\n\nOnly words.\n\n:::', '1', 'tabs', undefined, [{ act: 'add', path: '1', block: 'heading', at: 'start' }]],
-    ['toc', 'no-headings', ':::toc\n\nIn depth\n\n:::', '1', 'toc', undefined, [{ act: 'add', path: '1', block: 'heading', at: 'start' }]],
-    ['toc', 'label-not-paragraph', ':::toc\n\n- A list\n\n### One\n\n:::', '1.1', 'list'],
-    ['toc', 'before-first-heading', ':::toc\n\nIn depth\n\nMore words.\n\n### One\n\n:::', '1.2', 'paragraph'],
-    ['choice', 'no-headings', ':::choice\n\nA question?\n\n:::', '1', 'choice', undefined, [{ act: 'add', path: '1', block: 'heading', at: 'start' }]],
-  ];
   assert.deepEqual(Object.fromEntries(Object.entries(declared).filter(([, one]) => one.reasons).map(([name, one]) => [name, Object.keys(one.reasons)])),
     Object.fromEntries(Object.keys(declared).filter((name) => declared[name].reasons).map((name) => [name, REASONS.filter(([component]) => component === name).map(([, reason]) => reason)])), 'every reason declared, in order');
   for (const [component, name, body, path, element, written, acts] of REASONS) {
@@ -1610,6 +1620,66 @@ test('the core\'s intake takes every reason the package\'s check gives, and refu
     const { what, how } = declared[component].reasons[name];
     assert.equal(refusal.reason, `${what.en} ${how.en}`, at);
   }
+});
+
+// Every act the check offers, done as an editor's button does it, by the core's own structure field, and the body it
+// writes read by the core's intake again: the field can do it, the reason it was offered for is gone, and the body has
+// no refusal it did not have before, the core's own among them.
+test('each act the check offers, done by the core\'s structure field, puts its reason right and brings no refusal the body did not have', { skip: why ?? false }, async () => {
+  const { refusals, done } = await intakeOf();
+  const card = (...blocks) => `::::cards{type="navigation"}\n\n${blocks.join('\n\n')}\n\n::::`;
+  // Bodies beside those of each reason: every place a further link stands on, a form with no heading told its other
+  // reasons too, and each act that is offered only where it brings no other reason.
+  const FURTHER = [
+    card('::eyebrow[By [us](/us/)]', '### [A page](/a/)', '::small[See [also](/b/).]'),
+    card('### [A page](/a/)', '- Plain\n- See [also](/b/)\n- Words\n  - [Below](/c/)'),
+    card('### [A page](/a/)', ':::aside\n\nPlain.\n\nSee [also](/b/).\n\n- [One](/c/)\n\n:::'),
+    card('### [A page](/a/)', '> See [also](/b/).'),
+    ':::cards{type="people" markers="1." symbol="item"}\n\nOnly words.\n\n:::',
+    ':::cards{type="navigation" markers="v"}\n\nOnly words.\n\n:::',
+    ':::cards{type="navigation" markers="1." picture="behind"}\n\n### [A page](/a/)\n\n:::',
+    ':::toc\n\nIn depth\n\nMore words.\n\n:::',
+    ':::choice\n\nA question?\n\n- With a list\n\n:::',
+    `::::section{type="cta" body="columns" align="center"}\n\n## Ready?\n\n${ACTIONS}\n\n::::`,
+    `::::section{type="cta" align="center"}\n\n![A bed](../media/bed.webp)\n\n## Ready?\n\n${ACTIONS}\n\n::::`,
+    ':::section{align="center" body="columns"}\n\n## Our story\n\nOne.\n\nTwo.\n\n:::',
+    ':::list{type="actions" colors="own"}\n\n- [Book a visit](/visit/)\n\n:::',
+    ':::list{colors="own"}\n\n- ![A mark](../media/mark.svg) and its name\n\n:::',
+    ':::list{colors="own"}\n\nOnly words.\n\n:::',
+  ];
+  const times = (found, name) => found.filter((one) => one.name === name).length;
+  let acts = 0;
+  for (const body of [...REASONS.map(([, , one]) => one), ...FURTHER]) {
+    const before = refusals(body);
+    assert.ok(before.length > 0, body);
+    for (const refusal of before) {
+      for (const act of refusal.acts ?? []) {
+        const at = `${refusal.name}: ${JSON.stringify(act)} in\n${body}`;
+        const after = done(body, act);
+        assert.notEqual(after, null, `the field does it: ${at}`);
+        const left = refusals(after);
+        assert.ok(times(left, refusal.name) < times(before, refusal.name), `its reason is gone: ${at}\n${after}`);
+        assert.deepEqual([...new Set(left.map((one) => one.name))].filter((name) => times(left, name) > times(before, name)), [], `no new refusal: ${at}\n${after}`);
+        acts += 1;
+      }
+    }
+  }
+  assert.ok(acts > 45, `${acts} acts`);
+  // What the bodies above hold to: where an act would bring another reason, it is not offered.
+  const offered = (body, name) => refusals(body).filter((one) => one.name === name).map((one) => (one.acts ?? []).map((act) => [act.act, act.attribute ?? act.block ?? act.mark, act.path]));
+  assert.deepEqual(offered(FURTHER[0], 'navigation-further-link'), [[['unmark', 'a', '1.1']], [['unmark', 'a', '1.3']]]);
+  assert.deepEqual(offered(FURTHER[1], 'navigation-further-link'), [[['unmark', 'a', '1.2.2']], [['unmark', 'a', '1.2.3']]]);
+  assert.deepEqual(offered(FURTHER[2], 'navigation-further-link'), [[['unmark', 'a', '1.2.2']], [['unmark', 'a', '1.2.3.1']]]);
+  assert.deepEqual(refusals(FURTHER[3]).map((one) => [one.name, one.block.path, one.acts ?? []]), [['navigation-further-link', '1.2.1', []]]);
+  assert.deepEqual(refusals(FURTHER[4]).map((one) => one.name), ['no-headings', 'people-markers', 'people-symbol']);
+  assert.deepEqual(offered(FURTHER[5], 'no-headings'), [[]]);
+  assert.deepEqual(offered(FURTHER[6], 'navigation-markers'), [[['unset', 'markers', '1']]]);
+  assert.deepEqual(refusals(FURTHER[7]).map((one) => [one.name, one.block.path]), [['no-headings', '1'], ['before-first-heading', '1.2']]);
+  assert.deepEqual(offered(FURTHER[9], 'cta-centered'), [[['unset', 'align', '1']]]);
+  assert.deepEqual(offered(FURTHER[10], 'cta-centered'), [[['unset', 'align', '1']]]);
+  assert.deepEqual(offered(FURTHER[11], 'columns-blocks'), [[]]);
+  assert.deepEqual(offered(FURTHER[12], 'colors-without-logos'), [[['unset', 'colors', '1']]]);
+  assert.deepEqual(offered(FURTHER[13], 'colors-without-logos'), [[['unset', 'colors', '1']]]);
 });
 
 // A page of the kind the demo's are, an opening over bands of cards and a call to action, with three of them written
@@ -1682,32 +1752,42 @@ We visit at no cost.
   assert.equal(lineOf(body, centred.written.line).slice(centred.written.column - 1, centred.written.column - 1 + centred.written.length), 'align="center"');
   assert.deepEqual(centred.acts, [{ act: 'unset', path: '2', attribute: 'align' }]);
   assert.deepEqual(partsIn('sv', centred), {
-    short: 'Sektionen kan inte centreras',
-    what: 'En sektion som börjar med en bild ställer bilden bredvid rubriken och texten. Då finns ingen mitt för dem att stå i, så inställningen skulle ignoreras.',
-    how: 'Ta bort inställningen, eller flytta bilden till efter rubriken.',
+    short: 'Centrerad sektion som börjar med en bild',
+    what: 'En sektion som börjar med en bild placerar bilden bredvid rubriken och texten. Då finns det ingen mitt som de kan stå i, så inställningen ”Justering” skulle ignoreras.',
+    how: 'Ta bort inställningen ”Justering”, eller flytta ned bilden under rubriken.',
   });
   assert.deepEqual(partsIn('en', centred), {
-    short: 'The section cannot be centred',
-    what: 'A section that begins with a picture sets the picture beside its heading and text. Then there is no middle for them to stand in, so the setting would be dropped.',
-    how: 'Take the setting out, or move the picture below the heading.',
+    short: 'Centred section that begins with an image',
+    what: 'A section that begins with an image sets the image beside its heading and text. Then there is no middle for them to stand in, so the setting ‘Alignment’ would be dropped.',
+    how: 'Take out the setting ‘Alignment’, or move the image down below the heading.',
   });
   // The heading of the card that leads nowhere, within the cards within the section, on its own line.
   assert.equal(lineOf(body, link.line), '### Customers');
   assert.deepEqual(partsIn('sv', link), {
-    short: 'Ett länkkort utan länk',
+    short: 'Länkkort utan länk',
     what: 'Ett kort av typen ”navigation” leder vidare genom länken i sin rubrik. Den här rubriken innehåller ingen länk, så kortet skulle ritas som ett länkkort, med sin pil, utan att leda någonstans.',
     how: 'Gör rubriken till en länk dit kortet ska leda.',
   });
-  assert.equal(partsIn('en', link).short, 'A link card without a link');
+  assert.deepEqual(partsIn('en', link), {
+    short: 'Link card without a link',
+    what: 'A card of the type ‘navigation’ leads on by the link in its heading. This heading holds no link, so its card would be drawn as a link card, with its arrow, and lead nowhere.',
+    how: 'Make the heading a link to where the card leads.',
+  });
+  // The one sentence the command line and the build log print, in British English: where, what is wrong and what to do.
   assert.match(link.message, /block 3\.1\.4 \(heading\), line \d+: A card of the type ‘navigation’ leads on by the link in its heading\. This heading holds no link, so its card would be drawn as a link card, with its arrow, and lead nowhere\. Make the heading a link to where the card leads\.$/);
+  assert.match(centred.message, /so the setting ‘Alignment’ would be dropped\. Take out the setting ‘Alignment’, or move the image down below the heading\.$/);
   // The paragraph after the call to action's actions.
   assert.equal(lineOf(body, after.line), 'We visit at no cost.');
   assert.deepEqual(partsIn('sv', after), {
     short: 'Block efter knapparna',
-    what: 'En sektion av typen ”cta”, en uppmaning, ritar sina knappar sist, bredvid texten eller under den. Det här blocket står efter knapparna, så det skulle ritas före dem och inte där det står.',
-    how: 'Flytta det till före knapparna, eller till en egen sektion.',
+    what: 'En sektion av typen ”cta”, en uppmaning, ritar sina knappar, en formaterad lista av typen ”actions”, sist, bredvid texten eller under den. Det här blocket står efter knapparna, så det skulle ritas före dem och inte där det står.',
+    how: 'Flytta upp det ovanför knapparna, eller till en egen sektion.',
   });
-  assert.equal(partsIn('en', after).short, 'Block after the actions');
+  assert.deepEqual(partsIn('en', after), {
+    short: 'Block after the actions',
+    what: 'A section of the type ‘cta’, a call to action, draws its actions, a styled list of the type ‘actions’, last, beside its text or under it. This block stands after the actions, so it would be drawn before them, not where it is written.',
+    how: 'Move it up above the actions, or to a section of its own.',
+  });
 });
 
 // A body's image drawn by the package's article body in a site the core builds, at a phone's width: a browser loads the
