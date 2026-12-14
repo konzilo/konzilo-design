@@ -30,7 +30,7 @@ const unset = (attribute) => ({ act: 'unset', attribute });
 
 const REASON_KEYS = ['name', 'values', 'attribute', 'block', 'acts'];
 const PLACE = /^[1-9][0-9]*(?:\.[1-9][0-9]*)*$/;
-const MARKS = { strong: 'strong', em: 'em', s: 'delete', sup: 'sup', sub: 'sub', a: 'link', code: 'code' };
+const MARKS = { strong: 'strong', em: 'em', s: 's', sup: 'sup', sub: 'sub', a: 'link', code: 'code' };
 const ACT_KEYS = { set: ['attribute', 'value'], unset: ['attribute'], add: ['block', 'at', 'attributes'], level: ['level'], unmark: ['mark'] };
 // The blocks a block holds that have places of their own, as the core counts them: a container's and a quote's blocks, a
 // list's items, and the items of the list within an item.
@@ -47,6 +47,11 @@ function blockAt(blocks, place) {
   return found;
 }
 const unmarked = (nodes, type) => nodes.flatMap((node) => (node.type === type ? unmarked(node.children, type) : [node.children ? { ...node, children: unmarked(node.children, type) } : node]));
+// An item's text is its own words and the items under it, as the core's field holds a list's item.
+function unmarkItem(one, type) {
+  one.children = unmarked(one.children, type);
+  for (const under of one.list?.items ?? []) unmarkItem(under, type);
+}
 const ADDED = {
   heading: () => h(3, 'A new heading'),
   paragraph: () => p('A new paragraph.'),
@@ -62,7 +67,8 @@ function done(act, { attributes, blocks }) {
   else if (act.act === 'unset') delete settings[act.attribute];
   else if (act.act === 'level') target.level = act.level;
   else if (act.act === 'unmark') {
-    if (target.label) target.label = unmarked(target.label, MARKS[act.mark]);
+    if (target.type === undefined) unmarkItem(target, MARKS[act.mark]);
+    else if (target.label) target.label = unmarked(target.label, MARKS[act.mark]);
     else target.children = unmarked(target.children, MARKS[act.mark]);
   } else if (act.act === 'add') {
     const held = target === null ? after.blocks : target.children;
@@ -129,14 +135,14 @@ test('a centred section stacks its parts: the alignment is refused where the lay
   // Side by side: a picture first, a heading with a form right after it, a head with an accordion alone or with
   // paragraphs alone, and a body in columns.
   const centred = (name, ...acts) => [{ name, attribute: 'align', acts: [unset('align'), ...acts] }];
-  refused('section', center, [image('A shed'), h(2, 'A shed'), p('Words.')], centred('centred-picture'));
-  refused('section', center, [image('A guide'), h(2, 'The guide'), form], centred('centred-picture'));
-  refused('section', center, [leaf('eyebrow', 'Contact'), h(2, 'Write to us'), form, leaf('small', 'A note.')], centred('centred-form'));
-  refused('section', center, [h(2, 'Questions we hear'), p('And what we answer.'), actions(), accordion], centred('centred-accordion'));
-  refused('section', center, [h(2, 'Questions'), accordion], centred('centred-accordion'));
-  refused('section', center, [h(2, 'Our story'), p('One.'), p('Two.')], centred('centred-paragraphs'));
-  refused('section', center, [h(2, 'Our story'), p('A deck.'), actions(), p('One.'), leaf('small', 'A note.')], centred('centred-paragraphs'));
-  refused('section', { ...center, body: 'columns' }, [h(2, 'A shared garden'), directive('post-list', { type: 'article', presentation: 'cards' }), quote()], centred('centred-columns', unset('body')));
+  refused('section', center, [image('A shed'), h(2, 'A shed'), p('Words.')], centred('centered-picture'));
+  refused('section', center, [image('A guide'), h(2, 'The guide'), form], centred('centered-picture'));
+  refused('section', center, [leaf('eyebrow', 'Contact'), h(2, 'Write to us'), form, leaf('small', 'A note.')], centred('centered-form'));
+  refused('section', center, [h(2, 'Questions we hear'), p('And what we answer.'), actions(), accordion], centred('centered-accordion'));
+  refused('section', center, [h(2, 'Questions'), accordion], centred('centered-accordion'));
+  refused('section', center, [h(2, 'Our story'), p('One.'), p('Two.')], centred('centered-paragraphs'));
+  refused('section', center, [h(2, 'Our story'), p('A deck.'), actions(), p('One.'), leaf('small', 'A note.')], centred('centered-paragraphs'));
+  refused('section', { ...center, body: 'columns' }, [h(2, 'A shared garden'), directive('post-list', { type: 'article', presentation: 'cards' }), quote()], centred('centered-columns', unset('body')));
   // At the start edge, written or left out, every layout stands.
   none('section', { align: 'start' }, [image('A shed'), h(2, 'A shed'), p('Words.')]);
   none('section', {}, [h(2, 'Our story'), p('One.'), p('Two.')]);
@@ -162,10 +168,18 @@ test('a call to action draws its words as written: only a block after its action
   // After the actions: each block by its place, and no second list of actions among them.
   refused('section', cta, [h(2, 'Ready?'), actions(), leaf('small', 'No strings attached.')], [{ name: 'cta-after-actions', block: '3' }]);
   refused('section', cta, [actions(), h(2, 'Ready?'), p('We visit your garden.'), actions()], [{ name: 'cta-after-actions', block: '2' }, { name: 'cta-after-actions', block: '3' }]);
-  refused('section', { ...cta, body: 'columns' }, [h(2, 'Ready?'), actions()], [{ name: 'cta-columns', attribute: 'body', acts: [unset('body'), unset('type')] }]);
-  refused('section', { ...cta, align: 'center' }, [h(2, 'Ready?'), actions()], [{ name: 'cta-centred', attribute: 'align', acts: [unset('align'), unset('type')] }]);
+  // Columns: the setting to take out, and never the type, which would leave a section whose columns cannot draw it.
+  const columns = { name: 'cta-columns', attribute: 'body', acts: [unset('body')] };
+  refused('section', { ...cta, body: 'columns' }, [h(2, 'Ready?'), actions()], [columns]);
+  refused('section', { ...cta, body: 'columns' }, [h(2, 'Ready?'), directive('post-list', { presentation: 'cards' }), quote(), actions()], [columns]);
+  // Centring: the setting to take out, or the type where the section it leaves can be centred.
+  const centered = (...acts) => ({ name: 'cta-centered', attribute: 'align', acts: [unset('align'), ...acts] });
+  refused('section', { ...cta, align: 'center' }, [h(2, 'Ready?'), actions()], [centered(unset('type'))]);
+  refused('section', { ...cta, align: 'center' }, [h(2, 'Ready?'), p('We visit your garden.'), actions()], [centered(unset('type'))]);
+  refused('section', { ...cta, align: 'center' }, [image('A bed'), h(2, 'Ready?'), actions()], [centered()]);
+  refused('section', { ...cta, align: 'center' }, [h(2, 'Ready?'), p('One.'), p('Two.')], [centered()]);
   // Only its own reasons: a call to action in columns is not also told what columns hold.
-  assert.equal(componentProblems('section', { ...cta, body: 'columns', align: 'center' }, [h(2, 'Ready?'), actions()]).length, 2);
+  refused('section', { ...cta, body: 'columns', align: 'center' }, [h(2, 'Ready?'), actions()], [columns, centered()]);
 });
 
 test('an item holds a post list, a form, a site\'s own component, a picture and the package\'s own parts, at any depth', () => {
@@ -196,7 +210,11 @@ test('a styled list of actions refuses an item that holds more than its link, by
   none('list', type, [list(item(strong(a('/one/', 'One'))), item(strong(a('/two/', 'Two'))))]);
   none('list', type, [list(item('Plain words'), item('More words', list(item('Below'))))]);
   none('list', type, [list(item(a('/one/', strong('One'), ' and all')))]);
+  // A mark round the link, emphasis or a line through it, is no more than the link: the button is drawn from its words.
+  none('list', type, [list(item({ type: 'em', children: [a('/one/', 'One')] }), item({ type: 's', children: [strong(a('/two/', 'Two'))] }))]);
   const more = (block) => ({ name: 'action-more-than-link', block });
+  // A picture in the link, which a button does not draw.
+  refused('list', type, [list(item(a('/one/', image('A mark'), ' Words')), item(strong(a('/two/', image('A mark')))))], [more('1.1'), more('1.2')]);
   refused('list', type, [list(item(a('/one/', 'One')), item(['See ', a('/two/', 'two')]))], [more('1.2')]);
   refused('list', type, [p('A label'), list(item(a('/one/', 'One'), list(item('Below'))), item([strong(a('/two/', 'Two')), ' and more']), item([a('/three/', 'Three'), ' ', a('/four/', 'Four')]))], [more('2.1'), more('2.2'), more('2.3')]);
   refused('list', type, [list(item('Words', list(item(a('/below/', 'Below')))))], [more('1.1')]);
@@ -222,17 +240,23 @@ test('a styled list of logos refuses an item that holds more than its picture, b
 
 // A list's logos in colours of its own: `colors` decides a list of logos' colours, and any other list has no logos for
 // it to decide, so it would be dropped. Its value the core checks by the declaration.
-test('a styled list takes colors with the type logos alone: any other is refused at the setting, to take out or to make logos', () => {
+test('a styled list takes colors with the type logos alone: any other is refused at the setting, to take out, or to make logos where it has no type', () => {
   const logos = [list(item(image('A name')))];
   for (const colors of ['one', 'own']) none('list', { type: 'logos', colors }, logos);
-  const dropped = { name: 'colours-without-logos', attribute: 'colors', acts: [unset('colors'), { act: 'set', attribute: 'type', value: 'logos' }] };
-  for (const type of [undefined, 'actions', 'values', 'description', 'figures']) {
-    const attributes = { ...(type ? { type } : {}), colors: 'own' };
-    const blocks = type === 'actions' ? [list(item(a('/one/', 'One')))] : type === 'values' || type === 'description' ? [list(item('A label', list(item('A value'))))] : type === 'figures' ? [list(item([strong('1'), ' one']))] : [list(item('One'))];
-    refused('list', attributes, blocks, [dropped]);
+  // A list of another type keeps its type: the setting is taken out, and nothing offers to draw its items as logos.
+  const dropped = { name: 'colors-without-logos', attribute: 'colors', acts: [unset('colors')] };
+  for (const type of ['actions', 'values', 'description', 'figures']) {
+    const blocks = type === 'actions' ? [list(item(a('/one/', 'One')))] : type === 'figures' ? [list(item([strong('1'), ' one']))] : [list(item('A label', list(item('A value'))))];
+    refused('list', { type, colors: 'own' }, blocks, [dropped]);
   }
+  // A list with no type may be meant as logos.
+  const untyped = { ...dropped, acts: [unset('colors'), { act: 'set', attribute: 'type', value: 'logos' }] };
+  refused('list', { colors: 'own' }, [list(item('One'))], [untyped]);
+  refused('list', { colors: 'own' }, logos, [untyped]);
+  // But not where its items, as logos, would hold more than their pictures.
+  refused('list', { colors: 'own' }, [list(item([image('A mark'), ' and its name']))], [dropped]);
   // Refused beside the list's other reasons, not in their place.
-  refused('list', { colors: 'one' }, [p('Only words.')], [dropped, { name: 'no-list', acts: [{ act: 'add', block: 'list', at: 'end' }] }]);
+  refused('list', { colors: 'one' }, [p('Only words.')], [untyped, { name: 'no-list', acts: [{ act: 'add', block: 'list', at: 'end' }] }]);
 });
 
 // Figures: an item is drawn as written, its bold beginning as the value, its other words as the label and each item
@@ -247,17 +271,33 @@ test('a styled list of figures refuses a list under a note, by the note\'s place
 });
 
 // A form begins each item at a heading: with none it has no item to draw, and what it holds would stand as plain
-// blocks, as its label, or be left out. A choice of one answer is drawn as one answer.
+// blocks, as its label, or be left out. The heading to add stands first in cards and an accordion, where what they hold
+// then is the first item's own, and last in tabs, a table of contents and a choice, where what stands before the first
+// heading has a role of its own, the label or the question. A choice of one answer is drawn as one answer.
 test('a form with no heading is refused, with a heading to add: cards, an accordion, tabs, a table of contents and a choice', () => {
-  const lacking = [{ name: 'no-headings', acts: [{ act: 'add', block: 'heading', at: 'start' }] }];
-  refused('cards', {}, [p('Only words.')], lacking);
-  refused('cards', { type: 'people', markers: '1.' }, [p('Only words.')], lacking);
-  refused('accordion', {}, [p('Only words.')], lacking);
-  refused('tabs', {}, [], lacking);
-  refused('toc', {}, [p('A label'), p('More words.')], lacking);
-  refused('choice', {}, [p('A question?')], lacking);
+  const lacking = (at) => ({ name: 'no-headings', acts: [{ act: 'add', block: 'heading', at }] });
+  refused('cards', {}, [p('Only words.')], [lacking('start')]);
+  refused('accordion', {}, [p('Only words.')], [lacking('start')]);
+  refused('tabs', {}, [], [lacking('end')]);
+  refused('tabs', {}, [p('A label')], [lacking('end')]);
+  refused('toc', {}, [p('A label')], [lacking('end')]);
+  refused('choice', {}, [p('A question?')], [lacking('end')]);
   none('choice', {}, [p('A question?'), h(3, 'Yes'), p('Then.')]);
   none('choice', {}, [p('A question?'), h(3, 'Yes'), h(4, 'Then'), p('Words.'), h(3, 'No')]);
+});
+
+// All a form's reasons are given at once, so that putting one right shows no other that was there from the start.
+test('a form with no heading is told its other reasons too: its settings, and what a table of contents holds before its first heading', () => {
+  const add = { name: 'no-headings', acts: [{ act: 'add', block: 'heading', at: 'start' }] };
+  const dropped = (name, attribute, ...acts) => ({ name, attribute, acts: [unset(attribute), ...acts] });
+  refused('cards', { type: 'people', markers: '1.', symbol: 'item' }, [p('Only words.')], [add, dropped('people-markers', 'markers'), dropped('people-symbol', 'symbol')]);
+  refused('cards', { markers: '1.', picture: 'behind' }, [p('Only words.')], [add, dropped('steps-picture', 'picture', unset('markers'))]);
+  // Cards that lead on: a heading the field adds holds no link, which is refused, so none is offered.
+  refused('cards', { type: 'navigation' }, [p('Only words.')], [{ name: 'no-headings' }]);
+  refused('cards', { type: 'navigation', markers: 'v' }, [p('Only words.')], [{ name: 'no-headings' }, dropped('navigation-markers', 'markers', unset('type'))]);
+  // A table of contents: its label, and each block it would leave out.
+  refused('toc', {}, [p('A label'), p('More words.')], [{ name: 'no-headings', acts: [{ act: 'add', block: 'heading', at: 'end' }] }, { name: 'before-first-heading', block: '2' }]);
+  refused('toc', {}, [list(item('One'))], [{ name: 'no-headings', acts: [{ act: 'add', block: 'heading', at: 'end' }] }, { name: 'label-not-paragraph', block: '1' }]);
 });
 
 // A table of contents draws one block before its first heading, as its label, a line of text: a further block there
@@ -265,6 +305,11 @@ test('a form with no heading is refused, with a heading to add: cards, an accord
 test('a table of contents refuses what it cannot draw before its first heading, each block by its place', () => {
   none('toc', {}, [p('In depth'), h(3, 'One'), h(3, 'Two')]);
   none('toc', {}, [h(3, 'One'), p('Words.')]);
+  // An eyebrow and small print are a line of text as a paragraph is, and are drawn as one.
+  none('toc', {}, [leaf('eyebrow', 'In depth'), h(3, 'One')]);
+  none('toc', {}, [leaf('small', 'In depth'), h(3, 'One')]);
+  refused('toc', {}, [quote(), h(3, 'One')], [{ name: 'label-not-paragraph', block: '1' }]);
+  refused('toc', {}, [directive('aside', {}, [p('In depth')]), h(3, 'One')], [{ name: 'label-not-paragraph', block: '1' }]);
   refused('toc', {}, [p('In depth'), p('More words'), list(item('One')), h(3, 'One')], [{ name: 'before-first-heading', block: '2' }, { name: 'before-first-heading', block: '3' }]);
   refused('toc', {}, [list(item('One')), h(3, 'One')], [{ name: 'label-not-paragraph', block: '1' }]);
   refused('toc', {}, [image('A picture'), p('In depth'), h(3, 'One')], [{ name: 'label-not-paragraph', block: '1' }, { name: 'before-first-heading', block: '2' }]);
@@ -284,15 +329,23 @@ test('cards that lead on: markers are refused at the setting, and a heading with
   refused('cards', type, [h(3, a('/a/', 'A'), ' and ', a('/b/', 'B')), p('Its text.')], [{ name: 'navigation-heading-links', block: '1' }]);
   const unlinked = (path) => ({ act: 'unmark', path, mark: 'a' });
   refused('cards', type, [h(3, a('/a/', 'A page')), p('See ', a('/b/', 'also'))], [{ name: 'navigation-further-link', block: '2', acts: [unlinked('2')] }]);
-  refused('cards', type, [image('A'), h(3, a('/a/', 'A page')), leaf('small', 'By ', a('/us/', 'us')), list(item(a('/b/', 'One'))), h(3, a('/c/', 'Another')), p('Plain.')], [
-    { name: 'navigation-further-link', block: '3', acts: [unlinked('3')] },
-    { name: 'navigation-further-link', block: '4' },
-  ]);
+  const further = (block, path = block) => ({ name: 'navigation-further-link', block, ...(path ? { acts: [unlinked(path)] } : {}) });
+  refused('cards', type, [image('A'), leaf('eyebrow', 'By ', a('/us/', 'us')), h(3, a('/a/', 'A page')), leaf('small', 'By ', a('/us/', 'us')), h(3, a('/c/', 'Another')), p('Plain.')], [further('2'), further('4')]);
+  // The place that holds the link, as deep as the core counts places: an item of a list, with the items under it, whose
+  // text the field holds as the item's own; a block of a component within the card; and a paragraph of a quotation,
+  // which the field holds as one text and takes no link out of.
+  refused('cards', type, [h(3, a('/a/', 'A page')), list(item('Plain'), item(['See ', a('/b/', 'also')]), item('Words', list(item(a('/c/', 'Below')))))], [further('2.2'), further('2.3')]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), directive('aside', {}, [p('Plain.'), p('See ', a('/b/', 'also')), list(item(a('/c/', 'One')))])], [further('2.2'), further('2.3.1')]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), { type: 'quote', children: [p('Plain.'), p('See ', a('/b/', 'also'))] }], [further('2.2', null)]);
+  // A leaf of a site's own, whose body the package does not know, is told with nothing to do.
+  refused('cards', type, [h(3, a('/a/', 'A page')), leaf('note', 'See ', a('/b/', 'also'))], [further('2', null)]);
   // Any markers are refused once, and not as steps', which cards that lead on are never drawn as.
-  const markers = (value) => [{ name: 'navigation-markers', attribute: 'markers', acts: [unset('markers'), unset('type')] }].filter(() => value !== undefined);
-  for (const value of ['heading', '1.', 'v']) refused('cards', { ...type, markers: value }, [h(3, a('/a/', 'A page')), p('Its text.'), h(3, a('/b/', 'Another'))], markers(value));
-  refused('cards', { ...type, markers: '1', symbol: 'item' }, [h(3, a('/a/', 'A page')), image('A')], markers('1'));
-  refused('cards', { ...type, markers: 'heading', picture: 'behind' }, [h(3, a('/a/', 'A page')), image('A')], markers('heading'));
+  const markers = (...acts) => [{ name: 'navigation-markers', attribute: 'markers', acts: [unset('markers'), ...acts] }];
+  for (const value of ['heading', '1.', 'v']) refused('cards', { ...type, markers: value }, [h(3, a('/a/', 'A page')), p('Its text.'), h(3, a('/b/', 'Another'))], markers(unset('type')));
+  refused('cards', { ...type, markers: 'v', symbol: 'item' }, [h(3, a('/a/', 'A page')), image('A')], markers(unset('type')));
+  // Taking out the type is offered only where the cards it leaves are no steps with a setting steps drop.
+  refused('cards', { ...type, markers: '1', symbol: 'item' }, [h(3, a('/a/', 'A page')), image('A')], markers());
+  refused('cards', { ...type, markers: 'heading', picture: 'behind' }, [h(3, a('/a/', 'A page')), image('A')], markers());
 });
 
 // Numbered cards and cards marked by their headings are drawn as steps, which have no picture behind their text and no
@@ -355,7 +408,7 @@ test('no reason is a string: each has a name, and components.json gives its thre
           assert.doesNotMatch(sentence, /[="#*`[\]]|:::/, `${at}.${language}: ${sentence}`);
           assert.doesNotMatch(sentence, language === 'en' ? /[”„»]/ : /[‘“]/, `${at}.${language}: ${sentence}`);
           // A problem, never a fault or an error, is the word for a refusal.
-          assert.doesNotMatch(sentence, /\bfelet\b|\bfelen\b|\b(?:ett|inget|flera) fel\b|\bfaults?\b|\berrors?\b/i, `${at}.${language}: ${sentence}`);
+          assert.doesNotMatch(sentence, /\bfel\b|\bfelet\b|\bfelen\b|\bfaults?\b|\berrors?\b/i, `${at}.${language}: ${sentence}`);
         }
       }
     }
@@ -371,11 +424,57 @@ test('no reason is a string: each has a name, and components.json gives its thre
   }
 });
 
+// A short name is a name: a noun phrase with no article before it, and one of its own among its component's, so that
+// two problems on one component are told apart by their names.
+test('a reason\'s short name begins with no article, and no two of a component\'s are alike', () => {
+  for (const [name, component] of Object.entries(components)) {
+    const reasons = Object.entries(component.reasons ?? {});
+    for (const language of ['en', 'sv']) {
+      const shorts = reasons.map(([, texts]) => texts.short[language]);
+      assert.deepEqual(shorts.filter((short, index) => shorts.indexOf(short) !== index), [], `${name} in ${language}`);
+      for (const short of shorts) assert.doesNotMatch(short, /^(?:An?|The|En|Ett|Den|Det) /, `${name} in ${language}`);
+    }
+  }
+});
+
+// The sentence the build log prints has no form around it, so a text names the setting it speaks of: by its label, in
+// the language's quotation marks, as the core's own texts quote a setting's name. The label is components.json's own,
+// so one that is renamed fails here until the texts follow.
+test('a text names each setting it speaks of by its label, quoted, and a reason about a setting names that one in what to do', () => {
+  const SETTING = { en: [/\bsettings?\b/g, 'setting ‘', '’'], sv: [/inställning\p{L}*/gu, 'inställningen ”', '”'] };
+  let named = 0;
+  for (const [name, component] of Object.entries(components)) {
+    for (const [reason, texts] of Object.entries(component.reasons ?? {})) {
+      for (const language of ['en', 'sv']) {
+        const [word, before, after] = SETTING[language];
+        const quoted = Object.values(component.attributes ?? {}).map((attribute) => `${before}${attribute.label[language]}${after}`);
+        for (const part of ['short', 'what', 'how']) {
+          const sentence = texts[part][language];
+          for (const { index } of sentence.matchAll(word)) {
+            assert.ok(quoted.some((label) => sentence.startsWith(label, index)), `${name}: ${reason}.${part}.${language} names a setting by a label of ${name}'s: ${sentence}`);
+            named += 1;
+          }
+        }
+      }
+    }
+  }
+  assert.ok(named > 60, `${named} settings named`);
+  for (const { component, reason } of seen) {
+    if (reason.attribute === undefined) continue;
+    const { label } = components[component].attributes[reason.attribute];
+    const { what, how } = components[component].reasons[reason.name];
+    assert.ok(how.en.includes(`the setting ‘${label.en}’`), `${component}: ${reason.name}: ${how.en}`);
+    assert.ok(how.sv.includes(`inställningen ”${label.sv}”`), `${component}: ${reason.name}: ${how.sv}`);
+    assert.ok(what.en.includes(`etting ‘${label.en}’`), `${component}: ${reason.name}: ${what.en}`);
+    assert.ok(what.sv.includes(`nställningen ”${label.sv}”`), `${component}: ${reason.name}: ${what.sv}`);
+  }
+});
+
 test('each reason about one setting names it, and each about one block names that block, by its place', () => {
   // What each reason is about: a setting of the component's, a block within it, or the component as a whole.
   const ABOUT = {
-    section: { 'columns-blocks': 'body', 'centred-picture': 'align', 'centred-columns': 'align', 'centred-form': 'align', 'centred-accordion': 'align', 'centred-paragraphs': 'align', 'cta-columns': 'body', 'cta-centred': 'align', 'cta-after-actions': 'block' },
-    list: { 'colours-without-logos': 'colors', 'no-list': 'component', 'further-list': 'block', 'action-more-than-link': 'block', 'logo-more-than-picture': 'block', 'note-list': 'block' },
+    section: { 'columns-blocks': 'body', 'centered-picture': 'align', 'centered-columns': 'align', 'centered-form': 'align', 'centered-accordion': 'align', 'centered-paragraphs': 'align', 'cta-columns': 'body', 'cta-centered': 'align', 'cta-after-actions': 'block' },
+    list: { 'colors-without-logos': 'colors', 'no-list': 'component', 'further-list': 'block', 'action-more-than-link': 'block', 'logo-more-than-picture': 'block', 'note-list': 'block' },
     cards: { 'no-headings': 'component', 'navigation-markers': 'markers', 'steps-picture': 'picture', 'steps-symbol': 'symbol', 'navigation-no-link': 'block', 'navigation-heading-links': 'block', 'navigation-further-link': 'block', 'people-markers': 'markers', 'people-picture': 'picture', 'people-symbol': 'symbol' },
     accordion: { 'no-headings': 'component' },
     tabs: { 'no-headings': 'component' },
@@ -401,7 +500,7 @@ test('each reason about one setting names it, and each about one block names tha
   }
 });
 
-test('each act is one of the core\'s five, can be done to its block, and leaves its reason gone once it is done', () => {
+test('each act is one of the core\'s five, can be done to its block, and leaves its reason gone and no new one once it is done', () => {
   let acts = 0;
   for (const { component, attributes, blocks, reason } of seen) {
     const same = (one) => one.name === reason.name && one.block === reason.block;
@@ -429,7 +528,12 @@ test('each act is one of the core\'s five, can be done to its block, and leaves 
       }
       if (act.act === 'level') assert.ok(target?.type === 'heading' && [2, 3, 4, 5, 6].includes(act.level), at);
       const after = done(act, { attributes, blocks });
-      assert.deepEqual(componentProblems(component, after.attributes, after.blocks).filter(same), [], `${at}: the reason is gone`);
+      const left = componentProblems(component, after.attributes, after.blocks);
+      assert.deepEqual(left.filter(same), [], `${at}: the reason is gone`);
+      // And it trades its reason for no other: every reason left is one the component had, as many times at most.
+      const had = componentProblems(component, attributes, blocks);
+      const times = (reasons, name) => reasons.filter((one) => one.name === name).length;
+      assert.deepEqual([...new Set(left.map((one) => one.name))].filter((name) => times(left, name) > times(had, name)), [], `${at}: no new reason`);
     }
   }
   assert.ok(acts > 20, `${acts} acts`);

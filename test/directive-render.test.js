@@ -1090,6 +1090,47 @@ Text.
 ::::`)), ['/media/1.webp One', 'Two']);
 });
 
+// What the check refuses of a card that leads on is drawn all the same: a link in any block of the card, its eyebrow
+// among them, keeps the card from being a link as a whole, so that every link in it can be followed.
+test('a card that leads on is no link as a whole where a block of it holds a link, an eyebrow as a paragraph', () => {
+  const card = (block) => tight(page(`:::cards{type="navigation"}\n\n${block}\n\n### [A page](/a/)\n\nIts text.\n\n:::`));
+  assert.match(card('::eyebrow[New]'), /<p class="kn-card-eyebrow" data-kn-type="label">New<\/p><h3[^>]*><a class="kn-card-link" href="\/a\/">A page<\/a><\/h3>/);
+  const linked = card('::eyebrow[By [us](/us/)]');
+  assert.match(linked, /<p class="kn-card-eyebrow" data-kn-type="label">By <a href="\/us\/">us<\/a><\/p><h3[^>]*><a href="\/a\/">A page<\/a><\/h3>/);
+  assert.doesNotMatch(linked, /kn-card-link|data-kn-surface/);
+  assert.match(linked, /<article class="kn-card" data-kn-variant="link">/);
+});
+
+// A table of contents' label is one line of text: a paragraph, an eyebrow and small print are drawn alike, their marks
+// kept, and any other block as its words alone.
+test('a table of contents draws an eyebrow or small print before its first heading as its label, as a paragraph is drawn', () => {
+  const label = (block) => /<p class="kn-toc-label"[^>]*>([\s\S]*?)<\/p>/.exec(page(`:::toc\n\n${block}\n\n### One\n\nWords.\n\n:::`))[1];
+  assert.equal(label('In *depth* and [more](/more/)'), 'In <em>depth</em> and <a href="/more/">more</a>');
+  assert.equal(label('::eyebrow[In *depth* and [more](/more/)]'), 'In <em>depth</em> and <a href="/more/">more</a>');
+  assert.equal(label('::small[In **depth**]'), 'In <strong>depth</strong>');
+  assert.equal(label('- In *depth*\n- and more').replace(/\s+/g, ' ').trim(), 'In depth and more');
+});
+
+// The main action is the link written in bold: bold round the link, or all the link's words in bold. Bold on a part of
+// its words is a mark on a button's label, which a button does not draw.
+test('a list of actions marks as main each link in bold as a whole, and none for bold on a part of its words', () => {
+  const drawn = tight(page(md`:::list{type="actions"}
+
+- **[Round](/a/)**
+- [**Within**](/b/)
+- *[**Deep**](/c/)*
+- [Read **more**](/d/)
+- [Plain](/e/)
+
+:::`));
+  assert.equal(drawn, '<ul class="kn-actions" role="list">'
+    + '<li><a class="kn-action" href="/a/" data-kn-main>Round</a></li>'
+    + '<li><a class="kn-action" href="/b/" data-kn-main>Within</a></li>'
+    + '<li><a class="kn-action" href="/c/" data-kn-main>Deep</a></li>'
+    + '<li><a class="kn-action" href="/d/">Read more</a></li>'
+    + '<li><a class="kn-action" href="/e/">Plain</a></li></ul>');
+});
+
 test('an accordion, tabs, a choice and a table of contents, their ids unique on the page and headings raised under a tab and an answer', () => {
   const html = page(md`::::::section
 

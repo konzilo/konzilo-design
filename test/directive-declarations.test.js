@@ -65,6 +65,8 @@ test('each declaration has the shape the core reads a component in', () => {
   // A hero's Surface and height have no default: left out, each is the design's own.
   assert.equal(Object.hasOwn(components.hero.attributes.surface, 'default'), false);
   assert.equal(Object.hasOwn(components.hero.attributes.height, 'default'), false);
+  // A Surface's Swedish word is the glossary's, platta (GLOSSARY.md, Surface; names.md, Naming principles).
+  for (const name of ['hero', 'section']) assert.deepEqual(components[name].attributes.surface.label, { en: 'Surface', sv: 'Platta' }, name);
 });
 
 // A section's alignment (issue #32; directives.md, A centred section): `center`, or `start` where it is left out. The
@@ -106,8 +108,8 @@ test('a hero takes logoColors and a styled list colors, one or own, the design\'
     assert.deepEqual(setting.values, ['one', 'own']);
     assert.equal(Object.hasOwn(setting, 'default'), false);
   }
-  assert.deepEqual(logoColors.label, { en: 'Logo\'s colours', sv: 'Logotypens färger' });
-  assert.deepEqual(colors.label, { en: 'Logos\' colours', sv: 'Logotypernas färger' });
+  assert.deepEqual(logoColors.label, { en: 'Logo’s colours', sv: 'Logotypens färger' });
+  assert.deepEqual(colors.label, { en: 'Logos’ colours', sv: 'Logotypernas färger' });
   assert.equal(logoColors.refusal.replaceAll('{value}', 'two'), 'An opening\'s logo is drawn in one colour, one, or in its own colours, as its file has them, own, not two. Leave it out for the design\'s own.');
   assert.equal(colors.refusal.replaceAll('{value}', 'two'), 'A styled list of logos draws them in one colour, one, or in their own colours, as their files have them, own, not two. Leave it out for the design\'s own.');
 });

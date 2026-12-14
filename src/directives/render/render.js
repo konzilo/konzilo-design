@@ -23,7 +23,7 @@ import { iconHtml } from '../icons.js';
 import { seriesItems } from '../items.js';
 import { markerAttributes } from '../markers.js';
 import { panelParts } from '../panels.js';
-import { sectionLayout, sectionParts } from '../section.js';
+import { afterActions, sectionLayout, sectionParts } from '../section.js';
 import { surfaceOf } from '../surfaces.js';
 import { RANK_KINDS } from '../../generator/surface.js';
 import { breadcrumbProps } from '../../components/design-props.js';
@@ -639,7 +639,7 @@ function callToAction(attrs, blocks, ctx, surface) {
   const actions = blocks.filter(isActions);
   const text = blocks.filter((node) => !isActions(node));
   const at = text.findIndex(isHeading);
-  if (actions.length && blocks.slice(blocks.indexOf(actions[0])).some((node) => !isActions(node))) ctx.warn('a :::section of the type cta holds a block after its actions; it is drawn among its words, before them');
+  if (afterActions(blocks, isActions).length) ctx.warn('a :::section of the type cta holds a block after its actions; it is drawn among its words, before them');
   if (attrs.body === 'columns' || attrs.align === 'center') ctx.warn('a :::section of the type cta stands neither in columns nor centred, since its actions stand beside its words; it is drawn at the start edge, in one row');
   const words = [];
   for (let index = 0; index < text.length; index += 1) {
@@ -741,11 +741,18 @@ function markList(list, markers, level = 1) {
   for (const item of itemsOfList(list)) for (const child of item.children) if (isElement(child, 'ul', 'ol')) markList(child, markers, level + 1);
 }
 
+// The main action is the link written in bold (directives.md, `type="actions"`): bold round the link, or all the
+// link's words in bold. Bold on a part of its words is a mark on the label, which a button does not draw.
+function inBold(item, link) {
+  const words = blocksOf(link.children);
+  return [...walk(item)].some((node) => node.tagName === 'strong' && [...walk(node)].includes(link)) || (words.length > 0 && words.every((node) => isElement(node, 'strong')));
+}
+
 function actions(list) {
   return tag('ul', { class: 'kn-actions', role: 'list', ...markOf(list) }, itemsOfList(list).map((item) => {
     const link = [...walk(item)].find((node) => node.tagName === 'a');
     if (!link) return tag('li', markOf(item), inner(item));
-    const main = [...walk(item)].some((node) => node.tagName === 'strong');
+    const main = inBold(item, link);
     const { class: _, href, ...own } = attributesFrom(link);
     const label = escapeText(textOf(link).trim());
     const known = serviceOf(href);
@@ -876,7 +883,8 @@ function card(item, { behind, symbol, navigation, people = false, actionCards, c
   const eyebrows = blocks.filter(isEyebrow);
   const rest = blocks.filter((node) => node !== pictureBlock && !eyebrows.includes(node));
   const link = [...walk(item.heading)].find((node) => node.tagName === 'a');
-  const otherLink = rest.some((node) => [...walk(node)].some((element) => element.tagName === 'a'));
+  // A link in any block of the card, its eyebrow among them, keeps the card from being a link as a whole.
+  const otherLink = [...eyebrows, ...rest].some((node) => [...walk(node)].some((element) => element.tagName === 'a'));
   const whole = !!link && !otherLink && !people;
   const hasActions = rest.some(isActions);
   const surface = behind && pictureBlock ? surfaceOf('behind-card', ctx.ground)
@@ -956,7 +964,7 @@ function toc(attrs, blocks, ctx, { loader = '' } = {}) {
   return tag('div', { class: 'kn-reading-area', 'data-kn-side': 'start', 'data-kn-stack': 'before' },
     tag('div', { class: 'kn-reading-area-aside' }, tag('aside', { class: 'kn-aside-block', 'data-kn-sticky': 'true' },
       tag('nav', { class: 'kn-toc', 'aria-labelledby': label ? id : undefined, 'aria-label': label ? undefined : ctx.words.contents, 'data-kn-type': 'small', 'data-kn-follow': '' },
-        label ? tag('p', { class: 'kn-toc-label', id, 'data-kn-type': 'heading-6', ...markOf(label) }, isElement(label, 'p') ? inner(label) : escapeText(textOf(label))) : '',
+        label ? tag('p', { class: 'kn-toc-label', id, 'data-kn-type': 'heading-6', ...markOf(label) }, isElement(label, 'p') || isEyebrow(label) || directiveOf(label) === 'small' ? inner(label) : escapeText(textOf(label))) : '',
         tag('ol', { role: 'list' }, items.filter((item) => item.heading.properties?.id !== undefined)
           .map((item) => tag('li', {}, tag('a', { href: `#${item.heading.properties.id}` }, escapeText(textOf(item.heading).trim()))))),
         loader))),

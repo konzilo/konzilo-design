@@ -176,11 +176,11 @@ No reason takes a value, so no text holds a `{key}`: the block a reason stands o
 | Directive | Reason | About | What would happen | Acts |
 |---|---|---|---|---|
 | `section` | `columns-blocks` | `body` | With its body in columns, a body that is anything but one post list with `presentation="cards"` and one plain quotation, in either order, after its head: each root of each block would take a column of its own | `unset` `body` |
-| `section` | `centred-picture`, `centred-form`, `centred-accordion`, `centred-paragraphs` | `align` | With `align="center"`, a layout that sets parts side by side, a picture first, a heading with a form right after it, or a head with an accordion alone or with paragraphs alone: the alignment would be dropped | `unset` `align` |
-| `section` | `centred-columns` | `align` | With `align="center"` and its body in columns: the alignment would be dropped | `unset` `align`, `unset` `body` |
-| `section` with `type="cta"` | `cta-columns`, `cta-centred` | `body`, `align` | The setting would be dropped, since the band sets its actions beside its words | `unset` the setting, `unset` `type` |
+| `section` | `centered-picture`, `centered-form`, `centered-accordion`, `centered-paragraphs` | `align` | With `align="center"`, a layout that sets parts side by side, a picture first, a heading with a form right after it, or a head with an accordion alone or with paragraphs alone: the alignment would be dropped | `unset` `align` |
+| `section` | `centered-columns` | `align` | With `align="center"` and its body in columns: the alignment would be dropped | `unset` `align`, `unset` `body` |
+| `section` with `type="cta"` | `cta-columns`, `cta-centered` | `body`, `align` | The setting would be dropped, since the band sets its actions beside its words | `unset` the setting, `unset` `type` |
 | `section` with `type="cta"` | `cta-after-actions` | a block | A block after a list of actions that is no list of actions: it would be drawn among the words, before the actions | none |
-| `list` | `colours-without-logos` | `colors` | With any type but `logos`, or none: the setting would be dropped | `unset` `colors`, `set` `type` to `logos` |
+| `list` | `colors-without-logos` | `colors` | With any type but `logos`, or none: the setting would be dropped | `unset` `colors`, `set` `type` to `logos` |
 | `list` | `no-list` | the directive | No Markdown list: its type and markers would be dropped, and its blocks stand as plain text | `add` a `list` at the end |
 | `list` | `further-list` | a list | Each Markdown list after the first: it would be drawn as a plain list | none |
 | `list` with `type="actions"` | `action-more-than-link` | an item | An item that holds a link and more, words beside it, a further link or a list under it: all but the link's text would be left out | none |

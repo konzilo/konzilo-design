@@ -81,3 +81,17 @@ export function headedLayout(body, { deck = false, corners = false } = {}) {
   const blocks = [{ kind: 'heading' }, ...(deck ? [{ kind: 'paragraph' }] : []), ...body];
   return sectionLayout(blocks, { media: [], head, deck: deck ? 1 : null, body: body.map((_, at) => head.length + at) }, { corners });
 }
+
+/**
+ * The blocks of a call to action that are written after its first list of actions and are no list of actions. CTA Band
+ * draws the lists of actions last, so each of these would be drawn before them and not where it is written: the check
+ * refuses each, and the renderer warns of them, each on a tree of its own.
+ * @template B
+ * @param {B[]} blocks The call to action's blocks, in order.
+ * @param {(block: B) => boolean} isActions Whether a block is a list of actions, in the caller's tree.
+ * @returns {B[]}
+ */
+export function afterActions(blocks, isActions) {
+  const first = blocks.findIndex(isActions);
+  return first < 0 ? [] : blocks.slice(first + 1).filter((block) => !isActions(block));
+}

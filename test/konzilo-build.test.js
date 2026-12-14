@@ -1487,7 +1487,7 @@ test('the core\'s body check reads the package\'s declarations and runs its chec
   // No heading, and any words before its actions: drawn as written. What it cannot draw as written is refused by name.
   assert.deepEqual(reasons('::::section{type="cta"}\n\n:::list{type="actions"}\n\n- [Book a visit](/visit/)\n\n:::\n\n::::'), []);
   assert.deepEqual(cta('', 'One.\n\nTwo.\n\n### More\n\n'), []);
-  assert.deepEqual(cta(' align="center"', ''), ['cta-centred']);
+  assert.deepEqual(cta(' align="center"', ''), ['cta-centered']);
   assert.match(reasons('::::section{type="banner"}\n\nWords.\n\n::::').join(), /A section's type is cta, a call to action, not banner\. Leave the type out for an ordinary section\./);
   // People's cards take no markers, picture behind or symbol, and a link in a name is drawn as written.
   assert.deepEqual(reasons(md`:::cards{type="people" symbol="item"}
@@ -1510,8 +1510,8 @@ Head gardener
   }
   assert.deepEqual(reasons('::::hero{logoColors="two"}\n\nWords.\n\n::::'), ['An opening\'s logo is drawn in one colour, one, or in its own colours, as its file has them, own, not two. Leave it out for the design\'s own.']);
   assert.deepEqual(reasons(':::list{type="logos" colors="two"}\n\n- ![A mark](../media/mark.svg)\n\n:::'), ['A styled list of logos draws them in one colour, one, or in their own colours, as their files have them, own, not two. Leave it out for the design\'s own.']);
-  assert.deepEqual(reasons(':::list{type="actions" colors="own"}\n\n- [Book a visit](/visit/)\n\n:::'), ['colours-without-logos']);
-  assert.deepEqual(reasons(':::list{colors="one"}\n\n- One\n\n:::'), ['colours-without-logos']);
+  assert.deepEqual(reasons(':::list{type="actions" colors="own"}\n\n- [Book a visit](/visit/)\n\n:::'), ['colors-without-logos']);
+  assert.deepEqual(reasons(':::list{colors="one"}\n\n- One\n\n:::'), ['colors-without-logos']);
   assert.match(reasons(':::section{body="split"}\n\nWords.\n\n:::').join(), /A section's body is columns, or stacked where this is left out, not split\./);
   assert.deepEqual(reasons(':::section{body="columns"}\n\n> Only a quotation.\n\n:::'), ['columns-blocks']);
   assert.match(reasons(':::section{align="middle"}\n\nWords.\n\n:::').join(), /A section's alignment is start or center, and start where this is left out, not middle\./);
@@ -1526,7 +1526,7 @@ Head gardener
   assert.deepEqual(list({ group: 'year' }), []);
   assert.notDeepEqual(list({ group: 'month' }), []);
   assert.deepEqual(reasons(':::section{align="center"}\n\n## Ready?\n\nTell us where you live.\n\n::form{name="contact"}\n\n:::'), []);
-  assert.deepEqual(reasons(':::section{align="center"}\n\n## Our story\n\nOne.\n\nTwo.\n\n:::'), ['centred-paragraphs']);
+  assert.deepEqual(reasons(':::section{align="center"}\n\n## Our story\n\nOne.\n\nTwo.\n\n:::'), ['centered-paragraphs']);
 });
 
 // The core's intake, with the package's check as the site names it, found from the site and held to what the core takes
@@ -1557,15 +1557,15 @@ test('the core\'s intake takes every reason the package\'s check gives, and refu
   // and element, the setting it is about as it is written, and its acts as the refusal carries them.
   const REASONS = [
     ['section', 'columns-blocks', ':::section{body="columns"}\n\n> Only a quotation.\n\n:::', '1', 'section', 'body="columns"', [unset('body')]],
-    ['section', 'centred-picture', ':::section{align="center"}\n\n![A shed](../media/shed.webp)\n\n## A shed\n\nWords.\n\n:::', '1', 'section', 'align="center"', [unset('align')]],
-    ['section', 'centred-columns', ':::section{align="center" body="columns"}\n\n## A shared garden\n\n::post-list{type="article" presentation="cards"}\n\n> We stop to see what has grown.\n\n:::', '1', 'section', 'align="center"', [unset('align'), unset('body')]],
-    ['section', 'centred-form', ':::section{align="center"}\n\n## Write to us\n\n::form{name="contact"}\n\n:::', '1', 'section', 'align="center"', [unset('align')]],
-    ['section', 'centred-accordion', '::::section{align="center"}\n\n## Questions\n\n:::accordion\n\n### A question\n\nAn answer.\n\n:::\n\n::::', '1', 'section', 'align="center"', [unset('align')]],
-    ['section', 'centred-paragraphs', ':::section{align="center"}\n\n## Our story\n\nOne.\n\nTwo.\n\n:::', '1', 'section', 'align="center"', [unset('align')]],
+    ['section', 'centered-picture', ':::section{align="center"}\n\n![A shed](../media/shed.webp)\n\n## A shed\n\nWords.\n\n:::', '1', 'section', 'align="center"', [unset('align')]],
+    ['section', 'centered-columns', ':::section{align="center" body="columns"}\n\n## A shared garden\n\n::post-list{type="article" presentation="cards"}\n\n> We stop to see what has grown.\n\n:::', '1', 'section', 'align="center"', [unset('align'), unset('body')]],
+    ['section', 'centered-form', ':::section{align="center"}\n\n## Write to us\n\n::form{name="contact"}\n\n:::', '1', 'section', 'align="center"', [unset('align')]],
+    ['section', 'centered-accordion', '::::section{align="center"}\n\n## Questions\n\n:::accordion\n\n### A question\n\nAn answer.\n\n:::\n\n::::', '1', 'section', 'align="center"', [unset('align')]],
+    ['section', 'centered-paragraphs', ':::section{align="center"}\n\n## Our story\n\nOne.\n\nTwo.\n\n:::', '1', 'section', 'align="center"', [unset('align')]],
     ['section', 'cta-columns', `::::section{type="cta" body="columns"}\n\n## Ready?\n\n${actions}\n\n::::`, '1', 'section', 'body="columns"', [unset('body'), unset('type')]],
-    ['section', 'cta-centred', `::::section{type="cta" align="center"}\n\n## Ready?\n\n${actions}\n\n::::`, '1', 'section', 'align="center"', [unset('align'), unset('type')]],
+    ['section', 'cta-centered', `::::section{type="cta" align="center"}\n\n## Ready?\n\n${actions}\n\n::::`, '1', 'section', 'align="center"', [unset('align'), unset('type')]],
     ['section', 'cta-after-actions', `::::section{type="cta"}\n\n## Ready?\n\n${actions}\n\n::small[No strings attached.]\n\n::::`, '1.3', 'small'],
-    ['list', 'colours-without-logos', ':::list{colors="one"}\n\n- One\n\n:::', '1', 'list-directive', 'colors="one"', [unset('colors'), { act: 'set', path: '1', attribute: 'type', value: 'logos' }]],
+    ['list', 'colors-without-logos', ':::list{colors="one"}\n\n- One\n\n:::', '1', 'list-directive', 'colors="one"', [unset('colors'), { act: 'set', path: '1', attribute: 'type', value: 'logos' }]],
     ['list', 'no-list', ':::list{type="values"}\n\nOnly words.\n\n:::', '1', 'list-directive', undefined, [{ act: 'add', path: '1', block: 'list', at: 'end' }]],
     ['list', 'further-list', ':::list\n\n- One\n\nBetween.\n\n- Two\n\n:::', '1.3', 'list'],
     ['list', 'action-more-than-link', ':::list{type="actions"}\n\n- [One](/one/)\n- See [two](/two/)\n\n:::', '1.1.2', 'list'],
@@ -1672,7 +1672,7 @@ We visit at no cost.
 ::::`;
   const found = refusals(body);
   assert.deepEqual(found.map((one) => [one.name, one.block.path, one.block.name]), [
-    ['centred-picture', '2', 'section'],
+    ['centered-picture', '2', 'section'],
     ['navigation-no-link', '3.1.4', 'heading'],
     ['cta-after-actions', '4.3', 'paragraph'],
   ]);
