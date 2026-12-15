@@ -1479,6 +1479,9 @@ test('the core\'s body check reads the package\'s declarations and runs its chec
   // A table of contents' label is a line of text: a paragraph, an eyebrow or small print.
   for (const label of ['In depth', '::eyebrow[In depth]', '::small[In depth]']) assert.deepEqual(reasons(`:::toc\n\n${label}\n\n### One\n\nWords.\n\n:::`), [], label);
   assert.deepEqual(reasons(':::toc\n\n> In depth\n\n### One\n\nWords.\n\n:::'), ['label-not-paragraph']);
+  // What stands where the label of tabs, of cards that lead on and of a list of logos is written is drawn as written,
+  // a list, a quotation and a heading among it, and has no reason (issue #78).
+  for (const body of [':::tabs\n\n- A list\n\n## One\n\nWords.\n\n:::', ':::cards{type="navigation"}\n\nWhere next\n\n> A quotation\n\n### [A page](/a/)\n\n:::', ':::list{type="logos"}\n\n### Trusted by\n\nMore words.\n\n- ![A mark](../media/mark.svg)\n\n:::']) assert.deepEqual(reasons(body), [], body);
   // A figure's note is a sub-item, since the core takes no second paragraph in an item.
   assert.ok(reasons(md`:::list{type="figures"}
 

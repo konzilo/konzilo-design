@@ -292,8 +292,8 @@
       "no-headings": {
         "short": { "en": "Cards without headings", "sv": "Kort utan rubriker" },
         "what": {
-          "en": "Each card begins at a heading, and there is none here, so no card would be drawn: what the cards hold would stand as plain blocks, or as the label of cards of the type ‘navigation’.",
-          "sv": "Varje kort börjar vid en rubrik, och här finns ingen, så inget kort skulle ritas: det som korten innehåller skulle stå som vanliga block, eller som etikett om korten är av typen ”navigation”."
+          "en": "Each card begins at a heading, and there is none here, so no card would be drawn: what the cards hold would stand as plain blocks, and in cards of the type ‘navigation’ a line of text first as their label.",
+          "sv": "Varje kort börjar vid en rubrik, och här finns ingen, så inget kort skulle ritas: det som korten innehåller skulle stå som vanliga block, och i kort av typen ”navigation” med en textrad först som deras etikett."
         },
         "how": {
           "en": "Add a heading for each card, with the card’s text under it.",
@@ -429,8 +429,8 @@
       "no-headings": {
         "short": { "en": "Tabs without headings", "sv": "Flikar utan rubriker" },
         "what": {
-          "en": "Each tab begins at a heading, and there is none here, so no tab would be drawn: what the tabs hold would be drawn as their label.",
-          "sv": "Varje flik börjar vid en rubrik, och här finns ingen, så ingen flik skulle ritas: det som flikarna innehåller skulle ritas som deras etikett."
+          "en": "Each tab begins at a heading, and there is none here, so no tab would be drawn: what the tabs hold would stand as plain blocks, a line of text first as their label.",
+          "sv": "Varje flik börjar vid en rubrik, och här finns ingen, så ingen flik skulle ritas: det som flikarna innehåller skulle stå som vanliga block, med en textrad först som deras etikett."
         },
         "how": {
           "en": "Add a heading for each tab, with the tab’s content under it.",

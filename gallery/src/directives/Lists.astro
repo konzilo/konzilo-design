@@ -101,6 +101,21 @@ const mixed = [{ label: 'Book a place', href: '#directive-choice', main: true },
     </ul>
   </div>
 </Section>)}
+{(['page', 'tint'] as const).map((surface) => <Section id={`directive-logos-intro-${surface}`} surface={surface}>
+  <div class="kn-logos">
+    {surface === 'page' && <p class="kn-logos-label" id="directive-logos-label-intro" data-kn-type="label">51 / Logos · Under more than a label</p>}
+    <div class="kn-logos-intro">
+      <h3>{surface === 'page' ? 'Trusted by those who plant' : 'A heading first is no label'}</h3>
+      <p>{surface === 'page' ? 'A line of text first is the label. What else stands there, a heading, a paragraph or a quotation, is drawn as written, between the label and the logos.' : 'With no line of text first, the logos have no label, and each block stands as written.'}</p>
+      {surface === 'page' && <blockquote><p>They planted our courtyard in a week.</p><p><cite>Orchard Hall</cite></p></blockquote>}
+    </div>
+    <ul class="kn-logos-list" role="list" aria-labelledby={surface === 'page' ? 'directive-logos-label-intro' : undefined}>
+      <li><span {...logo(logos.wide)}><img src={logos.wide} alt="Orchard Hall"></span></li>
+      <li><span {...logo(logos.square)}><img src={logos.square} alt="North Bench"></span></li>
+      <li><span {...logo(logos.press)}><img src={logos.press} alt="River Press"></span></li>
+    </ul>
+  </div>
+</Section>)}
 {(['page', 'brand'] as const).map((surface) => <Section id={surface === 'page' ? 'directive-actions' : undefined} surface={surface} heading={`51 / Actions · On ${surface}`} deck="The main action is filled and the others outlined; a known service is its icon.">
   <p>A main action, another, and a service:</p>
   <Actions items={mixed} />

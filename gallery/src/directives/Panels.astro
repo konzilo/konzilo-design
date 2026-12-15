@@ -60,6 +60,28 @@ const stops = [['directive-toc-first', 'Before you start'], ['directive-toc-seco
     </details>
   </div>
 </Section>
+<Section id="directive-tabs-intro" heading="56 / Tabs · More than a label" deck="A line of text first is the label. What else stands there, a paragraph, a list or a quotation, is drawn as written, between the label and the row of tabs; with no line of text first, the tabs have no label.">
+  <div class="kn-tabs" role="group" aria-labelledby="directive-tabs-2">
+    <div class="kn-tabs-label" id="directive-tabs-2"><p data-kn-type="label">Our plans</p></div>
+    <div class="kn-tabs-intro">
+      <p>Every plan has the same notes and the same calendar. They differ in the rooms they give you:</p>
+      <ul><li>one room in the small plan, for a team that meets now and then;</li><li>a room for every group in the large one.</li></ul>
+    </div>
+    {tabs.slice(0, 2).map((tab, index) => <details class="kn-tabs-item" name="directive-tabs-2" open={index === 0}>
+      <summary class="kn-tabs-tab">{tab}</summary>
+      <div class="kn-tabs-panel"><p>{index === 0 ? 'One room, and notes in one place.' : 'A room for every group, and a year of history.'}</p></div>
+    </details>)}
+  </div>
+  <div class="kn-tabs">
+    <div class="kn-tabs-intro">
+      <blockquote><p>We chose the small plan and never needed another.</p><p><cite>A team of four</cite></p></blockquote>
+    </div>
+    {tabs.slice(0, 2).map((tab, index) => <details class="kn-tabs-item" name="directive-tabs-3" open={index === 0}>
+      <summary class="kn-tabs-tab">{tab}</summary>
+      <div class="kn-tabs-panel"><p>{index === 0 ? 'A quotation first is no label, so these tabs have none.' : 'It is drawn as a quotation, above the row of tabs.'}</p></div>
+    </details>)}
+  </div>
+</Section>
 <Section id="directive-choice" surface={ground}>
   <div class="kn-choice" role="group" aria-labelledby="directive-choice-1">
     <div class="kn-choice-label" id="directive-choice-1"><p>57 / Choice · Have you visited the studio before?</p></div>
