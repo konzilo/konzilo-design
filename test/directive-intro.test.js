@@ -278,6 +278,8 @@ Trusted by
 
 ${LONG}
 
+::eyebrow[A line of its own]
+
 > A quotation over the logos.
 
 - ![A name](/media/a.svg)
@@ -337,7 +339,7 @@ test('the blocks under a label stand between it and the component\'s row, runnin
         cards: part('.kn-cards-nav', '.kn-cards-label', '.kn-cards-intro', '.kn-cards'),
         logos: part('.kn-logos', '.kn-logos-label', '.kn-logos-intro', '.kn-logos-list'),
         middle: { logos: centre(logos), heading: centre(logos.querySelector('h3')), paragraph: centre(logos.querySelector('.kn-logos-intro > p')), quotation: centre(logos.querySelector('blockquote')) },
-        align: Object.fromEntries(['h3', '.kn-logos-intro > p', 'blockquote', 'blockquote p'].map((selector) => [selector, getComputedStyle(logos.querySelector(selector)).textAlign])),
+        align: Object.fromEntries(['h3', '.kn-logos-intro > p', '.kn-logos-intro > p[data-kn-type="label"]', 'blockquote', 'blockquote p'].map((selector) => [selector, getComputedStyle(logos.querySelector(selector)).textAlign])),
       };
     });
     const where = `${name} at ${width} in ${media}`;
@@ -361,9 +363,11 @@ test('the blocks under a label stand between it and the component\'s row, runnin
     near(read.cards.intro.top - read.cards.label.bottom, read.cards.component, 'the blocks a component gap under the cards\' label');
     near(read.logos.row - read.logos.intro.bottom, read.logos.component, 'the logos a component gap under the blocks');
     near(read.logos.intro.top - read.logos.label.bottom, read.logos.component, 'the blocks a component gap under the logos\' label');
-    // Over logos a heading and a paragraph stand centred, as the label, and a quotation reads from its start edge.
+    // Over logos each block stands in the middle. A heading and an eyebrow on a line of its own are centred, as the
+    // label is, short lines of display text; a paragraph and a quotation are running text, and read from their start
+    // edge.
     for (const block of ['heading', 'paragraph', 'quotation']) near(read.middle[block], read.middle.logos, `the ${block} in the middle over the logos`);
-    assert.deepEqual(read.align, { h3: 'center', '.kn-logos-intro > p': 'center', blockquote: 'start', 'blockquote p': 'start' }, where);
+    assert.deepEqual(read.align, { h3: 'center', '.kn-logos-intro > p': 'start', '.kn-logos-intro > p[data-kn-type="label"]': 'center', blockquote: 'start', 'blockquote p': 'start' }, where);
     await context.close();
   }
 });

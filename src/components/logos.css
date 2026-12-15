@@ -4,11 +4,12 @@
   :where(.kn-logos) { margin-block: 0 1em; }
   .kn-logos { display: grid; justify-items: center; gap: var(--kn-space-component-gap); text-align: center; }
   .kn-logos-label { margin: 0; color: var(--kn-text-muted); }
-  /* What stands under the label, drawn as written (issue #78), in the middle over the logos: a heading and a paragraph
-     centred, as the label is, and every other block, a quotation, a table or code, read from its start edge. Running
-     text keeps the reading measure, as in a section's body. */
+  /* What stands under the label, drawn as written (issue #78), in the middle over the logos. Only short lines of
+     display text are centred, as the label is: a heading, a heading group and an eyebrow on a line of its own. Every
+     other block reads from its start edge: a paragraph, which is running text and may run to many lines, a quotation,
+     a table or code. Running text keeps the reading measure, as in a section's body. */
   .kn-logos-intro { inline-size: 100%; min-inline-size: 0; text-align: start; }
-  .kn-logos-intro > :where(p, h1, h2, h3, h4, h5, h6, .kn-heading-group) { text-align: center; }
+  .kn-logos-intro > :where(h1, h2, h3, h4, h5, h6, .kn-heading-group, p[data-kn-type="label"]) { text-align: center; }
   .kn-logos-intro > :where(p, blockquote, h2, h3, h4, h5, h6):where(:not([class])), .kn-logos-intro > .kn-heading-group { max-inline-size: var(--kn-layout-narrow); margin-inline: auto; }
   .kn-logos .kn-logos-intro > blockquote { margin-inline: auto; }
   .kn-logos-intro > :first-child { margin-block-start: 0; }
