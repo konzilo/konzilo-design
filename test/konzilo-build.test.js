@@ -498,6 +498,7 @@ A spade and a fork.
 
 - Seeds
   - Twelve kinds
+    - Sown in *spring*
 
 :::
 
@@ -1050,6 +1051,8 @@ test('a site built by the core draws every directive with the package\'s compone
   assert.match(plans, /<div class="kn-section-body kn-body-text"><div class="kn-card-grid kn-cards"><article class="kn-card" data-kn-surface="raised"><img class="kn-card-picture"[^>]*alt="A balcony"[^>]*><h3 class="kn-card-heading" data-kn-type="heading-5" id="small"><a class="kn-card-link" href="\/pages\/garden\/">Small<\/a><\/h3>/);
   assert.match(plans, /data-kn-contact="email">hello@<wbr>gardens<wbr>\.example<\/a>/);
   assert.match(plans, /<div class="kn-tabs" role="group" aria-labelledby="tabs-1">.*<h3 id="seeds">Seeds<\/h3>.*<dl class="kn-value-list">/s);
+  // A list under a value passes the core's intake and is drawn inside the value, after its own words (issue #77).
+  assert.match(plans, /<dd class="kn-value-list-value">Twelve kinds<ul>\s*<li>Sown in <em>spring<\/em><\/li>\s*<\/ul><\/dd>/);
   // Key figures in a section's body, as :::list{type="figures"} writes them (issue #48).
   const numbers = /<section class="kn-band kn-section" id="numbers">[\s\S]*?<\/section>/.exec(html)[0];
   assert.match(numbers.replace(/>\s+</g, '><'), /<div class="kn-section-body kn-body-text"><dl class="kn-key-figures"><div class="kn-key-figures-item"><dt data-kn-type="small">gardens planted<\/dt><dd class="kn-key-figures-value" data-kn-type="heading-1">120<\/dd><\/div><div class="kn-key-figures-item"><dt data-kn-type="small">years in the trade<\/dt><dd class="kn-key-figures-value" data-kn-type="heading-1">15<\/dd><dd class="kn-key-figures-note" data-kn-type="small">Since the first bed in 2011\.<\/dd><\/div><\/dl><\/div>/);

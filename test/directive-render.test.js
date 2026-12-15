@@ -773,6 +773,79 @@ Trusted by
 :::`), new RegExp(`<a class="kn-action" href="https://www\\.linkedin\\.com/company/example" data-kn-service="linkedin">${iconHtml('linkedin').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}<span class="kn-action-label">LinkedIn</span></a>`));
 });
 
+// A list under a value or under a description (issue #77): drawn inside the value's or the description's element,
+// after its own words, as a list in body text is.
+test('a list written under a value is drawn inside the value, after its own words', () => {
+  assert.equal(tight(page(md`:::list{type="values"}
+
+- Label
+  - Value
+    - Deeper
+
+:::`)), '<dl class="kn-value-list"><div class="kn-value-list-item"><dt data-kn-type="small">Label</dt><dd class="kn-value-list-value">Value<ul><li>Deeper</li></ul></dd></div></dl>');
+});
+
+test('a list written under a description is drawn inside the description, after its own words', () => {
+  assert.equal(tight(page(md`:::list{type="description"}
+
+- Label
+  - Value
+    - Deeper
+  - Another
+
+:::`)), '<dl class="kn-description-list"><div class="kn-description-list-item"><dt data-kn-type="heading-6">Label</dt><dd>Value<ul><li>Deeper</li></ul></dd><dd>Another</dd></div></dl>');
+});
+
+test('a list under a value is drawn as written: numbered from its start, every level under it, and an item\'s marks and links', () => {
+  assert.equal(tight(page(md`:::list{type="values"}
+
+- Opening hours
+  - 8–17
+    1. Weekdays, *not* on [holidays](/holidays/)
+       - Closed for lunch
+    2. Saturdays
+
+:::`)), '<dl class="kn-value-list"><div class="kn-value-list-item"><dt data-kn-type="small">Opening hours</dt><dd class="kn-value-list-value">8–17<ol><li>Weekdays, <em>not</em> on <a href="/holidays/">holidays</a><ul><li>Closed for lunch</li></ul></li><li>Saturdays</li></ol></dd></div></dl>');
+  // A list that begins at another number than 1 the core's intake refuses in every body; a tree that holds one keeps it.
+  const from = (type) => renderDirective('list', { type }, htmlToHast('<ul><li>Label<ul><li>Value<ol start="3"><li>Third<ol start="2"><li>Below</li></ol></li></ol></li></ul></li></ul>', { fragment: true }), pageContext({ design: testDesign(), title: 'T' }));
+  assert.match(from('values'), /<dd class="kn-value-list-value">Value<ol start="3"><li>Third<ol start="2"><li>Below<\/li><\/ol><\/li><\/ol><\/dd>/);
+  assert.match(from('description'), /<dd>Value<ol start="3"><li>Third<ol start="2"><li>Below<\/li><\/ol><\/li><\/ol><\/dd>/);
+});
+
+test('a value\'s own words are drawn as before where a list follows them: a link alone as the key fact it is, an address breaking where it may', () => {
+  assert.equal(tight(page(md`:::list{type="values"}
+
+- Write
+  - [hello@gardens.example](mailto:hello@gardens.example)
+    - Answered on weekdays
+- Call
+  - [+1 555 0100](tel:+15550100)
+    - 8–17
+
+:::`)), [
+    '<dl class="kn-value-list">',
+    '<div class="kn-value-list-item"><dt data-kn-type="small">Write</dt><dd class="kn-value-list-value"><a href="mailto:hello@gardens.example" data-kn-contact="email">hello@<wbr>gardens<wbr>.example</a><ul><li>Answered on weekdays</li></ul></dd></div>',
+    '<div class="kn-value-list-item"><dt data-kn-type="small">Call</dt><dd class="kn-value-list-value"><a href="tel:+15550100" data-kn-contact="phone">+1 555 0100</a><ul><li>8–17</li></ul></dd></div>',
+    '</dl>'].join(''));
+});
+
+// The core marks a list's items, each by its path, and no list under an item (its block-marks.js).
+test('in the live preview each item of a list under a value or a description keeps its mark, and is drawn alike without them', () => {
+  for (const type of ['values', 'description']) {
+    const markdown = md`:::list{type="${type}"}
+
+- Label
+  - Value
+    - Deeper
+      - Deepest
+
+:::`;
+    const preview = page(markdown, { preview: true });
+    assert.equal(tight(unmarked(preview)), tight(page(markdown)), type);
+    assert.match(tight(preview), /<dd[^>]* data-konzilo-block="0\.0\.0\.0">Value<ul><li data-konzilo-block="0\.0\.0\.0\.0">Deeper\s*<ul><li data-konzilo-block="0\.0\.0\.0\.0\.0">Deepest<\/li><\/ul><\/li><\/ul><\/dd>/, type);
+  }
+});
+
 test('a list of figures is Key Figures: the label before the value, the value without its bold, and a note from the item\'s sub-item, every mark kept', () => {
   const markdown = md`:::list{type="figures"}
 

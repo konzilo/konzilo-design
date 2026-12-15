@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A page drawn in a frame from another origin, as Konzilo's live preview draws it, no longer makes Chrome, Edge and Safari write `Blocked autofocusing on a <input> element in a cross-origin subframe.`, or its like, in the console. The search field of the header's search box had `autofocus`, which a browser blocks in such a frame; it now has the focus as the box opens by being the first thing in the box that takes one, on a page of its own and in such a frame alike. No component writes `autofocus` (#80).
+- A list written under a value or under a description of a styled list, `:::list{type="values"}` and `:::list{type="description"}`, is drawn, under the value's or the description's own words: with the design's bullets or numbers, as a list in body text, each level under it too, and an item's marks and links kept. It was left out of the page, with every level under it, and neither the component check nor the build said so. A value's and a description's own words are drawn as before, and a list with nothing under its values or descriptions is unchanged (#77).
 
 ## [0.33.0] – 2026-12-14
 

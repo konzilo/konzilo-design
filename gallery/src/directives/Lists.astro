@@ -9,7 +9,8 @@ import { logos } from '../directive-samples.js';
 // or by a list's own `colors`, which the renderer writes as `data-kn-colors` (issue #52).
 const logo = (src: string) => oneColor(src, { class: 'kn-logo' });
 // :::list without a type, in every form of markers, task lists, and the types description, values, figures, logos and
-// actions. Figures are Key Figures, as the renderer draws :::list{type="figures"}.
+// actions. Figures are Key Figures, as the renderer draws :::list{type="figures"}. A description and a value are shown
+// once more with a list under them, as the renderer draws a list written there.
 const items = (count: number, word = 'Item') => Array.from({ length: count }, (_, index) => `${word} ${index + 1}`);
 const flat = [
   { markers: '(i)', items: items(8) },
@@ -58,6 +59,16 @@ const mixed = [{ label: 'Book a place', href: '#directive-choice', main: true },
   <dl class="kn-value-list">
     <div class="kn-value-list-item"><dt data-kn-type="small">Opening hours</dt><dd class="kn-value-list-value">9–17</dd></div>
     <div class="kn-value-list-item"><dt data-kn-type="small">Telephone</dt><dd class="kn-value-list-value"><a href="tel:+12025550148">+1 202 555 0148</a></dd></div>
+    <div class="kn-value-list-item"><dt data-kn-type="small">Address</dt><dd class="kn-value-list-value">12 Orchard Lane</dd></div>
+  </dl>
+  <p>A list written under a description stands under its words, and one under a value under the value, each as a list in body text:</p>
+  <dl class="kn-description-list">
+    <div class="kn-description-list-item"><dt data-kn-type="heading-6">Field note</dt><dd>A short text from the studio garden.<ul><li>Written the same day</li><li>With one photograph, or none, and words enough to run onto a second line where the column is narrow<ul><li>Taken in daylight</li></ul></li></ul></dd><dd>Also the notebook it is written in.<ol><li>Dated on its first page</li><li>Kept by the garden door</li></ol></dd></div>
+    <div class="kn-description-list-item"><dt data-kn-type="heading-6">Season</dt><dd>One of the four parts of the garden's year.</dd></div>
+  </dl>
+  <dl class="kn-value-list">
+    <div class="kn-value-list-item"><dt data-kn-type="small">Opening hours</dt><dd class="kn-value-list-value">9–17<ul><li>Weekdays, with words enough to run onto a second line where the column is narrow<ul><li>Closed for lunch at noon</li></ul></li><li>Saturdays until 14</li></ul></dd></div>
+    <div class="kn-value-list-item"><dt data-kn-type="small">Telephone</dt><dd class="kn-value-list-value"><a href="tel:+12025550148" data-kn-contact="phone">+1 202 555 0148</a><ol><li>Ask for the studio</li><li>Or <a href="#directive-lists">leave a message</a></li></ol></dd></div>
     <div class="kn-value-list-item"><dt data-kn-type="small">Address</dt><dd class="kn-value-list-value">12 Orchard Lane</dd></div>
   </dl>
 </Section>
