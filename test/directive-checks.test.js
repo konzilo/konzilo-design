@@ -227,6 +227,16 @@ test('a styled list of values or of descriptions has no reason for an item witho
   none('list', { type: 'description' }, [list(item('A term'), item('Another', list(item('Described'))))]);
 });
 
+// A list under a value or under a description is drawn there, under its own words, with every level under it, so
+// nothing is left out (issue #77). Under a figure's note it would be, which `note-list` tells below.
+test('a styled list of values or of descriptions has no reason for a list under a value or a description', () => {
+  for (const type of ['values', 'description']) {
+    none('list', { type }, [list(item('Label', list(item('Value', list(item('Deeper'))))))]);
+    none('list', { type }, [p('A label'), list(item('Label', list(item('Value', { type: 'list', ordered: true, items: [item(['With ', a('/there/', 'a link')], list(item('Deepest'))), item('Another')] }))))]);
+  }
+  assert.deepEqual(componentProblems('list', { type: 'figures' }, [list(item([strong('15'), ' years'], list(item('A note', list(item('Deeper'))))))]), [{ name: 'note-list', block: '1.1.1' }]);
+});
+
 // Logos: an item is drawn as its picture alone, a link where the picture is one, so whatever else an item with a
 // picture holds would be left out. An item with no picture is drawn as its words.
 test('a styled list of logos refuses an item that holds more than its picture, by its place', () => {

@@ -565,6 +565,8 @@ test('the directive chapters show every directive and variant as the contract wr
   for (const part of ['ol[start="3"]', 'ul[data-kn-sign="check"]', 'ul[data-kn-sign="cross"]', '.contains-task-list', 'input[checked]']) assert.ok(one(lists, part), part);
   assert.ok(one(tree, '.kn-description-list dd'));
   assert.ok(has(tree, '.kn-value-list-value', 'a[href^="tel:"]'));
+  // A list under a description and under a value, with bullets and with numbers, and a level under it (issue #77).
+  for (const holder of ['.kn-description-list-item dd', '.kn-value-list-value']) for (const path of [['ul', 'li', 'ul', 'li'], ['ol', 'li']]) assert.ok(has(tree, holder, ...path), `${holder} ${path.join(' ')}`);
   // Logos as one-colour pictures, on the page and on inverse, where a dark logo of its own colours would be lost (issue #9).
   assert.ok(has(tree, '.kn-logos-list', 'a', '.kn-logo.kn-one-color', 'img'));
   for (const surface of ['page', 'inverse']) assert.ok(all(tree, 'section.kn-section').some((band) => (band.attributes['data-kn-surface'] ?? 'page') === surface && has(band, '.kn-logos-list', '.kn-logo.kn-one-color', 'img')), surface);

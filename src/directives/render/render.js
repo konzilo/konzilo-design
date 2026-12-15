@@ -719,11 +719,11 @@ function aside(attrs, blocks, ctx) {
 
 // ---------- list ----------
 
-// An item of a Markdown list: its own content, without a loose list's paragraph, and the items of the list it holds.
+// An item of a Markdown list: its own content, without a loose list's paragraph, the lists it holds and their items.
 function itemParts(item) {
-  const nested = item.children.filter((child) => isElement(child, 'ul', 'ol'));
+  const lists = item.children.filter((child) => isElement(child, 'ul', 'ol'));
   const own = item.children.filter((child) => !isElement(child, 'ul', 'ol')).flatMap((child) => (isElement(child, 'p') ? child.children : [child]));
-  return { own, subs: nested.flatMap((list) => list.children.filter((child) => isElement(child, 'li'))) };
+  return { own, lists, subs: lists.flatMap((list) => list.children.filter((child) => isElement(child, 'li'))) };
 }
 const ownHtml = (nodes) => inner({ children: nodes }).trim();
 const itemsOfList = (list) => list.children.filter((child) => isElement(child, 'li'));
@@ -734,6 +734,14 @@ function valueHtml(nodes) {
   const parts = blocksOf(nodes);
   if (parts.length === 1 && isElement(parts[0], 'a')) return contactLink(parts[0]);
   return ownHtml(nodes);
+}
+
+// What a value or a description holds (directives.md, `type="description"` and `type="values"`): its own words, drawn
+// by `words`, and after them each list written under it as the core wrote it, so `<ul>` or `<ol>` with its `start`,
+// its items' marks and links, their marks of the live preview, and every level under it.
+function withLists(sub, words) {
+  const { own, lists } = itemParts(sub);
+  return [words(own), lists.map(outer)];
 }
 
 function markList(list, markers, level = 1) {
@@ -790,13 +798,13 @@ function list(attrs, blocks, ctx) {
       return labels(intro, ctx) + tag('dl', { class: 'kn-description-list', ...markOf(body) }, itemsOfList(body).map((item) => {
         const { own, subs } = itemParts(item);
         return tag('div', { class: 'kn-description-list-item', ...markOf(item) }, tag('dt', { 'data-kn-type': 'heading-6' }, ownHtml(own)),
-          subs.map((sub) => tag('dd', markOf(sub), ownHtml(itemParts(sub).own))));
+          subs.map((sub) => tag('dd', markOf(sub), withLists(sub, ownHtml))));
       })) + after;
     case 'values':
       return labels(intro, ctx) + tag('dl', { class: 'kn-value-list', ...markOf(body) }, itemsOfList(body).map((item) => {
         const { own, subs } = itemParts(item);
         return tag('div', { class: 'kn-value-list-item', ...markOf(item) }, tag('dt', { 'data-kn-type': 'small' }, ownHtml(own)),
-          subs.map((sub) => tag('dd', { class: 'kn-value-list-value', ...markOf(sub) }, valueHtml(itemParts(sub).own))));
+          subs.map((sub) => tag('dd', { class: 'kn-value-list-value', ...markOf(sub) }, withLists(sub, valueHtml))));
       })) + after;
     case 'logos': {
       const id = intro.length ? ctx.id('logos') : undefined;

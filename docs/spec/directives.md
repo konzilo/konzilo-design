@@ -221,7 +221,7 @@ An opening has no reason.
 
 The owner's rule also says that a directive written wrong is refused, which these may come under: a form with no item, and a styled list with no list, are not written as the directive is. They are listed here because it is his reading to make.
 
-**Left out with no reason.** The check has no reason for four things the components drop or draw wrong, each of them so before the reasons were held to the rule: a list under a value or a description of a styled list, which is left out, where the same under a figure's note is `note-list`; and a block that is no paragraph in the label of tabs, of cards that lead on and of a list of logos, which is drawn as a paragraph of the label, a list without its list. A link in a table within a card that leads on keeps the card from being a link as a whole, as any link does, and has no reason either, since a table's cells have no place of their own.
+**Left out with no reason.** The check has no reason for three things the components draw wrong, each of them so before the reasons were held to the rule: a block that is no paragraph in the label of tabs, of cards that lead on and of a list of logos, which is drawn as a paragraph of the label, a list without its list. A link in a table within a card that leads on keeps the card from being a link as a whole, as any link does, and has no reason either, since a table's cells have no place of their own.
 
 **The assistant's choices** (2026-12-14, which the owner may veto): where a heading is added, above; that an act is left out where it would bring another reason, by trying it, and that a call to action in columns is never offered to take out its type; that a block which holds a link in a card that leads on offers to take its links out, and nothing is offered where the way out is to move or to rewrite; that a link in an eyebrow keeps a card from being a link as a whole, as a link in any other block does (`type="navigation"`, below); that a mark round an action's link is no more than the link, and a picture in the link is more (`type="actions"`, below); that a reason about one layout has a name of its own, so that each has its own words; that no reason quotes the text of the block it stands on; and that the labels are given in Swedish too, since the texts name a setting by its label. Three of the Swedish labels take a word that is already someone's: *Platta* for a Surface is the glossary's, *Dårrad* for an eyebrow the core's own, and an accordion's first item is *Första delen*, since the texts call an accordion's item *del* and a list's *punkt*.
 
@@ -719,6 +719,14 @@ Each `:::list` holds one Markdown list. The intro and outro paragraphs stand bef
 </dl>
 ```
 
+A list written under a description is drawn inside that description's `<dd>`, after its own words, as written: `<ul>` or `<ol>`, its `start` kept, each item with its marks and links, and every level under it. The check has no reason for it (***built* 2026-12-15**, issue #77: it was left out, and nothing said so).
+
+```html
+<dd>What it means.
+  <ul><li>In one case<ul><li>And a case within it</li></ul></li></ul>
+</dd>
+```
+
 **Markdown.** Each item is a term, and its sub-items its descriptions:
 
 ```markdown
@@ -732,7 +740,7 @@ Words we use
 :::
 ```
 
-**Read from content.** *(CSS)* The reader looks for the term, so it stands beside its descriptions, and above them on a narrow window. It looks like a heading but is none, since HTML allows no heading in a `<dt>`.
+**Read from content.** *(CSS)* The reader looks for the term, so it stands beside its descriptions, and above them on a narrow window. It looks like a heading but is none, since HTML allows no heading in a `<dt>`. A list under a description looks as a list in body text does, with the design's bullets or numbers, set in under the description's own words, and each level under it set in again.
 
 **Behaviour.** None. **Component.** New: Description List.
 
@@ -751,6 +759,14 @@ Words we use
 
 A value may be a link, such as `tel:`, kept as written. An address alone in a value, a `mailto:` link whose words are the address, may break after its `@` and before each full stop, `<wbr>`, as in a card (the assistant's choice, 2026-11-12, since a long address in a narrow column broke anywhere).
 
+A list written under a value is drawn inside that value's `<dd>`, after its own words, as a list under a description is, above; the value's own words are drawn as with no list under them, a link alone and an address that may break too. The check has no reason for it, where the same under a figure's note is `note-list`, since a note is one line of text (***built* 2026-12-15**, issue #77).
+
+```html
+<dd class="kn-value-list-value">8–17
+  <ul><li>Weekdays</li><li>Saturdays until 14</li></ul>
+</dd>
+```
+
 **Markdown.** Each item is a label, and its one sub-item the value:
 
 ```markdown
@@ -764,7 +780,9 @@ A value may be a link, such as `tel:`, kept as written. An address alone in a va
 :::
 ```
 
-**Read from content.** *(CSS)* The value is what the reader looks for, so it stands out; the pairs stand side by side where they fit.
+**Read from content.** *(CSS)* The value is what the reader looks for, so it stands out; the pairs stand side by side where they fit. A list under a value looks as a list in body text does, in the body's text style and not the value's, with the design's bullets or numbers, set in under the value and nearer it than the next pair, and each level under it set in again. In a fact box it is in small type, as every list there.
+
+*The look of a list under a value or a description* (the assistant's choices, 2026-12-15, issue #77, which the owner may veto; the owner settled that it is drawn as a list in body text is, set in under what it belongs to): the list stands inside the `<dd>`, which HTML lets hold a list, so that a screen reader reads it as part of that value or description; under a value it is in the body's text style, smaller than the value it stands under, so that the value stays the one key fact; its items are set in by the 1.5em a list in body text has, the bullet or number hanging in that room and a second line under the first word; it stands a third of an em under the words it belongs to, as a list under an item in body text does, and so nearer them than the next pair; and the presentation and the tool show each type once, as before, with no list under a value.
 
 **Behaviour.** None. **Component.** New: Value List. Key Figures is for a few large numbers; values are also telephone numbers and opening hours.
 

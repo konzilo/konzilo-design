@@ -10,6 +10,7 @@ import { coreCss } from '../src/css/index.js';
 import { componentsCss } from '../src/css/components.js';
 import { markerAttributes, serviceOf, SERVICES, iconHtml } from '../src/directives/index.js';
 import { icons } from '../src/components/icons.js';
+import { renderMarkdown } from './helpers/konzilo-body.js';
 
 test('markerAttributes reads a sign for bullets and a numbering for a numbered level', () => {
   assert.deepEqual(markerAttributes('v', 1, false), { 'data-kn-sign': 'check' });
@@ -328,6 +329,129 @@ test('a long address breaks after its @ and before a full stop, where the render
     await context.close();
     for (const found of lines) {
       for (const line of found) assert.ok(['enquiries@', 'greenfieldallotments', '.example', 'enquiries@greenfieldallotments', 'greenfieldallotments.example', 'enquiries@greenfieldallotments.example'].includes(line), `${name} at ${width}: a line "${line}" of ${found.join(' | ')}`);
+    }
+  }
+});
+
+// A list under a value or under a description (issue #77), as the renderer writes it: inside the value's or the
+// description's element, after its own words. It looks as a list in body text does, in a section's body and where no
+// body text stands round it, and stands nearer the words it belongs to than to what comes after it.
+test('a list under a value or a description is set in under its words, in body text, with the design\'s bullets and numbers', { timeout: 240000 }, async () => {
+  const md = String.raw;
+  const values = renderMarkdown(md`:::list{type="values"}
+
+- Opening hours
+  - 8–17
+    - Weekdays, with words enough to run onto a second line where the column is narrow
+      - Closed for lunch
+    - Saturdays
+- Telephone
+  - [+44 20 7946 0000](tel:+442079460000)
+    1. Ask for the garden
+    2. Or leave a message
+- Address
+  - 12 Example Street
+
+:::`);
+  const descriptions = renderMarkdown(md`:::list{type="description"}
+
+- A term
+  - What it means.
+    - One case, with words enough to run onto a second line where the column is narrow
+      - A case within it
+    - Another case
+  - What else it means.
+    1. First
+    2. Second
+
+:::`);
+  assert.match(values, /<dd class="kn-value-list-value">8–17<ul>/);
+  assert.match(descriptions, /<dd>What it means\.<ul>/);
+  const markup = `<section class="kn-band kn-section"><div class="kn-band-content"><div class="kn-section-body kn-body-text">
+    <p class="probe-text">Body text.</p><ul class="probe-bullets"><li>A bullet</li></ul><ol class="probe-numbers"><li>A number</li></ol>
+    <div class="probe-in">${values}${descriptions}</div>
+    <aside class="kn-fact-box probe-box"><ul><li>A fact</li></ul>${values}</aside>
+  </div></div></section><div class="probe-bare">${values}${descriptions}</div>`;
+  for (const [name, browser] of browsers) for (const text of [16, 24]) for (const width of [320, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const tab = await context.newPage();
+    await tab.setContent(`<!doctype html><html lang="en" style="font-size: ${text}px"><head><style>${styles}</style></head><body data-kn-surface="page">${markup}</body></html>`);
+    const read = await tab.evaluate(() => {
+      const box = (element) => element.getBoundingClientRect();
+      const type = (element) => { const style = getComputedStyle(element); return [style.fontFamily, style.fontSize, style.fontWeight, style.lineHeight, style.letterSpacing, style.color].join(' | '); };
+      const marker = (element) => getComputedStyle(element, '::marker').color;
+      // The words an element begins with, before any element in it, as the lines they are drawn on.
+      const words = (element) => { const range = document.createRange(); range.selectNode([...element.childNodes].find((node) => node.nodeType === Node.TEXT_NODE || node.nodeName === 'A')); return range.getBoundingClientRect(); };
+      const under = (holder) => {
+        const list = holder.querySelector(':scope > ul, :scope > ol');
+        const [item] = list.children;
+        const deeper = item.querySelector('li');
+        const own = words(holder);
+        return {
+          below: box(list).top >= own.bottom - 1,
+          gap: words(item).top - own.bottom,
+          setIn: box(item).left - box(holder).left,
+          deeper: deeper ? box(deeper).left - box(item).left : null,
+          room: parseFloat(getComputedStyle(item).fontSize) * 1.5,
+          type: type(item),
+          deeperType: deeper ? type(deeper) : null,
+          marker: marker(item),
+          inside: box(list).left >= box(holder).left - 0.5 && box(list).right <= box(holder).right + 0.5 && box(list).bottom <= box(holder).bottom + 0.5,
+          bottom: box(list).bottom,
+        };
+      };
+      const scope = (selector) => {
+        const root = document.querySelector(selector);
+        const pairs = [...root.querySelectorAll('.kn-value-list-item')];
+        const [hours, telephone] = pairs.slice(0, 2).map((pair) => under(pair.querySelector('dd')));
+        const term = root.querySelector('.kn-description-list-item');
+        const [first, second] = [...term.querySelectorAll(':scope > dd')];
+        return {
+          hours, telephone,
+          // Where the pairs stand one above another, the room between a value's list and the next pair's label.
+          stacked: box(pairs[1]).top >= box(pairs[0]).bottom - 0.5,
+          after: box(pairs[1].querySelector('dt')).top - hours.bottom,
+          inPair: box(pairs[0].querySelector('dd > ul')).right <= box(pairs[0]).right + 0.5 && box(pairs[0].querySelector('dd > ul')).bottom <= box(pairs[0]).bottom + 0.5,
+          means: under(first), else: under(second),
+          descriptionType: type(first),
+          beside: box(first.querySelector('ul')).left >= box(term.querySelector('dt')).right,
+          nextAfter: box(second).top >= box(first.querySelector('ul')).bottom - 0.5,
+        };
+      };
+      return {
+        text: type(document.querySelector('.probe-text')),
+        line: parseFloat(getComputedStyle(document.querySelector('.probe-text')).lineHeight),
+        bullet: marker(document.querySelector('.probe-bullets > li')),
+        number: marker(document.querySelector('.probe-numbers > li')),
+        scroll: document.documentElement.scrollWidth > innerWidth + 0.5,
+        in: scope('.probe-in'), bare: scope('.probe-bare'),
+        // A fact box sets its lists small, and a list under a value in it too.
+        box: ['.probe-box > ul > li', '.probe-box .kn-value-list-value > ul > li', '.probe-box .kn-value-list-value > ul ul > li'].map((selector) => getComputedStyle(document.querySelector(selector)).fontSize),
+      };
+    });
+    await context.close();
+    assert.equal(read.scroll, false, `${name} at ${text}px and ${width}`);
+    assert.deepEqual(read.box.slice(1), [read.box[0], read.box[0]], `${name} at ${text}px and ${width}: in a fact box, small as its lists are`);
+    assert.notEqual(read.box[0], read.text.split(' | ')[1], `${name}: a fact box's lists are smaller than body text`);
+    for (const where of ['in', 'bare']) {
+      const at = `${name}, ${where === 'in' ? 'in body text' : 'with no body text round it'}, at ${text}px and ${width}`;
+      const found = read[where];
+      for (const [what, list] of [['a value\'s bullets', found.hours], ['a value\'s numbers', found.telephone], ['a description\'s bullets', found.means], ['a description\'s numbers', found.else]]) {
+        assert.ok(list.below, `${at}: ${what} under its own words`);
+        assert.ok(Math.abs(list.setIn - list.room) < 0.6, `${at}: ${what} set in by 1.5em, as a list in body text, and ${list.setIn} of ${list.room}`);
+        if (list.deeper !== null) assert.ok(Math.abs(list.deeper - list.room) < 0.6, `${at}: ${what}, a level under it set in again`);
+        assert.equal(list.type, read.text, `${at}: ${what} in the body's text style and colour`);
+        if (list.deeperType !== null) assert.equal(list.deeperType, read.text, `${at}: ${what}, a level under it too`);
+        assert.ok(list.inside, `${at}: ${what} within its element`);
+        assert.ok(list.gap >= 0 && list.gap < read.line, `${at}: ${what} under its words by less than a line of body text, ${list.gap}`);
+      }
+      for (const list of [found.hours, found.means]) assert.equal(list.marker, read.bullet, `${at}: the design's bullets`);
+      for (const list of [found.telephone, found.else]) assert.equal(list.marker, read.number, `${at}: the design's numbers`);
+      assert.ok(found.inPair, `${at}: a value's list within its pair`);
+      if (found.stacked) assert.ok(found.after > 2 * found.hours.gap, `${at}: a value's list nearer its value than the next pair, ${found.hours.gap} against ${found.after}`);
+      assert.equal(found.descriptionType, read.text, `${at}: a description is body text`);
+      assert.ok(found.nextAfter, `${at}: the next description after the list`);
+      if (width === 1440 && where === 'in') assert.ok(found.beside, `${at}: a description's list in the descriptions' column, beside the term`);
     }
   }
 });

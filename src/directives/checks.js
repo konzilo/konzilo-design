@@ -28,9 +28,9 @@
 // columns that holds anything but the one pair they draw. What is merely unusual, a heading in an opening, a call to
 // action with no actions, a list of figures whose figure has no value, is drawn as written and has no reason.
 //
-// Not everything a component drops or draws wrong has a reason. A list under a value or a description of a styled list
-// is left out, and a block that is no paragraph in the label of tabs, of cards that lead on or of a list of logos is
-// drawn as a paragraph of that label, each with no reason, as before the reasons were held to the rule.
+// Not everything a component draws wrong has a reason. A block that is no paragraph in the label of tabs, of cards
+// that lead on or of a list of logos is drawn as a paragraph of that label, with no reason, as before the reasons were
+// held to the rule. A list under a value or a description of a styled list is drawn there, and so has none.
 //
 // A post list, a form and a component of a site's own stand anywhere: a part takes each through its block's slot, as
 // the core draws it (render.js, throughSlot()).

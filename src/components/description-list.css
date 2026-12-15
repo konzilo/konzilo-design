@@ -16,6 +16,13 @@
   .kn-description-list-item:last-child { padding-block-end: 0; }
   .kn-description-list-item > dt { grid-column: 1; margin: 0; color: var(--kn-text); }
   .kn-description-list-item > dd { grid-column: 2; margin: 0; }
+  /* A list under a description looks as a list in body text does: the design's bullets or numbers hanging before its
+     items, each level set in under the words it belongs to, close under the description's own words. */
+  .kn-description-list-item > dd :is(ul, ol) { margin-block: 0; padding-inline-start: 1.5em; }
+  .kn-description-list-item > dd li { margin-block: 0.35em; }
+  .kn-description-list-item > dd li:last-child { margin-block-end: 0; }
+  .kn-description-list-item > dd ul > li::marker { color: var(--kn-accent); }
+  .kn-description-list-item > dd ol > li::marker { color: var(--kn-text-muted); font-variant-numeric: tabular-nums; }
   @container (width < 32rem) {
     .kn-description-list-item { grid-template-columns: minmax(0, 1fr); }
     .kn-description-list-item > :is(dt, dd) { grid-column: 1; }
