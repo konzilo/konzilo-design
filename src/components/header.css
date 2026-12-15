@@ -357,8 +357,9 @@
   @keyframes kn-header-fade-in { from { opacity: 0; } }
   @keyframes kn-header-slide-in { from { translate: 0 -0.625rem; } }
   /* A click beside the box closes it, and one on the bar by the dialog's light dismiss, with the close button or
-     without it. */
-  .kn-header-search-dismiss { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; padding: 0; border: 0; opacity: 0; background: none; cursor: default; }
+     without it. The button that takes the click stands after the box in the markup, so that the dialog gives the
+     search field the focus and not it, and lies behind the box by its z-index (issue #80). */
+  .kn-header-search-dismiss { position: absolute; inset: 0; z-index: -1; inline-size: 100%; block-size: 100%; margin: 0; padding: 0; border: 0; opacity: 0; background: none; cursor: default; }
   .kn-header-search-box { position: relative; }
   .kn-header-search-box > :is(h1, h2, h3, h4, h5, h6) { margin: 0; padding-inline-end: 2.75rem; }
   .kn-header .kn-header-search-close { position: absolute; inset-block-start: 0.75rem; inset-inline-end: 0.75rem; inline-size: 2.25rem; block-size: 2.25rem; }
