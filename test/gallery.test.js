@@ -583,6 +583,25 @@ test('the directive chapters show every directive and variant as the contract wr
   assert.ok(all(tree, '.kn-cards-nav').some((nav) => nav.attributes['aria-labelledby'] && one(nav, '.kn-cards-label')));
   assert.ok(all(tree, '.kn-cards-nav').some((nav) => !nav.attributes['aria-labelledby'] && !one(nav, '.kn-cards-label')));
   assert.ok(all(one(tree, '#directive-cards'), 'a[href^="tel:"]').some((link) => !link.attributes['data-kn-contact']), 'Call us stays an ordinary link');
+  // More than a line of text where the label of tabs, of cards that lead on and of a list of logos is written, drawn as
+  // written between the label and the row, and each with no label where no line of text stands first (issue #78).
+  for (const [root, label, intro, row, blocks] of [
+    ['.kn-tabs', '.kn-tabs-label', '.kn-tabs-intro', 'details.kn-tabs-item', ['p', 'ul', 'blockquote']],
+    ['.kn-cards-nav', '.kn-cards-label', '.kn-cards-intro', 'ul.kn-cards', ['p', 'ul', 'blockquote']],
+    ['.kn-logos', '.kn-logos-label', '.kn-logos-intro', 'ul.kn-logos-list', ['h3', 'p', 'blockquote']],
+  ]) {
+    const shown = all(tree, root).filter((part) => one(part, intro));
+    const named = (part) => (root === '.kn-logos' ? one(part, row) : part).attributes['aria-labelledby'];
+    assert.ok(shown.some((part) => one(part, label) && named(part) === one(part, label).attributes.id), `${root}: under a label that names it`);
+    assert.ok(shown.some((part) => !one(part, label) && named(part) === undefined), `${root}: with no label`);
+    for (const part of shown) {
+      const children = elements(part);
+      const at = children.indexOf(one(part, intro));
+      assert.equal(at, one(part, label) ? 1 : 0, `${root}: the blocks right after the label, or first`);
+      assert.equal(children[at + 1], one(part, row), `${root}: the row right after the blocks`);
+    }
+    for (const block of blocks) assert.ok(shown.some((part) => elements(one(part, intro)).some((child) => child.name === block)), `${root}: a ${block} drawn as written`);
+  }
   // People's cards as :::cards{type="people"} writes them: portraits, names that are no links, and contacts, each an
   // ordinary link with its icon, one person without a portrait (issue #49).
   const people = one(tree, '#directive-people');
