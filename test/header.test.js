@@ -68,7 +68,14 @@ test('the panels open with no script: dialogs by the invoker command, the langua
     assert.equal(dialog.attributes.closedby, 'any');
     assert.ok(!('aria-expanded' in trigger.attributes), 'no state written that the browser does not keep');
   }
-  assert.ok('autofocus' in one(tree, '.kn-header-search-overlay input[name="q"]').attributes);
+  // The search field takes the focus by its place, with no `autofocus`: it is the first thing in its dialog that takes
+  // a focus at all, the close button stands last in the box, and the button behind the box after it (issue #80).
+  assert.equal(all(tree, '[autofocus]').length, 0, 'no autofocus, which a browser blocks in a frame from another origin');
+  const takesFocus = (node) => (node.name === 'input' ? 'the field' : node.attributes.class?.match(/kn-header-search-(close|dismiss)/)?.[1] ?? (node.attributes.type === 'submit' ? 'search' : 'a link'));
+  const withLinks = parse(await render('Header', { ...everything, search: { action: '/search/', links: [{ label: 'Opening hours', href: '/hours/' }] } }));
+  assert.deepEqual(all(withLinks, '.kn-header-search-overlay :is(input, button, a)').map(takesFocus), ['the field', 'search', 'a link', 'close', 'dismiss']);
+  const box = one(withLinks, '.kn-header-search-overlay');
+  assert.equal(one(box, `#${box.attributes['aria-labelledby']}`).name, 'h2', 'named by its heading, as before');
   assert.equal(one(tree, '.kn-header-search-dismiss').attributes.command, 'close');
   const globe = one(row, '[data-kn-trigger="language"]');
   assert.equal(one(tree, `#${globe.attributes.popovertarget}`).attributes.popover, 'auto');

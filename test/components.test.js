@@ -150,6 +150,19 @@ test('every component has a typed wrapper; only the declared client entries, the
 });
 
 // Every Surface kind a band may take, and none, meets its own kind by the rule (band-space.test.js measures it).
+test('nothing the package writes on a page has autofocus, which a browser blocks in a frame from another origin, as a preview is', async () => {
+  // Issue #80: Chromium and WebKit say so in the console for each page drawn in such a frame. What is to have the focus
+  // as a dialog opens stands first in it of all that takes one (header.md, Panels). A comment may name the attribute,
+  // and so may DESIGN.md, which is prose.
+  const src = new URL('../src/', import.meta.url);
+  const files = (await readdir(src, { recursive: true })).filter((name) => /\.(astro|js|ts|html)$/.test(name) && !name.startsWith('design-md/'));
+  assert.ok(files.includes('components/SearchPanel.astro') && files.includes('directives/astro/Hero.astro'), 'the components and the directives are read');
+  for (const name of files) {
+    const code = (await readFile(new URL(name, src), 'utf8')).replace(/<!--[^]*?-->|\/\*[^]*?\*\/|^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(code, /autofocus/i, `src/${name}`);
+  }
+});
+
 test('bands share one band\'s space on each supported identical Surface, and the hairline parts each', async () => {
   const source = await readFile(new URL('band.css', directory), 'utf8');
   const [plain, parted] = source.split('@container style(--kn-page-band-line: true)');

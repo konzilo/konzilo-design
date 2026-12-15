@@ -55,6 +55,8 @@ async function pages() {
     // The search box's settings: no heading with a magnifier in the field; no heading, no close button and no blur.
     '/search-bare.html': await page({ attachment: 'sticky', start: 'under', search: { action: '#search', heading: false, placeholder: 'icon' } }),
     '/search-plain.html': await page({ attachment: 'sticky', start: 'under', search: { action: '#search', heading: false, close: false, blur: false, placeholder: 'none' } }),
+    // The search box with all it may hold: its close button, its heading, its field, its button and its links.
+    '/search-links.html': await page({ attachment: 'sticky', search: { action: '#search', links: [{ label: 'Opening hours', href: '#hours' }, { label: 'Contact', href: '#contact' }] } }),
   };
 }
 
@@ -541,6 +543,101 @@ test('the search box fades and blurs the whole window behind it, the header bar 
       await settle(tab);
       await tab.mouse.click(300, 30);
       assert.equal(await isOpen(tab), false, `${name}: and a click on the bar`);
+    } finally { await browser.close(); }
+  }
+});
+
+test('the search box gives its field the focus with no autofocus, on a page of its own and in a frame from another origin, where no line about a blocked focus comes in the console, and Tab goes through the box in its order, in every engine', { timeout: 240000 }, async () => {
+  // Issue #80: Konzilo's live preview draws a page in a frame from another origin than the editor's, where a browser
+  // gives no focus by `autofocus`, and Chromium and WebKit say so in the console for each page drawn. So the field is
+  // the first thing in the dialog that takes a focus, which a dialog gives it as it opens (header.md, Panels).
+  const files = await pages();
+  const EDITOR = 'http://editor.test';
+  const host = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Preview</title><style>html, body { block-size: 100%; margin: 0; } iframe { display: block; inline-size: 100%; block-size: 100%; border: 0; }</style></head><body><iframe title="The page" src="${ORIGIN}/search-links.html"></iframe></body></html>`;
+  const trigger = '.kn-header-row [data-kn-trigger="search"]';
+  for (const [name, type] of ENGINES) {
+    const { browser, tab } = await open(type, files);
+    try {
+      await tab.context().route(`${EDITOR}/**`, (route) => route.fulfill({ contentType: 'text/html', body: host }));
+      const said = [];
+      tab.on('console', (message) => said.push(message.text()));
+      for (const where of ['a page of its own', 'a frame from another origin']) {
+        const what = `${name}, ${where}`;
+        await tab.goto(where === 'a page of its own' ? `${ORIGIN}/search-links.html` : `${EDITOR}/preview.html`);
+        const page = where === 'a page of its own' ? tab.mainFrame() : tab.frames().find((frame) => frame.url().startsWith(ORIGIN));
+        // A tab's network is idle once its frames' is; the page in the frame comes to rest by itself.
+        await ready(tab);
+        await settle(page);
+        // What has the focus, as a visitor would name it.
+        const focused = () => page.evaluate(() => {
+          const at = document.activeElement;
+          if (at === document.body) return 'nothing';
+          if (at.dataset.knTrigger === 'search') return 'the magnifier';
+          if (!at.closest('.kn-header-search-box')) return `outside the box: ${at.outerHTML.slice(0, 120)}`;
+          if (at.name === 'q') return 'the field';
+          if (at.matches('button[type="submit"]')) return 'the search button';
+          if (at.matches('.kn-header-search-close')) return 'the close button';
+          return at.matches('.kn-header-search-links a') ? at.textContent.trim() : at.outerHTML.slice(0, 120);
+        });
+        const isOpen = () => page.evaluate(() => document.querySelector('.kn-header-search-overlay').open);
+        // Safari goes by Tab to fields alone, and to every control by Option and Tab, until its user asks for more.
+        const key = name === 'webkit' ? 'Alt+Tab' : 'Tab';
+        const tabs = async (count) => { const reached = []; for (let i = 0; i < count; i++) { await tab.keyboard.press(key); reached.push(await focused()); } return reached; };
+
+        // By the pointer: the field has the focus, and Tab goes on from it through the box, the close button last.
+        await page.click(trigger);
+        await settle(page);
+        assert.deepEqual([await isOpen(), await focused()], [true, 'the field'], `${what}: opened by the magnifier, the field has the focus`);
+        assert.deepEqual(await tabs(4), ['the search button', 'Opening hours', 'Contact', 'the close button'], `${what}: Tab from the field`);
+        await tab.keyboard.press('Enter');
+        assert.equal(await isOpen(), false, `${what}: the close button closes it`);
+
+        // The button behind the box that closes it lies behind it: a click in the box lands on what the box holds.
+        await page.click(trigger);
+        await settle(page);
+        const heading = await page.evaluate(() => { const { left, top, width, height } = document.querySelector('.kn-header-search-box > :is(h1, h2, h3, h4, h5, h6)').getBoundingClientRect(); return { x: left + width / 2, y: top + height / 2 }; });
+        await tab.mouse.click(heading.x, heading.y);
+        assert.equal(await isOpen(), true, `${what}: a click on the box's heading leaves it open`);
+        await tab.keyboard.press('Escape');
+
+        // By the keyboard, from the magnifier, where the focus goes back however the box closes: by its close button,
+        // by Esc and by a click beside it. A click gives a button no focus in Safari on a Mac, so there the focus has
+        // nowhere to go back to after the pointer opened the box.
+        await page.focus(trigger);
+        await tab.keyboard.press('Enter');
+        await settle(page);
+        assert.deepEqual([await isOpen(), await focused()], [true, 'the field'], `${what}: opened by the keyboard, the field has the focus`);
+        await tabs(4);
+        await tab.keyboard.press('Enter');
+        assert.deepEqual([await isOpen(), await focused()], [false, 'the magnifier'], `${what}: the close button closes it, focus on the magnifier`);
+        await tab.keyboard.press('Enter');
+        await settle(page);
+        await tab.keyboard.press('Escape');
+        assert.deepEqual([await isOpen(), await focused()], [false, 'the magnifier'], `${what}: Esc closes it, focus on the magnifier`);
+        await tab.keyboard.press('Enter');
+        await settle(page);
+        await tab.mouse.click(100, 600);
+        assert.deepEqual([await isOpen(), await focused()], [false, 'the magnifier'], `${what}: a click beside the box closes it, focus on the magnifier`);
+        // Tab past the close button reaches nothing of the page outside the box: a browser goes round to the field,
+        // leaves the page for its own window or for the page round the frame, or stays, as one with no window does.
+        await tab.keyboard.press('Enter');
+        await settle(page);
+        const [past] = (await tabs(5)).slice(4);
+        assert.ok(['the field', 'nothing', 'the close button'].includes(past), `${what}: Tab past the close button reaches ${past}`);
+        // Last in the box's order, the close button stands where it stood: 0.75rem inside the box's border at its top end
+        // corner, in a language written from the right too.
+        const corner = () => page.evaluate(() => {
+          const box = document.querySelector('.kn-header-search-box').getBoundingClientRect();
+          const close = document.querySelector('.kn-header-search-close').getBoundingClientRect();
+          const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+          return [close.top - box.top, rtl ? close.left - box.left : box.right - close.right].map((gap) => Math.round(gap * 100) / 100);
+        });
+        assert.deepEqual(await corner(), [13, 13], `${what}: the close button at the box's top end corner`);
+        await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
+        await settle(page);
+        assert.deepEqual(await corner(), [13, 13], `${what}: and at its top end corner from the right`);
+      }
+      assert.deepEqual(said.filter((line) => /focus/i.test(line)), [], `${name}: no line in the console about a focus`);
     } finally { await browser.close(); }
   }
 });

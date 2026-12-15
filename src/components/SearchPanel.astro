@@ -17,15 +17,19 @@ const field = { 'data-kn-surface': 'page', type: 'search', name: 'q', placeholde
 // The search box is a modal dialog the magnifier opens with no script. A click beside the box lands on a button
 // behind it that closes it, as a click on the bar does by the dialog's own light dismiss, so the box closes without its
 // close button too, as it does by Esc.
+//
+// The field comes first of all that takes a focus, the close button and the button behind the box after it, for a
+// dialog gives the focus to the first such thing as it opens, and the field is to have it. `autofocus` would say the
+// same, and a browser complains of it in a frame from another origin, as Konzilo's preview is (header.md, Panels).
 ---
 {inline ? <form class="kn-header-moved-search kn-header-search-row kn-search-row" role="search" action={search.action} method="get" data-kn-moved="search">
   <span class="kn-search-field" data-kn-surface="page" data-kn-placeholder={shows}><input {...field} />{shows === 'icon' && <Icon name="search" />}</span><Button type="submit">{said.search}</Button>
 </form> : <dialog id={id} class="kn-header-panel kn-header-search-overlay" data-kn-panel="search" data-kn-surface="page" data-kn-blur={search.blur === false ? 'false' : undefined} aria-labelledby={`${id}-heading`} closedby="any">
-  <button class="kn-header-search-dismiss" type="button" tabindex="-1" aria-hidden="true" commandfor={id} command="close"></button>
   <div class="kn-header-search-box kn-search-box" data-kn-surface={search.surface ?? 'inverse'}>
-    {search.close !== false && <Button class="kn-header-control kn-header-icon-button kn-header-search-close" variant="outline" icon="x" aria-label={said.closeSearch} data-kn-close commandfor={id} command="close" />}
     <Heading id={`${id}-heading`} data-kn-type="heading-5" hidden={search.heading === false}>{said.searchHeading}</Heading>
-    <form class="kn-header-search-row kn-search-row" role="search" action={search.action} method="get"><span class="kn-search-field" data-kn-surface="page" data-kn-placeholder={shows}><input {...field} autofocus />{shows === 'icon' && <Icon name="search" />}</span><Button type="submit">{said.search}</Button></form>
+    <form class="kn-header-search-row kn-search-row" role="search" action={search.action} method="get"><span class="kn-search-field" data-kn-surface="page" data-kn-placeholder={shows}><input {...field} />{shows === 'icon' && <Icon name="search" />}</span><Button type="submit">{said.search}</Button></form>
     {(search.links?.length ?? 0) > 0 && <ul class="kn-header-search-links kn-search-links">{search.links.map((link) => <li><a href={link.href}>{link.label}</a></li>)}</ul>}
+    {search.close !== false && <Button class="kn-header-control kn-header-icon-button kn-header-search-close" variant="outline" icon="x" aria-label={said.closeSearch} data-kn-close commandfor={id} command="close" />}
   </div>
+  <button class="kn-header-search-dismiss" type="button" tabindex="-1" aria-hidden="true" commandfor={id} command="close"></button>
 </dialog>}
