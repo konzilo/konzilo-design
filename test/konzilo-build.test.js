@@ -1487,6 +1487,8 @@ test('the core\'s body check reads the package\'s declarations and runs its chec
   // What stands where the label of tabs, of cards that lead on and of a list of logos is written is drawn as written,
   // a list, a quotation and a heading among it, and has no reason (issue #78).
   for (const body of [':::tabs\n\n- A list\n\n## One\n\nWords.\n\n:::', ':::cards{type="navigation"}\n\nWhere next\n\n> A quotation\n\n### [A page](/a/)\n\n:::', ':::list{type="logos"}\n\n### Trusted by\n\nMore words.\n\n- ![A mark](../media/mark.svg)\n\n:::']) assert.deepEqual(reasons(body), [], body);
+  // A link in what stands above cards that lead on is no card's, so it is no further link of one (issues #78 and #79).
+  assert.deepEqual(reasons(':::cards{type="navigation"}\n\nWhere next\n\n| A |\n|---|\n| [x](/x/) |\n\nSee [also](/c/).\n\n### [A page](/a/)\n\nIts text.\n\n:::'), []);
   // A figure's note is a sub-item, since the core takes no second paragraph in an item.
   assert.ok(reasons(md`:::list{type="figures"}
 

@@ -427,6 +427,34 @@ test('cards that lead on: for every kind of block, the check gives a further lin
   }
 });
 
+// Where one part's drawing meets another's check. A list under a value or a description is drawn (issue #77), so a link
+// in it is on the page, within the card: the check tells of it on the item that holds it, and the card is no link as a
+// whole. What stands where the cards' label is written is drawn above the cards (issue #78) and is no card's, so a
+// link there, in a table, a quotation's source or a second paragraph, has no reason, and every card stays a link as a
+// whole (issue #79).
+test('cards that lead on: a link in a list under a value is drawn and refused, and a link in what stands above the cards is neither a card\'s nor refused', () => {
+  const type = { type: 'navigation' };
+  for (const kind of ['a value with a list under it', 'a description with a list under it']) {
+    const one = cardBlocks().find((block) => block.kind === kind);
+    assert.deepEqual(componentProblems('cards', type, [h(3, a('/a/', kind)), ...one.blocks]), [{ name: 'navigation-further-link', block: '2.1.1', acts: [{ act: 'unmark', path: '2.1.1', mark: 'a' }] }]);
+    const html = renderMarkdown(cardsOf([one]));
+    assert.match(html, /<dd[^>]*>[^<]+<ul>\s*<li>See <a href="\/b\/">also<\/a><\/li>\s*<\/ul><\/dd>/, `${kind}: the link drawn under its value or description`);
+    assert.doesNotMatch(html, /kn-card-link/, `${kind}: no link as a whole`);
+  }
+  const linked = table([cell('A')], [cell(a('/x/', 'x'))]);
+  const cited = { type: 'quote', children: [p('We stop to see what has grown.')], citation: inline([a('/b/', 'A. Gardener')]) };
+  none('cards', type, [p('Where next'), linked, cited, p('See ', a('/c/', 'also'), '.'), h(3, a('/a/', 'A page')), p('Its text.')]);
+  none('cards', type, [linked, h(3, a('/a/', 'A page')), table([cell('A')], [cell('x')])]);
+  const html = renderMarkdown([
+    ':::cards{type="navigation"}', 'Where next', '| A |\n|---|\n| [x](/x/) |', '> We stop to see what has grown.\n>\n> <cite>[A. Gardener](/b/)</cite>', 'See [also](/c/).',
+    '### [A page](/a/)', 'Its text.', '### [Another](/d/)', ':::',
+  ].join('\n\n'));
+  const [above, ...drawn] = html.split(/(?=<article class="kn-card")/);
+  assert.match(above, /<div class="kn-cards-intro">.*<table>.*<a href="\/x\/">x<\/a>.*<a href="\/b\/">A\. Gardener<\/a>.*<a href="\/c\/">also<\/a>/s, 'each link drawn above the cards');
+  assert.equal(drawn.length, 2);
+  for (const card of drawn) assert.match(card, /^<article class="kn-card" data-kn-variant="link" data-kn-surface="[^"]*"><h3 class="kn-card-heading"[^>]*><a class="kn-card-link" href=/, 'a link as a whole');
+});
+
 // Numbered cards and cards marked by their headings are drawn as steps, which have no picture behind their text and no
 // symbol, so each of those settings would be dropped. A picture in a step is drawn among its words, as written, and a
 // card with no picture has no symbol.

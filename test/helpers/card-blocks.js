@@ -14,6 +14,8 @@ const a = (href, ...parts) => ({ type: 'link', href, target: null, rel: null, ch
 const also = a('/b/', 'also');
 const item = (...parts) => ({ checked: null, children: inline(parts), list: null });
 const list = (...items) => ({ type: 'list', ordered: false, items });
+// An item with a list written under it.
+const over = (one, ...items) => ({ ...one, list: list(...items) });
 const quote = (children, citation = null) => ({ type: 'quote', children, citation });
 const cell = (...parts) => ({ children: inline(parts) });
 const table = (head, body, { caption = null, note = null } = {}) => ({ type: 'table', caption, note, align: head.map(() => null), head, body, foot: [] });
@@ -62,6 +64,20 @@ export const cardBlocks = (picture = '../media/example.webp') => [
     reasons: [at('2.1', true), at('2.2')],
   },
   { kind: 'actions', markdown: '::::list{type="actions"}\n\n- [Book a visit](/b/)\n\n::::', blocks: [directive('list', { type: 'actions' }, { children: [list(item(a('/b/', 'Book a visit')))] })], reasons: [at('2.1.1', true)] },
+  // A list under a value and under a description is drawn there (konzilo/konzilo-design#77), a link in it too, which
+  // stands on the item of the styled list that holds it, as the items under any item do.
+  {
+    kind: 'a value with a list under it',
+    markdown: '::::list{type="values"}\n\n- Opening hours\n  - 9 to 17\n    - See [also](/b/)\n\n::::',
+    blocks: [directive('list', { type: 'values' }, { children: [list(over(item('Opening hours'), over(item('9 to 17'), item('See ', also))))] })],
+    reasons: [at('2.1.1', true)],
+  },
+  {
+    kind: 'a description with a list under it',
+    markdown: '::::list{type="description"}\n\n- A term\n  - What it means\n    - See [also](/b/)\n\n::::',
+    blocks: [directive('list', { type: 'description' }, { children: [list(over(item('A term'), over(item('What it means'), item('See ', also))))] })],
+    reasons: [at('2.1.1', true)],
+  },
   // What the core draws in the block's slot, whose links no tree holds: the card is drawn as a link as a whole.
   { kind: 'a form', markdown: '::form{name="contact"}', blocks: [directive('form', { name: 'contact' }, {})], reasons: [] },
   { kind: 'a post list', markdown: '::post-list{type="article" number="1" presentation="cards"}', blocks: [directive('post-list', { type: 'article', number: '1', presentation: 'cards' }, {})], reasons: [] },
