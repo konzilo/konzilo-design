@@ -2,7 +2,7 @@
 // core reads it (Sätteri with GFM, raw HTML and directives on, smart punctuation off; each directive as the core's plain
 // rendering; a heading's anchor as its id and every other heading's id from its text, as Astro gives it; an image alone
 // in a paragraph as a figure, with its caption on the line after a hard break, several as a gallery, a table cell's
-// alignment as `data-align`), with the live
+// alignment as `data-align`, the address of a video alone in a paragraph as its embed's panel), with the live
 // preview's marks where asked, and its Body: the body's
 // HTML split at each directive this package draws, each given its attributes typed with their defaults, its tree, and
 // for a container the slot of each block it asks for, `block-<index>`, the core's own rendering of that block again,
@@ -110,6 +110,27 @@ const figures = {
   name: 'test-figures',
   element: { filter: ['p'], visit(node, ctx) { const figure = figureOf(node); if (figure) ctx.replaceNode(node, figure); } },
 };
+// A paragraph that holds nothing but the address of a video the site embeds, as the core's panel for it: its sentence
+// for a browser that runs no script, the link to the address, and the player in a template (the core's embeds.js). One
+// service's addresses stand for all.
+const VIDEO = /^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})$/;
+const embeds = {
+  name: 'test-embeds',
+  element: {
+    filter: ['p'],
+    visit(node, ctx) {
+      const [link, ...rest] = node.children;
+      const address = rest.length === 0 && isTag(link, 'a') && link.children.length === 1 && link.children[0].type === 'text' && link.children[0].value === link.properties.href ? link.properties.href : null;
+      const video = VIDEO.exec(address ?? '');
+      if (!video) return;
+      ctx.replaceNode(node, element('figure', [
+        element('p', [{ type: 'text', value: 'The site\u2019s script has not run, so this content can neither ask for your consent nor load.' }], { className: ['konzilo-embed-no-script'] }),
+        element('a', [{ type: 'text', value: address }], { href: address }),
+        element('template', [element('iframe', [], { src: `https://www.youtube-nocookie.com/embed/${video[1]}`, title: 'YouTube' })]),
+      ], { className: ['konzilo-embed'], dataEmbed: 'youtube' }));
+    },
+  },
+};
 // A table's cell says its column's alignment as the core writes it, in `data-align`, `start`, `center` or `end`, in place
 // of the style the reader gives it, and with no style (the core's tables.js).
 const LOGICAL = { left: 'start', center: 'center', right: 'end' };
@@ -200,7 +221,7 @@ function marks(root) {
  * @param {{ preview?: boolean }} [options] `preview`: with the live preview's marks.
  */
 export function bodyHtml(markdown, { preview = false } = {}) {
-  const { html } = markdownToHtml(String(markdown).trim(), { features: FEATURES, mdastPlugins: [directives], hastPlugins: [headingAnchors, masters, figures, cellAlignments] });
+  const { html } = markdownToHtml(String(markdown).trim(), { features: FEATURES, mdastPlugins: [directives], hastPlugins: [headingAnchors, embeds, masters, figures, cellAlignments] });
   const root = htmlToHast(html, { fragment: true });
   headingIds(root);
   if (preview) marks(root);

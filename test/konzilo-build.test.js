@@ -23,6 +23,7 @@ import { copyFonts } from '../src/konzilo/fonts.js';
 import { imageContexts } from '../src/konzilo/index.js';
 import { heroPictureOf, masterWidths, pictureSizes, ratioFrom, seriesPicture, teaserPictures } from '../src/konzilo/images.js';
 import { iconHtml } from '../src/directives/icons.js';
+import { cardBlocks, cardsOf } from './helpers/card-blocks.js';
 import { decodePng } from './helpers/ink.js';
 import { encodePng } from './helpers/png.js';
 import { serve } from './helpers/serve.js';
@@ -36,7 +37,7 @@ const why = !core ? 'set KONZILO_CORE to a checkout of the Konzilo core with its
 const md = String.raw;
 // The core's package, by the name a site imports it by, put together so that this file is not taken for an import of it.
 const CORE = ['@kntnt', 'konzilo'].join('/');
-const ELEMENTS = ['paragraph', 'heading', 'list', 'quote', 'image', 'gallery', 'post-list', 'form', 'hero', 'section', 'aside', 'list-directive', 'cards', 'accordion', 'tabs', 'toc', 'choice', 'eyebrow', 'small', 'breadcrumbs', 'inline-math', 'block-math', 'table', 'note'];
+const ELEMENTS = ['paragraph', 'heading', 'list', 'quote', 'image', 'gallery', 'post-list', 'form', 'hero', 'section', 'aside', 'list-directive', 'cards', 'accordion', 'tabs', 'toc', 'choice', 'eyebrow', 'small', 'breadcrumbs', 'inline-math', 'block-math', 'table', 'note', 'code', 'embed', 'footnotes'];
 const description = {
   language: 'en_GB',
   // The site's time zone, in which a row's date and its year are reckoned (issue #55).
@@ -64,6 +65,9 @@ const description = {
 };
 
 const PICTURE = 'garden-898a545757.webp';
+// Every kind of block the core can hand a card, each in a card that leads on, with a link in it where it can hold one
+// (helpers/card-blocks.js).
+const CARD_BLOCKS = cardBlocks(`../media/${PICTURE}`);
 const page = (title, body) => `---\ntitle: "${title}"\ndate: 2026-10-01T08:00:00Z\nmodified: 2026-10-01T08:00:00Z\n---\n\n${body}\n`;
 const article = (slug, { headline, category, topics, day, body = `Words on ${slug}.`, authors = ['a-writer'] }) => [`content/articles/${slug}.md`, [
   '---', `title: "${headline}"`, `date: 2026-10-${day}T08:00:00Z`, `modified: 2026-10-${day}T08:00:00Z`,
@@ -962,6 +966,7 @@ Every bed, week by week.
   write('content/pages/symbols.md', page('Symbols', symbols(svgName, webpName)));
   write('content/pages/logos.md', page('Logos', logos(svgName, webpName)));
   write('content/pages/slots.md', page('In the items', SLOTS));
+  write('content/pages/links.md', page('Links in cards that lead on', cardsOf(CARD_BLOCKS)));
   write('content/not-found.md', '---\ntitle: "This page is not here"\n---\n\nTry the [start page](/pages/garden/).\n');
   // The core's own demo settings, which hold every group the core asks for, with the articles' meta line in a format of the
   // owner's sentence and the pictures they name.
@@ -1553,10 +1558,22 @@ async function intakeOf() {
   // What a master's name says of its original, which the command fills with sharp: none is read here.
   const images = (path) => ({ hash: Buffer.from(path).toString('hex').padEnd(64, '0').slice(-64), extension: path.endsWith('.svg') ? 'svg' : 'webp', svg: path.endsWith('.svg'), width: 1600, height: 1000, contents: `the master of ${path}` });
   const source = (body) => `---\ntitle: "Refused"\nslug: "refused"\nstatus: "published"\n---\n\n${body}\n`;
-  const refusals = (body) => intake({ files: [{ path: 'pages/1a2b3c4d5e6f.md', contents: source(body) }], site: read, now: new Date('2026-11-03T12:00:00Z'), images, components }).refusals;
+  // The check as the intake calls it, with what it was handed kept.
+  const handed = [];
+  const checks = (name, attributes, blocks) => {
+    handed.push({ name, blocks });
+    return components(name, attributes, blocks);
+  };
+  const refusals = (body) => intake({ files: [{ path: 'pages/1a2b3c4d5e6f.md', contents: source(body) }], site: read, now: new Date('2026-11-03T12:00:00Z'), images, components: checks }).refusals;
+  // The blocks the core hands the check for a body's first component of a name, as its model holds them.
+  const blocksOf = (body, name) => {
+    handed.length = 0;
+    refusals(body);
+    return JSON.parse(JSON.stringify(handed.find((one) => one.name === name)?.blocks ?? null));
+  };
   // A body with an act done as the core's structure field does it, or null where the field cannot do it.
   const done = (body, act) => bodyAfter(body, act, { levels: [2, 3, 4, 5, 6], words: { text: 'New text', heading: 'New heading', item: 'New item' } });
-  return { refusals, partsIn, done, lineOf: (body, line) => source(body).split('\n')[line - 1] };
+  return { refusals, blocksOf, partsIn, done, lineOf: (body, line) => source(body).split('\n')[line - 1] };
 }
 
 // Each reason the check gives: its component, a body whose one component it is given for, the block its refusal stands
@@ -1686,6 +1703,51 @@ test('each act the check offers, done by the core\'s structure field, puts its r
   assert.deepEqual(offered(FURTHER[11], 'columns-blocks'), [[]]);
   assert.deepEqual(offered(FURTHER[12], 'colors-without-logos'), [[['unset', 'colors', '1']]]);
   assert.deepEqual(offered(FURTHER[13], 'colors-without-logos'), [[['unset', 'colors', '1']]]);
+});
+
+// A card that leads on is a link as a whole unless a block of it holds a link, which the check reads from the editor's
+// tree and the card from what the core drew (konzilo/konzilo-design#79). For every kind of block the core can hand a
+// card, the core's model of it is the one test/directive-checks.test.js holds the check to, its intake refuses the place
+// that holds the link, with the act where its field can do it, and its build draws that card, and no other, as no link
+// as a whole.
+test('for every kind of block the core hands a card that leads on, its intake refuses a further link exactly where its build draws the card as no link as a whole', { skip: why ?? false, timeout: 600000 }, async () => {
+  const { refusals, blocksOf } = await intakeOf();
+  const { default: rules } = await import(new URL(`file://${join(core, 'src/format/rules.json')}`).href, { with: { type: 'json' } });
+  // A master's address is written by the intake with its hash, so a model is compared without it.
+  const model = (blocks) => JSON.parse(JSON.stringify(blocks, (key, value) => (key === 'src' ? 'a master' : value)));
+  // The core's elements a model shows: a block by its type, a component by its element, and a formula and a footnote's
+  // mark in a text.
+  const shown = new Set();
+  const elementsIn = (node) => {
+    if (node === null || typeof node !== 'object') return;
+    if (Array.isArray(node)) return node.forEach(elementsIn);
+    if (typeof node.type === 'string') shown.add(node.type === 'directive' ? node.element : { math: 'inline-math', footnote: 'footnotes' }[node.type] ?? node.type);
+    Object.values(node).forEach(elementsIn);
+  };
+  for (const one of CARD_BLOCKS) {
+    const body = cardsOf([one]);
+    const [heading, ...blocks] = blocksOf(body, 'cards');
+    assert.equal(heading.type, 'heading', one.kind);
+    assert.deepEqual(model(blocks), model(one.blocks), `${one.kind}: the core's model`);
+    elementsIn(blocks);
+    assert.deepEqual(refusals(body).map((refusal) => [refusal.name, refusal.block.path, refusal.acts ?? []]),
+      one.reasons.map(({ place, act }) => ['navigation-further-link', `1.${place}`, act ? [{ act: 'unmark', path: `1.${place}`, mark: 'a' }] : []]), one.kind);
+  }
+  // Every element of the core's stands in a card above, but the one this site's pages do not take, a leaf with no body
+  // as a form is: an element the core adds fails here until a card holds it.
+  assert.deepEqual(Object.keys(rules.elements).filter((name) => !shown.has(name)), ['consent-objection']);
+  if (!existsSync(join(site, 'dist/pages/links/index.html'))) {
+    const built = await build('dist');
+    assert.equal(built.status, 0, built.output);
+  }
+  const html = main(readFileSync(join(site, 'dist/pages/links/index.html'), 'utf8'));
+  // Each card from its own tag on, a card's eyebrow and its picture standing before its heading.
+  const cards = html.split(/(?=<article class="kn-card")/);
+  for (const one of CARD_BLOCKS) {
+    const card = cards.map((from) => new RegExp(`^<article class="kn-card" data-kn-variant="link"[^>]*>.*?<h3 class="kn-card-heading"[^>]*><a( class="kn-card-link")? href="/a/">${one.kind}</a>`, 's').exec(from)).find(Boolean);
+    assert.ok(card, `${one.kind}: a card`);
+    assert.equal(card[1] !== undefined, one.reasons.length === 0, `${one.kind}: a link as a whole only where no block of it holds a link`);
+  }
 });
 
 // A page of the kind the demo's are, an opening over bands of cards and a call to action, with three of them written

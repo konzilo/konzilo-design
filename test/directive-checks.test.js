@@ -6,6 +6,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { componentProblems } from '../src/directives/checks.js';
+import { BLOCK_TYPES, cardBlocks, cardsOf } from './helpers/card-blocks.js';
+import { renderMarkdown } from './helpers/konzilo-body.js';
 import components from '../src/directives/components.json' with { type: 'json' };
 
 const text = (value) => ({ type: 'text', value });
@@ -19,6 +21,9 @@ const item = (parts, sub) => ({ checked: null, children: inline([].concat(parts)
 const list = (...items) => ({ type: 'list', ordered: false, items });
 const gallery = () => ({ type: 'gallery', images: [image('One'), image('Two')], caption: null });
 const quote = () => ({ type: 'quote', children: [p('We stop to see what has grown.')] });
+// A table as the core's model holds one of either form: a row of header cells, rows of cells, each cell its inline nodes.
+const cell = (...parts) => ({ children: inline(parts) });
+const table = (head, ...body) => ({ type: 'table', caption: null, note: null, align: head.map(() => null), head, body, foot: [] });
 const directive = (name, attributes = {}, children = []) => ({ type: 'directive', element: name === 'list' ? 'list-directive' : name, name, attributes, children });
 const leaf = (name, ...parts) => ({ type: 'directive', element: name, name, attributes: {}, label: inline(parts) });
 const actions = (...items) => directive('list', { type: 'actions' }, [list(...(items.length ? items : [item(strong(a('/contact/', 'Book a visit')))]))]);
@@ -356,6 +361,70 @@ test('cards that lead on: markers are refused at the setting, and a heading with
   // Taking out the type is offered only where the cards it leaves are no steps with a setting steps drop.
   refused('cards', { ...type, markers: '1', symbol: 'item' }, [h(3, a('/a/', 'A page')), image('A')], markers());
   refused('cards', { ...type, markers: 'heading', picture: 'behind' }, [h(3, a('/a/', 'A page')), image('A')], markers());
+});
+
+// A table's cells have no place of their own, and the core's field takes no link out of one, so a table that holds a
+// link in a card that leads on is told once, on the table, with nothing to do.
+test('cards that lead on: a table that holds a link is refused on the table, once, with no act', () => {
+  const type = { type: 'navigation' };
+  const further = { name: 'navigation-further-link', block: '2' };
+  // The issue's own body (konzilo/konzilo-design#79): a link in a cell.
+  refused('cards', type, [h(2, a('/one/', 'One')), table([cell('A'), cell('B')], [cell(a('/x/', 'x')), cell('y')])], [further]);
+  // However many of its cells hold one, in its header, its rows and its footer.
+  refused('cards', type, [h(3, a('/a/', 'A page')), { ...table([cell(a('/x/', 'A')), cell('B')], [cell(a('/y/', 'x')), cell(strong(a('/z/', 'y')))]), foot: [[cell('Sum'), cell(a('/s/', 'z'))]] }], [further]);
+  // A table with no link leaves the card a link as a whole.
+  none('cards', type, [h(3, a('/a/', 'A page')), table([cell('A'), cell('B')], [cell('x'), cell('y')])]);
+  // Its caption and the note under it are the table's too.
+  refused('cards', type, [h(3, a('/a/', 'A page')), { ...table([cell('A')], [cell('x')]), caption: inline(['See ', a('/b/', 'also')]) }], [further]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), { ...table([cell('A')], [cell('x')]), note: inline(['Source: ', a('/b/', 'the survey')]) }], [further]);
+  // In a component within the card it stands on the table there.
+  refused('cards', type, [h(3, a('/a/', 'A page')), directive('aside', {}, [p('Plain.'), table([cell('A')], [cell(a('/x/', 'x'))])])], [{ ...further, block: '2.2' }]);
+});
+
+// What else the core draws with a link in it, which would keep the card from being a link as a whole as a link in a
+// text does: the source of a quotation, which has no place of its own.
+test('cards that lead on: a quotation whose source holds a link is refused on the quotation, with no act', () => {
+  const type = { type: 'navigation' };
+  const further = (block) => ({ name: 'navigation-further-link', block });
+  const cited = (...paragraphs) => ({ type: 'quote', children: paragraphs, citation: inline([a('/b/', 'A. Gardener')]) });
+  refused('cards', type, [h(3, a('/a/', 'A page')), cited(p('We stop to see what has grown.'))], [further('2')]);
+  // A paragraph of it that holds one is told at its own place, before the source, as they are written.
+  refused('cards', type, [h(3, a('/a/', 'A page')), cited(p('Plain.'), p('See ', a('/c/', 'also')))], [further('2.2'), further('2')]);
+  none('cards', type, [h(3, a('/a/', 'A page')), { type: 'quote', children: [p('Plain.')], citation: inline(['A. Gardener']) }]);
+  none('cards', type, [h(3, a('/a/', 'A page')), { type: 'quote', children: [p('Plain.')], citation: null }]);
+});
+
+// A footnote's mark is drawn as a link to its note, and an embed holds the link to its address beside its player.
+// Neither is a mark the core's field takes out of a text, so there is nothing to do but to take it away by hand, and
+// taking the links out of a text that holds a footnote's mark too would leave the reason standing.
+test('cards that lead on: a footnote\'s mark and an embed are links too, refused at their places with no act', () => {
+  const type = { type: 'navigation' };
+  const further = (block) => ({ name: 'navigation-further-link', block });
+  const mark = { type: 'footnote', n: 1 };
+  refused('cards', type, [h(3, a('/a/', 'A page')), p('Its text.', mark)], [further('2')]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), list(item('Plain'), item(['Words.', mark]), item('Above', list(item(['Below.', mark]))))], [further('2.2'), further('2.3')]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), p('See ', a('/b/', 'also'), '.', mark)], [further('2')]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), directive('aside', {}, [p('Its text.', mark)])], [further('2.1')]);
+  const embed = { type: 'embed', address: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' };
+  refused('cards', type, [h(3, a('/a/', 'A page')), p('Its text.'), embed], [further('3')]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), directive('aside', {}, [embed])], [further('2.1')]);
+});
+
+// The check reads the editor's tree before anything is drawn, and the card what the core drew of it, for a link
+// (render.js, card()), so the two cannot share one statement of where a link is. They are held to each other here: for
+// every kind of block the core can hand a card, the check gives the reason where the card is drawn as no link as a
+// whole, and nowhere else.
+test('cards that lead on: for every kind of block, the check gives a further link exactly where the card is drawn as no link as a whole', () => {
+  const kinds = cardBlocks();
+  assert.deepEqual([...new Set(kinds.flatMap((one) => one.blocks.map((block) => block.type)))].sort(), [...BLOCK_TYPES].sort(), 'every type of block the core has');
+  for (const one of kinds) {
+    const reasons = one.reasons.map(({ place, act }) => ({ name: 'navigation-further-link', block: place, ...(act ? { acts: [{ act: 'unmark', path: place, mark: 'a' }] } : {}) }));
+    refused('cards', { type: 'navigation' }, [h(3, a('/a/', one.kind)), ...one.blocks], reasons);
+    const html = renderMarkdown(cardsOf([one]));
+    const [, whole] = /<h3 class="kn-card-heading"[^>]*><a( class="kn-card-link")? href="\/a\/">/.exec(html) ?? assert.fail(`${one.kind}: a card`);
+    assert.equal(whole !== undefined, reasons.length === 0, `${one.kind}: drawn as ${whole ? 'a' : 'no'} link as a whole`);
+    assert.equal(/<article class="kn-card" data-kn-variant="link" data-kn-surface="[^"]*">/.test(html), reasons.length === 0, `${one.kind}: the look of a link card`);
+  }
 });
 
 // Numbered cards and cards marked by their headings are drawn as steps, which have no picture behind their text and no
