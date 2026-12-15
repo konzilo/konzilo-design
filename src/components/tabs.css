@@ -6,7 +6,9 @@
   .kn-tabs-label { margin-block-end: 0.5em; color: var(--kn-text-muted); }
   .kn-tabs-label > * { margin: 0; }
   /* What stands under the label, drawn as written (issue #78): running text keeps the reading measure, as in a
-     section's body, and the row of tabs stands as far under it as tabs stand under a paragraph before them. */
+     section's body, and the row of tabs stands as far under it as tabs stand under a paragraph before them. Cards
+     that lead on and Logos have a like part, each in its own stylesheet, since each is taken by itself too
+     (`components/*`), and each sets its part in its own layout. */
   .kn-tabs-intro { min-inline-size: 0; margin-block-end: 1.5em; }
   .kn-tabs-intro > :where(p, ul, ol, dl, blockquote):where(:not([class])) { max-inline-size: var(--kn-layout-narrow); }
   .kn-tabs-item { min-inline-size: 0; }

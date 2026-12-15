@@ -6,6 +6,7 @@ import test, { after, before as beforeAll } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright-core';
+import { a, h, image, item, leaf, list, p, quote } from './helpers/body-model.js';
 import { renderMarkdown } from './helpers/konzilo-body.js';
 import { componentProblems } from '../src/directives/checks.js';
 import { derive, defaultInputs } from '../src/generator/index.js';
@@ -203,31 +204,23 @@ test('what is drawn for an intro is valid HTML: no block inside a paragraph and 
   }
 });
 
-// The core's body model of a block (its src/format/body.js), as the check is handed it.
-const words = (value) => [{ type: 'text', value }];
-const paragraph = (value) => ({ type: 'paragraph', children: words(value) });
-const heading = (level, value, href) => ({ type: 'heading', level, anchor: null, children: href ? [{ type: 'link', href, target: null, rel: null, children: words(value) }] : words(value) });
-const listOf = (...items) => ({ type: 'list', ordered: false, items: items.map((value) => ({ checked: null, children: words(value), list: null })) });
-const quotation = (value) => ({ type: 'quote', children: [paragraph(value)] });
-const picture = (alt) => ({ type: 'image', alt, src: '../media/example.webp', caption: null });
-const textRole = (name, value) => ({ type: 'directive', element: name, name, attributes: {}, label: words(value) });
-const logosList = () => ({ type: 'list', ordered: false, items: [{ checked: null, children: [{ type: 'image', alt: 'A name', src: '../media/a.svg' }], list: null }] });
-
 test('the check has no reason for what stands where the label of the three is written, and a table of contents keeps its two', () => {
+  const quotation = quote([p('A quotation')]);
   const intros = [
-    [listOf('A list', 'Second')], [quotation('A quotation')], [picture('A bed')], [paragraph('Words'), listOf('A list')], [paragraph('Words'), paragraph('More words')],
-    [textRole('eyebrow', 'An eyebrow'), quotation('A quotation')], [textRole('small', 'Small print')], [quotation('A quotation'), paragraph('Words'), picture('A bed')],
+    [list(item('A list'), item('Second'))], [quotation], [image('A bed')], [p('Words'), list(item('A list'))], [p('Words'), p('More words')],
+    [leaf('eyebrow', 'An eyebrow'), quotation], [leaf('small', 'Small print')], [quotation, p('Words'), image('A bed')],
   ];
   for (const intro of intros) {
-    assert.deepEqual(componentProblems('tabs', {}, [...intro, heading(2, 'One'), paragraph('Text one.')]), []);
-    assert.deepEqual(componentProblems('cards', { type: 'navigation' }, [...intro, heading(3, 'A page', '/a/')]), []);
+    assert.deepEqual(componentProblems('tabs', {}, [...intro, h(2, 'One'), p('Text one.')]), []);
+    assert.deepEqual(componentProblems('cards', { type: 'navigation' }, [...intro, h(3, a('/a/', 'A page'))]), []);
   }
   // A list written before the logos is the list that is drawn, so a list of logos' intro holds none.
-  for (const intro of [[heading(3, 'Trusted by')], [quotation('A quotation')], [paragraph('Words'), heading(3, 'Trusted by'), paragraph('More words')], [textRole('eyebrow', 'An eyebrow'), heading(2, 'Trusted by')], [picture('A bed')]]) {
-    assert.deepEqual(componentProblems('list', { type: 'logos' }, [...intro, logosList()]), []);
+  const logos = list(item(image('A name', '../media/a.svg')));
+  for (const intro of [[h(3, 'Trusted by')], [quotation], [p('Words'), h(3, 'Trusted by'), p('More words')], [leaf('eyebrow', 'An eyebrow'), h(2, 'Trusted by')], [image('A bed')]]) {
+    assert.deepEqual(componentProblems('list', { type: 'logos' }, [...intro, logos]), []);
   }
-  assert.deepEqual(componentProblems('toc', {}, [listOf('A list'), paragraph('More words'), heading(3, 'One')]), [{ name: 'label-not-paragraph', block: '1' }, { name: 'before-first-heading', block: '2' }]);
-  assert.deepEqual(componentProblems('toc', {}, [textRole('small', 'In depth'), heading(3, 'One')]), []);
+  assert.deepEqual(componentProblems('toc', {}, [list(item('A list')), p('More words'), h(3, 'One')]), [{ name: 'label-not-paragraph', block: '1' }, { name: 'before-first-heading', block: '2' }]);
+  assert.deepEqual(componentProblems('toc', {}, [leaf('small', 'In depth'), h(3, 'One')]), []);
 });
 
 // ---------- The stylesheets, in every engine Playwright has here ----------

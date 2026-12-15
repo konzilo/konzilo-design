@@ -32,7 +32,10 @@
   /* A list under a value looks as a list in body text does: in the body's text style, where the value itself stands
      out, with the design's bullets or numbers hanging before its items, each level set in under the words it belongs
      to. It stands close under the value's own words, nearer them than the next pair. A part that sets its lists
-     small, such as a fact box, keeps this one small too, which is why the text style yields to it. */
+     small, such as a fact box, keeps this one small too, which is why the text style yields to it. The rules under
+     the text style say again what body-text.css says, and what description-list.css says of a description's list:
+     this list stands where Body Text does not reach too, as in a card, and each component's stylesheet is taken by
+     itself as well as with the others (`components/*`), so each carries its own, at its own selector's weight. */
   :where(.kn-value-list-value) > :is(ul, ol) {
     font-family: var(--kn-typeface-main);
     font-size: var(--kn-type-body-size);

@@ -1,31 +1,17 @@
 // The checks a site names under `componentChecks` (src/directives/checks.js): componentProblems() on the Konzilo core's
 // body model of a directive's blocks, each reason by its name, with the setting or the block it is about and the acts
 // that would put it right, and each pass. A reason's texts are components.json's, held to the check here. The model's
-// shapes and the shape of a reason are the core's (its src/format/body.js and src/intake/component-checks.js), written
-// out here; test/konzilo-build.test.js runs every reason through the core where it is at hand.
+// shapes and the shape of a reason are the core's (its src/format/body.js and src/intake/component-checks.js), the
+// model's written out in helpers/body-model.js and a reason's here; test/konzilo-build.test.js runs every reason through the core where it is at hand.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { componentProblems } from '../src/directives/checks.js';
+import { a, cell, directive, footnote, h, image, inline, item, leaf, list, p, quote, strong, table } from './helpers/body-model.js';
 import { BLOCK_TYPES, cardBlocks, cardsOf } from './helpers/card-blocks.js';
 import { renderMarkdown } from './helpers/konzilo-body.js';
 import components from '../src/directives/components.json' with { type: 'json' };
 
-const text = (value) => ({ type: 'text', value });
-const inline = (parts) => parts.map((part) => (typeof part === 'string' ? text(part) : part));
-const p = (...parts) => ({ type: 'paragraph', children: inline(parts) });
-const h = (level, ...parts) => ({ type: 'heading', level, anchor: null, children: inline(parts) });
-const a = (href, ...parts) => ({ type: 'link', href, target: null, rel: null, children: inline(parts) });
-const strong = (...parts) => ({ type: 'strong', children: inline(parts) });
-const image = (alt) => ({ type: 'image', alt, src: '../media/example.webp', caption: null });
-const item = (parts, sub) => ({ checked: null, children: inline([].concat(parts)), list: sub ?? null });
-const list = (...items) => ({ type: 'list', ordered: false, items });
 const gallery = () => ({ type: 'gallery', images: [image('One'), image('Two')], caption: null });
-const quote = () => ({ type: 'quote', children: [p('We stop to see what has grown.')] });
-// A table as the core's model holds one of either form: a row of header cells, rows of cells, each cell its inline nodes.
-const cell = (...parts) => ({ children: inline(parts) });
-const table = (head, ...body) => ({ type: 'table', caption: null, note: null, align: head.map(() => null), head, body, foot: [] });
-const directive = (name, attributes = {}, children = []) => ({ type: 'directive', element: name === 'list' ? 'list-directive' : name, name, attributes, children });
-const leaf = (name, ...parts) => ({ type: 'directive', element: name, name, attributes: {}, label: inline(parts) });
 const actions = (...items) => directive('list', { type: 'actions' }, [list(...(items.length ? items : [item(strong(a('/contact/', 'Book a visit')))]))]);
 
 const none = (name, attributes, blocks) => assert.deepEqual(componentProblems(name, attributes, blocks), [], `${name} passes`);
@@ -402,16 +388,16 @@ test('cards that lead on: a quotation whose source holds a link is refused on th
 // reason stood there from the start, so the act trades nothing.
 test('cards that lead on: a footnote\'s mark and an embed are links too, each refused at its place with no act, in words of its own', () => {
   const type = { type: 'navigation' };
-  const footnote = (block) => ({ name: 'navigation-footnote', block });
-  const mark = { type: 'footnote', n: 1 };
-  refused('cards', type, [h(3, a('/a/', 'A page')), p('Its text.', mark)], [footnote('2')]);
-  refused('cards', type, [h(3, a('/a/', 'A page')), list(item('Plain'), item(['Words.', mark]), item('Above', list(item(['Below.', mark]))))], [footnote('2.2'), footnote('2.3')]);
-  refused('cards', type, [h(3, a('/a/', 'A page')), p('See ', a('/b/', 'also'), '.', mark)], [{ name: 'navigation-further-link', block: '2', acts: [{ act: 'unmark', path: '2', mark: 'a' }] }, footnote('2')]);
-  refused('cards', type, [h(3, a('/a/', 'A page')), directive('aside', {}, [p('Its text.', mark)])], [footnote('2.1')]);
+  const marked = (block) => ({ name: 'navigation-footnote', block });
+  const mark = footnote();
+  refused('cards', type, [h(3, a('/a/', 'A page')), p('Its text.', mark)], [marked('2')]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), list(item('Plain'), item(['Words.', mark]), item('Above', list(item(['Below.', mark]))))], [marked('2.2'), marked('2.3')]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), p('See ', a('/b/', 'also'), '.', mark)], [{ name: 'navigation-further-link', block: '2', acts: [{ act: 'unmark', path: '2', mark: 'a' }] }, marked('2')]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), directive('aside', {}, [p('Its text.', mark)])], [marked('2.1')]);
   // In a table and in a quotation's source it stands on the block that holds it, beside that block's own reason.
-  refused('cards', type, [h(3, a('/a/', 'A page')), table([cell('A')], [cell('x', mark)])], [footnote('2')]);
-  refused('cards', type, [h(3, a('/a/', 'A page')), table([cell('A')], [cell(a('/x/', 'x'), mark)])], [{ name: 'navigation-table-link', block: '2' }, footnote('2')]);
-  refused('cards', type, [h(3, a('/a/', 'A page')), { type: 'quote', children: [p('Plain.')], citation: inline(['A. Gardener', mark]) }], [footnote('2')]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), table([cell('A')], [cell('x', mark)])], [marked('2')]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), table([cell('A')], [cell(a('/x/', 'x'), mark)])], [{ name: 'navigation-table-link', block: '2' }, marked('2')]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), { type: 'quote', children: [p('Plain.')], citation: inline(['A. Gardener', mark]) }], [marked('2')]);
   const embed = { type: 'embed', address: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' };
   refused('cards', type, [h(3, a('/a/', 'A page')), p('Its text.'), embed], [{ name: 'navigation-embed', block: '3' }]);
   refused('cards', type, [h(3, a('/a/', 'A page')), directive('aside', {}, [embed])], [{ name: 'navigation-embed', block: '2.1' }]);
