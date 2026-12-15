@@ -244,9 +244,10 @@ function linkPlaces(block, place, reach = true) {
 // Cards (directives.md, `cards`). Those that lead on are link cards, each a link as a whole by the one link in its
 // heading, with an arrow and no marker: markers would be dropped, a heading with no link would leave a link card that
 // leads nowhere, a further link in the heading would lie under the card's own, and a link anywhere else in the card
-// would keep the card from being one, each place by the reason that names what holds the link (linkPlaces()). Numbered cards and cards marked by their headings are steps, which have no
-// picture behind their text and no symbol, so those settings would be dropped. A picture in a step, a card with no
-// picture for its symbol and words beside the link in a heading are drawn as written, and have no reason.
+// would keep the card from being one, each place by the reason that names what holds the link (linkPlaces()). Numbered
+// cards and cards marked by their headings are steps, which have no picture behind their text and no symbol, so those
+// settings would be dropped. A picture in a step, a card with no picture for its symbol and words beside the link in a
+// heading are drawn as written, and have no reason.
 function cards(attributes, blocks, items) {
   const reasons = [];
   // Cards that lead on are never steps, so their markers are refused once and not as steps'.
