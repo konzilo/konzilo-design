@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A card that leads on, in `:::cards{type="navigation"}`, is refused with *Further link in a link card*, `navigation-further-link`, for every link that keeps it from being a link as a whole, where a link outside its texts was drawn with no reason given: the card stood without the look of a link card, clicked only on its heading's words, and the editor was not told why. The reason now stands on a table that holds a link in a cell, in its caption or in the note under it, once however many it holds; on a quotation whose source holds one; on a text that holds a footnote's mark, which is drawn as a link to its note; and on an embed, whose panel holds the link to its address. None of these has a button, so the editor takes the link, the mark or the embed out by hand, and a text that holds a footnote's mark beside a link is no longer offered to have its links taken out, which would leave the reason standing. A table with no link leaves its card a link as a whole, as before, and what the cards draw is unchanged (#79).
+
 ## [0.33.0] – 2026-12-14
 
 ### Changed

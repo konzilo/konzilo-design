@@ -6,9 +6,10 @@
 // The core's intake calls componentProblems(name, attributes, blocks) for each of the site's components it reads, and
 // refuses the post for each reason given. `blocks` is the core's body model of a container's blocks (its
 // src/format/body.js): `paragraph`, `heading { level, anchor }`, `list { ordered, items }`, `image`, `gallery`,
-// `directive { element, name, attributes, children | label }`, `embed`, `table`, `quote` and `code`, inline nodes as
-// `text`, `strong`, `em`, `link { href }`, `image { alt, src }` and the like. A component of a site's own, which this
-// package does not know, passes; a site with components of its own names a module of its own, which may ask this.
+// `directive { element, name, attributes, children | label }`, `embed`, `table`, `quote`, `code` and `block-math`,
+// inline nodes as `text`, `strong`, `em`, `link { href }`, `footnote`, `image { alt, src }` and the like. A component of
+// a site's own, which this package does not know, passes; a site with components of its own names a module of its own,
+// which may ask this.
 //
 // A reason is given by name, in the shape the core takes one (its content-format.md, What a component's check gives):
 //
@@ -194,19 +195,37 @@ function contents(blocks, [label, ...further]) {
   return reasons;
 }
 
-// Where a block holds links, each place as the core counts it, `2.1` the first of what the second block holds, with
-// whether the core's field takes the links out of the text there (its src/cms/structure/acts.js): a paragraph, a
-// heading and a text role by itself; a list by each item that holds one, with the items under it, which the field
-// holds as the item's own text; a component by the blocks it holds; and a quotation by its paragraphs, with nothing to
-// do, since the field holds a quotation as one text and takes no mark out of it. A leaf of a site's own, whose body
-// this package does not know, is a place with nothing to do. No other block is read.
+// What the core draws as a link, <a>, among inline nodes: a link, and a footnote's mark, which leads to its note.
+const drawnLinksIn = (nodes = []) => nodes.flatMap((node) => (node.type === 'link' || node.type === 'footnote' ? [node] : drawnLinksIn(node.children)));
+
+// Where a block holds what the core draws as a link, each place as the core counts it, `2.1` the first of what the
+// second block holds, with whether the core's field takes the links out of the text there (its
+// src/cms/structure/acts.js): a paragraph, a heading and a text role by itself; a list by each item that holds one,
+// with the items under it, which the field holds as the item's own text; a component by the blocks it holds; and a
+// quotation by its paragraphs, with nothing to do, since the field holds a quotation as one text and takes no mark out
+// of it. What has no place of its own stands on the block that holds it, with nothing to do: a table for its cells, its
+// caption and its note, a quotation for its source, and an embed, which holds the link to its address beside its
+// player. A leaf of a site's own, whose body this package does not know, is a place with nothing to do, and so is a
+// text that holds a footnote's mark, which is no mark of the field's and would stand when the links were taken out.
+// The rest of the core's blocks hold no link: a picture and a gallery, whose captions take none, code and a formula.
+// What a card draws by is render.js's card(), which reads the tree for an <a>; directive-checks.test.js holds the two
+// to each other for every kind of block.
 function linkPlaces(block, place, reach = true) {
   const within = (held) => held.flatMap((one, index) => linkPlaces(one, `${place}.${index + 1}`, reach && block.type !== 'quote'));
-  if (block.type === 'paragraph' || block.type === 'heading') return linksIn(block.children).length ? [{ place, unmark: reach }] : [];
-  if (block.type === 'list') return block.items.flatMap((item, index) => (linksIn(itemInline(item)).length ? [{ place: `${place}.${index + 1}`, unmark: reach }] : []));
-  if (block.type === 'quote') return within(block.children ?? []);
+  const text = (nodes, at, unmark) => {
+    const drawn = drawnLinksIn(nodes);
+    return drawn.length ? [{ place: at, unmark: unmark && drawn.every((node) => node.type === 'link') }] : [];
+  };
+  if (block.type === 'paragraph' || block.type === 'heading') return text(block.children, place, reach);
+  if (block.type === 'list') return block.items.flatMap((item, index) => text(itemInline(item), `${place}.${index + 1}`, reach));
+  if (block.type === 'table') {
+    const cells = [block.head, ...block.body, ...block.foot].flat().map((cell) => cell.children);
+    return text([block.caption ?? [], block.note ?? [], ...cells].flat(), place, false);
+  }
+  if (block.type === 'quote') return [...within(block.children ?? []), ...text(block.citation ?? [], place, false)];
+  if (block.type === 'embed') return [{ place, unmark: false }];
   if (block.type !== 'directive') return [];
-  if (block.label) return linksIn(block.label).length ? [{ place, unmark: reach && isTextRole(block) }] : [];
+  if (block.label) return text(block.label, place, reach && isTextRole(block));
   return within(block.children ?? []);
 }
 
