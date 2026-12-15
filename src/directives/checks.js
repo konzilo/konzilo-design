@@ -206,48 +206,46 @@ function contents(blocks, [label, ...further]) {
   return reasons;
 }
 
-// Where a block holds what the core draws as a link, each place as the core counts it, `2.1` the first of what the
-// second block holds, with the reason that stands there, by its name, and whether the core's field takes the links out
-// of the text there (its src/cms/structure/acts.js). A link an editor wrote in a text is `navigation-further-link`: in
-// a paragraph, a heading and a text role by itself; in a list by each item that holds one, with the items under it,
-// which the field holds as the item's own text; in a component by the blocks it holds; in a quotation by its
-// paragraphs, with nothing to do, since the field holds a quotation as one text and takes no mark out of it; and in a
-// leaf of a site's own, whose body this package does not know, with nothing to do either. What holds a link otherwise
-// has a reason of its own, whose texts name it, and nothing to do by a button: a table, for its cells, its caption and
-// its note, which have no place of their own; a quotation, for its source; a footnote's mark, which the core draws as a
-// link to its note, on the text that holds it; and an embed, which holds the link to its address beside its player.
-// A text that holds a link and a footnote's mark is given both, so its links are taken out as any text's. The rest of
-// the core's blocks hold no link: a picture and a gallery, whose captions take none, code and a formula. What a card
-// draws by is render.js's card(), which reads the tree for an <a>; directive-checks.test.js holds the two to each other
-// for every kind of block.
-const FURTHER_LINK = 'navigation-further-link';
+// Where a block holds what the core draws as a link, <a>, each place as the core counts it, `2.1` the first of what the
+// second block holds, with whether the core's field takes the links out of the text there (its
+// src/cms/structure/acts.js): a paragraph, a heading and a text role by itself; a list by each item that holds one,
+// with the items under it, which the field holds as the item's own text; a component by the blocks it holds; and a
+// quotation by its paragraphs, with nothing to do, since the field holds a quotation as one text and takes no mark out
+// of it. What has no place of its own stands on the block that holds it, with nothing to do: a table for its cells, its
+// caption and its note, a quotation for its source, and an embed, which holds the link to its address beside its
+// player. A leaf of a site's own, whose body this package does not know, is a place with nothing to do, and so is a
+// text that holds a footnote's mark, which the core draws as a link to its note: it is no mark of the field's and
+// would stand when the links were taken out, and the reason with it. Every place is given the one reason,
+// `navigation-further-link`, with its texts as they are, as issue #79 settled it. The rest of the core's blocks hold no
+// link: a picture and a gallery, whose captions take none, code and a formula. What a card draws by is render.js's
+// card(), which reads the tree for an <a>; directive-checks.test.js holds the two to each other for every kind of
+// block.
 function linkPlaces(block, place, reach = true) {
   const within = (held) => held.flatMap((one, index) => linkPlaces(one, `${place}.${index + 1}`, reach && block.type !== 'quote'));
-  // The places a run of inline nodes gives: one for the links written in it, by `name`, and one for a footnote's mark.
-  const placesIn = (nodes, at, name, unmark = false) => [
-    ...(linksIn(nodes).length ? [{ place: at, name, unmark }] : []),
-    ...(footnotesIn(nodes).length ? [{ place: at, name: 'navigation-footnote', unmark: false }] : []),
-  ];
-  if (block.type === 'paragraph' || block.type === 'heading') return placesIn(block.children, place, FURTHER_LINK, reach);
-  if (block.type === 'list') return block.items.flatMap((item, index) => placesIn(itemInline(item), `${place}.${index + 1}`, FURTHER_LINK, reach));
+  // The place of a run of inline nodes, where it holds a link or a footnote's mark: one place, however many it holds.
+  const placesIn = (nodes, at, unmark = false) => {
+    const marks = footnotesIn(nodes).length;
+    return linksIn(nodes).length || marks ? [{ place: at, unmark: unmark && !marks }] : [];
+  };
+  if (block.type === 'paragraph' || block.type === 'heading') return placesIn(block.children, place, reach);
+  if (block.type === 'list') return block.items.flatMap((item, index) => placesIn(itemInline(item), `${place}.${index + 1}`, reach));
   if (block.type === 'table') {
     const cells = [block.head, ...block.body, ...block.foot].flat().map((cell) => cell.children);
-    return placesIn([block.caption ?? [], block.note ?? [], ...cells].flat(), place, 'navigation-table-link');
+    return placesIn([block.caption ?? [], block.note ?? [], ...cells].flat(), place);
   }
-  if (block.type === 'quote') return [...within(block.children ?? []), ...placesIn(block.citation ?? [], place, 'navigation-citation-link')];
-  if (block.type === 'embed') return [{ place, name: 'navigation-embed', unmark: false }];
+  if (block.type === 'quote') return [...within(block.children ?? []), ...placesIn(block.citation ?? [], place)];
+  if (block.type === 'embed') return [{ place, unmark: false }];
   if (block.type !== 'directive') return [];
-  if (block.label) return placesIn(block.label, place, FURTHER_LINK, reach && isTextRole(block));
+  if (block.label) return placesIn(block.label, place, reach && isTextRole(block));
   return within(block.children ?? []);
 }
 
 // Cards (directives.md, `cards`). Those that lead on are link cards, each a link as a whole by the one link in its
 // heading, with an arrow and no marker: markers would be dropped, a heading with no link would leave a link card that
 // leads nowhere, a further link in the heading would lie under the card's own, and a link anywhere else in the card
-// would keep the card from being one, each place by the reason that names what holds the link (linkPlaces()). Numbered
-// cards and cards marked by their headings are steps, which have no picture behind their text and no symbol, so those
-// settings would be dropped. A picture in a step, a card with no picture for its symbol and words beside the link in a
-// heading are drawn as written, and have no reason.
+// would keep the card from being one. Numbered cards and cards marked by their headings are steps, which have no
+// picture behind their text and no symbol, so those settings would be dropped. A picture in a step, a card with no
+// picture for its symbol and words beside the link in a heading are drawn as written, and have no reason.
 function cards(attributes, blocks, items) {
   const reasons = [];
   // Cards that lead on are never steps, so their markers are refused once and not as steps'.
@@ -263,8 +261,8 @@ function cards(attributes, blocks, items) {
       continue;
     }
     for (const block of [...item.before, ...item.blocks]) {
-      for (const { place, name, unmark } of linkPlaces(block, placeOf(blocks, block))) {
-        reasons.push({ name, block: place, ...(unmark ? { acts: [{ act: 'unmark', path: place, mark: 'a' }] } : {}) });
+      for (const { place, unmark } of linkPlaces(block, placeOf(blocks, block))) {
+        reasons.push({ name: 'navigation-further-link', block: place, ...(unmark ? { acts: [{ act: 'unmark', path: place, mark: 'a' }] } : {}) });
       }
     }
   }

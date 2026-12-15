@@ -350,11 +350,10 @@ test('cards that lead on: markers are refused at the setting, and a heading with
 });
 
 // A table's cells have no place of their own, and the core's field takes no link out of one, so a table that holds a
-// link in a card that leads on is told once, on the table, with nothing to do, by a reason of its own, whose texts
-// name the table and what an editor can do with it.
-test('cards that lead on: a table that holds a link is refused on the table, once, with no act, in words of its own', () => {
+// link in a card that leads on is told once, on the table, with nothing to do.
+test('cards that lead on: a table that holds a link is refused on the table, once, with no act', () => {
   const type = { type: 'navigation' };
-  const further = { name: 'navigation-table-link', block: '2' };
+  const further = { name: 'navigation-further-link', block: '2' };
   // The issue's own body (konzilo/konzilo-design#79): a link in a cell.
   refused('cards', type, [h(2, a('/one/', 'One')), table([cell('A'), cell('B')], [cell(a('/x/', 'x')), cell('y')])], [further]);
   // However many of its cells hold one, in its header, its rows and its footer.
@@ -369,63 +368,38 @@ test('cards that lead on: a table that holds a link is refused on the table, onc
 });
 
 // What else the core draws with a link in it, which would keep the card from being a link as a whole as a link in a
-// text does: the citation of a quote, its source, which has no place of its own.
-test('cards that lead on: a quotation whose source holds a link is refused on the quotation, with no act, in words of its own', () => {
+// text does: the source of a quotation, which has no place of its own.
+test('cards that lead on: a quotation whose source holds a link is refused on the quotation, with no act', () => {
   const type = { type: 'navigation' };
+  const further = (block) => ({ name: 'navigation-further-link', block });
   const cited = (...paragraphs) => ({ type: 'quote', children: paragraphs, citation: inline([a('/b/', 'A. Gardener')]) });
-  refused('cards', type, [h(3, a('/a/', 'A page')), cited(p('We stop to see what has grown.'))], [{ name: 'navigation-citation-link', block: '2' }]);
-  // A paragraph of it that holds one is told at its own place, before the source, as they are written, as a link in
-  // any text is.
-  refused('cards', type, [h(3, a('/a/', 'A page')), cited(p('Plain.'), p('See ', a('/c/', 'also')))], [{ name: 'navigation-further-link', block: '2.2' }, { name: 'navigation-citation-link', block: '2' }]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), cited(p('We stop to see what has grown.'))], [further('2')]);
+  // A paragraph of it that holds one is told at its own place, before the source, as they are written.
+  refused('cards', type, [h(3, a('/a/', 'A page')), cited(p('Plain.'), p('See ', a('/c/', 'also')))], [further('2.2'), further('2')]);
   none('cards', type, [h(3, a('/a/', 'A page')), { type: 'quote', children: [p('Plain.')], citation: inline(['A. Gardener']) }]);
   none('cards', type, [h(3, a('/a/', 'A page')), { type: 'quote', children: [p('Plain.')], citation: null }]);
 });
 
 // A footnote's mark is drawn as a link to its note, and an embed holds the link to its address beside its player.
-// Neither is a link an editor wrote, nor a mark the core's field takes out of a text, so each has a reason of its own,
-// whose texts name it and say what an editor can do with it, and nothing to do by a button. A text that holds a link
-// beside a footnote's mark is told of both at once, and its links are taken out as any text's are: the footnote's
-// reason stood there from the start, so the act trades nothing.
-test('cards that lead on: a footnote\'s mark and an embed are links too, each refused at its place with no act, in words of its own', () => {
+// Neither is a mark the core's field takes out of a text, so there is nothing to do but to take it away by hand, and
+// taking the links out of a text that holds a footnote's mark too would leave the reason standing.
+test('cards that lead on: a footnote\'s mark and an embed are links too, refused at their places with no act', () => {
   const type = { type: 'navigation' };
-  const marked = (block) => ({ name: 'navigation-footnote', block });
+  const further = (block) => ({ name: 'navigation-further-link', block });
   const mark = footnote();
-  refused('cards', type, [h(3, a('/a/', 'A page')), p('Its text.', mark)], [marked('2')]);
-  refused('cards', type, [h(3, a('/a/', 'A page')), list(item('Plain'), item(['Words.', mark]), item('Above', list(item(['Below.', mark]))))], [marked('2.2'), marked('2.3')]);
-  refused('cards', type, [h(3, a('/a/', 'A page')), p('See ', a('/b/', 'also'), '.', mark)], [{ name: 'navigation-further-link', block: '2', acts: [{ act: 'unmark', path: '2', mark: 'a' }] }, marked('2')]);
-  refused('cards', type, [h(3, a('/a/', 'A page')), directive('aside', {}, [p('Its text.', mark)])], [marked('2.1')]);
-  // In a table and in a quotation's source it stands on the block that holds it, beside that block's own reason.
-  refused('cards', type, [h(3, a('/a/', 'A page')), table([cell('A')], [cell('x', mark)])], [marked('2')]);
-  refused('cards', type, [h(3, a('/a/', 'A page')), table([cell('A')], [cell(a('/x/', 'x'), mark)])], [{ name: 'navigation-table-link', block: '2' }, marked('2')]);
-  refused('cards', type, [h(3, a('/a/', 'A page')), { type: 'quote', children: [p('Plain.')], citation: inline(['A. Gardener', mark]) }], [marked('2')]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), p('Its text.', mark)], [further('2')]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), list(item('Plain'), item(['Words.', mark]), item('Above', list(item(['Below.', mark]))))], [further('2.2'), further('2.3')]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), p('See ', a('/b/', 'also'), '.', mark)], [further('2')]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), directive('aside', {}, [p('Its text.', mark)])], [further('2.1')]);
   const embed = { type: 'embed', address: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' };
-  refused('cards', type, [h(3, a('/a/', 'A page')), p('Its text.'), embed], [{ name: 'navigation-embed', block: '3' }]);
-  refused('cards', type, [h(3, a('/a/', 'A page')), directive('aside', {}, [embed])], [{ name: 'navigation-embed', block: '2.1' }]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), p('Its text.'), embed], [further('3')]);
+  refused('cards', type, [h(3, a('/a/', 'A page')), directive('aside', {}, [embed])], [further('2.1')]);
 });
 
-// The words an editor reads on a place say what stands there and what can be done with it (WCAG 2.2, 3.3.1 and 3.3.3):
-// a reason whose words speak of a link in a text stands only where an editor wrote one, and each place that holds a
-// link otherwise names itself, in both languages, by the core's own word for it.
-test('cards that lead on: each reason for a further link names what holds it, and what to do with that', () => {
-  const { reasons } = components.cards;
-  const NAMED = {
-    'navigation-table-link': { en: /\bThis table\b.*\bcell\b.*\bcaption\b.*\bnote\b/, sv: /\bDen här tabellen\b.*\bcell\b.*\btabelltexten\b.*\btabellnoten\b/, how: { en: /\btable\b/, sv: /\btabellen\b/ } },
-    'navigation-citation-link': { en: /\bThis quote’s citation\b/, sv: /\bDet här citatets källa\b/, how: { en: /\bcitation\b.*\bquote\b/, sv: /\bkällan\b.*\bcitatet\b/ } },
-    'navigation-footnote': { en: /\bfootnote’s mark\b/, sv: /\bfotnots markering\b/, how: { en: /\bfootnote\b/, sv: /\bfotnoten\b/ } },
-    'navigation-embed': { en: /\bThis embed\b/, sv: /\bDen här inbäddningen\b/, how: { en: /\bembed\b/, sv: /\binbäddningen\b/ } },
-  };
-  for (const [name, { how, ...what }] of Object.entries(NAMED)) {
-    for (const language of ['en', 'sv']) {
-      assert.match(reasons[name].what[language], what[language], `${name}.what.${language}`);
-      assert.match(reasons[name].how[language], how[language], `${name}.how.${language}`);
-      // None says to take links out of a text, which is the button's words, and none of these has a button.
-      assert.doesNotMatch(reasons[name].how[language], /this text|den här texten/, `${name}.how.${language}`);
-      // Each begins as the reason for a link in a text does: what a link card is, and why it can hold no link.
-      assert.ok(reasons[name].what[language].startsWith(reasons['navigation-further-link'].what[language].split('. ')[0]), `${name}.what.${language}`);
-    }
-  }
-  // A link in a text keeps the words it had.
-  assert.deepEqual(reasons['navigation-further-link'], {
+// The reason's texts are those of 0.33.0 on every place it stands on, as issue #79 settled it for a table and for
+// whatever else holds a link.
+test('cards that lead on: a further link keeps the texts it had in 0.33.0', () => {
+  assert.deepEqual(components.cards.reasons['navigation-further-link'], {
     short: { en: 'Further link in a link card', sv: 'Ytterligare en länk i ett länkkort' },
     what: { en: 'A card of the type ‘navigation’ is a link as a whole, by the link in its heading, and a link cannot hold another. There is a link here too, so the card would not be drawn as a link: only the words of its heading would lead on.', sv: 'Ett kort av typen ”navigation” är en länk i sin helhet, genom länken i rubriken, och en länk kan inte innehålla en annan. Här finns också en länk, så kortet skulle inte ritas som en länk: bara rubrikens ord skulle leda vidare.' },
     how: { en: 'Take the links out of this text.', sv: 'Ta bort länkarna ur den här texten.' },
@@ -440,7 +414,7 @@ test('cards that lead on: for every kind of block, the check gives a further lin
   const kinds = cardBlocks();
   assert.deepEqual([...new Set(kinds.flatMap((one) => one.blocks.map((block) => block.type)))].sort(), [...BLOCK_TYPES].sort(), 'every type of block the core has');
   for (const one of kinds) {
-    const reasons = one.reasons.map(({ place, act, name }) => ({ name, block: place, ...(act ? { acts: [{ act: 'unmark', path: place, mark: 'a' }] } : {}) }));
+    const reasons = one.reasons.map(({ place, act }) => ({ name: 'navigation-further-link', block: place, ...(act ? { acts: [{ act: 'unmark', path: place, mark: 'a' }] } : {}) }));
     refused('cards', { type: 'navigation' }, [h(3, a('/a/', one.kind)), ...one.blocks], reasons);
     const html = renderMarkdown(cardsOf([one]));
     const [, whole] = /<h3 class="kn-card-heading"[^>]*><a( class="kn-card-link")? href="\/a\/">/.exec(html) ?? assert.fail(`${one.kind}: a card`);
@@ -687,7 +661,7 @@ test('each reason about one setting names it, and each about one block names tha
   const ABOUT = {
     section: { 'columns-blocks': 'body', 'centered-picture': 'align', 'centered-columns': 'align', 'centered-form': 'align', 'centered-accordion': 'align', 'centered-paragraphs': 'align', 'cta-columns': 'body', 'cta-centered': 'align', 'cta-after-actions': 'block' },
     list: { 'colors-without-logos': 'colors', 'no-list': 'component', 'further-list': 'block', 'action-more-than-link': 'block', 'logo-more-than-picture': 'block', 'note-list': 'block' },
-    cards: { 'no-headings': 'component', 'navigation-markers': 'markers', 'steps-picture': 'picture', 'steps-symbol': 'symbol', 'navigation-no-link': 'block', 'navigation-heading-links': 'block', 'navigation-further-link': 'block', 'navigation-table-link': 'block', 'navigation-citation-link': 'block', 'navigation-footnote': 'block', 'navigation-embed': 'block', 'people-markers': 'markers', 'people-picture': 'picture', 'people-symbol': 'symbol' },
+    cards: { 'no-headings': 'component', 'navigation-markers': 'markers', 'steps-picture': 'picture', 'steps-symbol': 'symbol', 'navigation-no-link': 'block', 'navigation-heading-links': 'block', 'navigation-further-link': 'block', 'people-markers': 'markers', 'people-picture': 'picture', 'people-symbol': 'symbol' },
     accordion: { 'no-headings': 'component' },
     tabs: { 'no-headings': 'component' },
     toc: { 'no-headings': 'component', 'label-not-paragraph': 'block', 'before-first-heading': 'block' },

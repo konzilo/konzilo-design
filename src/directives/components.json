@@ -360,38 +360,6 @@
         },
         "how": { "en": "Take the links out of this text.", "sv": "Ta bort länkarna ur den här texten." }
       },
-      "navigation-table-link": {
-        "short": { "en": "Link in a table in a link card", "sv": "Länk i en tabell i ett länkkort" },
-        "what": {
-          "en": "A card of the type ‘navigation’ is a link as a whole, by the link in its heading, and a link cannot hold another. This table holds a link, in a cell, in its caption or in its note, so the card would not be drawn as a link: only the words of its heading would lead on.",
-          "sv": "Ett kort av typen ”navigation” är en länk i sin helhet, genom länken i rubriken, och en länk kan inte innehålla en annan. Den här tabellen innehåller en länk, i en cell, i tabelltexten eller i tabellnoten, så kortet skulle inte ritas som en länk: bara rubrikens ord skulle leda vidare."
-        },
-        "how": { "en": "Take the links out of the table, or move the table out of the card.", "sv": "Ta bort länkarna ur tabellen, eller flytta ut tabellen ur kortet." }
-      },
-      "navigation-citation-link": {
-        "short": { "en": "Link in a quote’s citation in a link card", "sv": "Länk i ett citats källa i ett länkkort" },
-        "what": {
-          "en": "A card of the type ‘navigation’ is a link as a whole, by the link in its heading, and a link cannot hold another. This quote’s citation holds a link, so the card would not be drawn as a link: only the words of its heading would lead on.",
-          "sv": "Ett kort av typen ”navigation” är en länk i sin helhet, genom länken i rubriken, och en länk kan inte innehålla en annan. Det här citatets källa innehåller en länk, så kortet skulle inte ritas som en länk: bara rubrikens ord skulle leda vidare."
-        },
-        "how": { "en": "Take the link out of the citation, or move the quote out of the card.", "sv": "Ta bort länken ur källan, eller flytta ut citatet ur kortet." }
-      },
-      "navigation-footnote": {
-        "short": { "en": "Footnote in a link card", "sv": "Fotnot i ett länkkort" },
-        "what": {
-          "en": "A card of the type ‘navigation’ is a link as a whole, by the link in its heading, and a link cannot hold another. There is a footnote’s mark here, which is drawn as a link to the footnote, so the card would not be drawn as a link: only the words of its heading would lead on.",
-          "sv": "Ett kort av typen ”navigation” är en länk i sin helhet, genom länken i rubriken, och en länk kan inte innehålla en annan. Här finns en fotnots markering, som ritas som en länk till fotnoten, så kortet skulle inte ritas som en länk: bara rubrikens ord skulle leda vidare."
-        },
-        "how": { "en": "Take the footnote out, or move it to a text outside the card.", "sv": "Ta bort fotnoten, eller flytta den till en text utanför kortet." }
-      },
-      "navigation-embed": {
-        "short": { "en": "Embed in a link card", "sv": "Inbäddning i ett länkkort" },
-        "what": {
-          "en": "A card of the type ‘navigation’ is a link as a whole, by the link in its heading, and a link cannot hold another. This embed is drawn with a link to its address, so the card would not be drawn as a link: only the words of its heading would lead on.",
-          "sv": "Ett kort av typen ”navigation” är en länk i sin helhet, genom länken i rubriken, och en länk kan inte innehålla en annan. Den här inbäddningen ritas med en länk till sin adress, så kortet skulle inte ritas som en länk: bara rubrikens ord skulle leda vidare."
-        },
-        "how": { "en": "Move the embed out of the card, or take it out.", "sv": "Flytta ut inbäddningen ur kortet, eller ta bort den." }
-      },
       "people-markers": {
         "short": { "en": "Markers on people’s cards", "sv": "Markörer på personkort" },
         "what": {
