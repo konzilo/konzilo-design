@@ -149,7 +149,6 @@ test('every component has a typed wrapper; only the declared client entries, the
   assert.match(await readFile(new URL('LICENSE-tabler.txt', directory), 'utf8'), /MIT License/);
 });
 
-// Every Surface kind a band may take, and none, meets its own kind by the rule (band-space.test.js measures it).
 test('nothing the package writes on a page has autofocus, which a browser blocks in a frame from another origin, as a preview is', async () => {
   // Issue #80: Chromium and WebKit say so in the console for each page drawn in such a frame. What is to have the focus
   // as a dialog opens stands first in it of all that takes one (header.md, Panels). A comment may name the attribute,
@@ -163,6 +162,7 @@ test('nothing the package writes on a page has autofocus, which a browser blocks
   }
 });
 
+// Every Surface kind a band may take, and none, meets its own kind by the rule (band-space.test.js measures it).
 test('bands share one band\'s space on each supported identical Surface, and the hairline parts each', async () => {
   const source = await readFile(new URL('band.css', directory), 'utf8');
   const [plain, parted] = source.split('@container style(--kn-page-band-line: true)');
