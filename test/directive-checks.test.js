@@ -427,6 +427,62 @@ test('cards that lead on: for every kind of block, the check gives a further lin
   }
 });
 
+// The core asks for each component's reasons by itself, those of cards within a card too, and an act is done to the
+// one body both are written in. So an act of the outer cards' that takes the link out of an inner card's heading would
+// leave the inner cards with a card that leads nowhere: one reason traded for another, in another component. No such
+// act is offered: every act of either's reasons is done here, and neither has a reason after it that it had not.
+test('cards that lead on within a card that leads on: no act of either\'s reasons brings either a reason it had not', () => {
+  const type = { type: 'navigation' };
+  const unlinked = (path) => ({ act: 'unmark', path, mark: 'a' });
+  const further = (block, act = false) => ({ name: 'navigation-further-link', block, ...(act ? { acts: [unlinked(block)] } : {}) });
+  // Each: the inner cards, the blocks of the outer card they stand in, with where, and the reasons the outer cards get.
+  const within = (inner) => ({ inner, held: [inner], at: [1] });
+  const nested = [
+    // The link an inner card leads on by is the inner card's own: taken out, that card would lead nowhere.
+    { ...within(directive('cards', type, [h(4, a('/b/', 'Inner')), p('Its text.')])), reasons: [further('2.1')] },
+    // A further link in an inner card is refused by both, and either's act puts both right.
+    { ...within(directive('cards', type, [h(4, a('/b/', 'Inner')), p('See ', a('/c/', 'also'))])), reasons: [further('2.1'), further('2.2', true)] },
+    // Two links in an inner heading: with both taken out the inner card would hold none.
+    { ...within(directive('cards', type, [h(4, a('/b/', 'One'), ' and ', a('/c/', 'two'))])), reasons: [further('2.1')] },
+    // Inner cards with no heading are no cards, and lose nothing by the links in their words.
+    { ...within(directive('cards', type, [p('See ', a('/c/', 'also'))])), reasons: [further('2.1', true)] },
+    // Inner cards with markers may be made cards of no type, whose headings need no link.
+    { ...within(directive('cards', { ...type, markers: 'v' }, [h(4, a('/b/', 'Inner'))])), reasons: [further('2.1')] },
+    // Cards of no type within the card: a link in a heading of theirs is taken out as any other.
+    { ...within(directive('cards', {}, [h(4, a('/b/', 'Inner')), p('Its text.')])), reasons: [further('2.1', true)] },
+  ];
+  // As deep as a component within the card holds them.
+  const deep = directive('cards', type, [h(4, a('/b/', 'Inner'))]);
+  nested.push({ inner: deep, held: [directive('aside', {}, [p('Plain.'), deep])], at: [1, 2], reasons: [further('2.2.1')] });
+  const names = (reasons) => reasons.map((reason) => reason.name);
+  const times = (all, name) => all.filter((one) => one === name).length;
+  // No reason more of any name than there was.
+  const noNew = (had, left, at) => assert.deepEqual([...new Set(names(left))].filter((name) => times(names(left), name) > times(had, name)), [], at);
+  let acts = 0;
+  for (const { inner, held, at, reasons } of nested) {
+    const outer = { attributes: type, blocks: [h(3, a('/a/', 'A page')), ...held] };
+    refused('cards', outer.attributes, outer.blocks, reasons);
+    // The inner cards, in a copy of the outer's blocks after an act: at `at` among what the card holds after its heading.
+    const innerOf = (blocks) => at.slice(1).reduce((block, step) => block.children[step - 1], blocks[at[0]]);
+    const had = { outer: names(componentProblems('cards', outer.attributes, outer.blocks)), inner: names(componentProblems('cards', inner.attributes, inner.children)) };
+    const tried = (after, said) => {
+      const within = innerOf(after.blocks);
+      noNew(had.outer, componentProblems('cards', after.attributes, after.blocks), `${said}: the outer cards`);
+      noNew(had.inner, componentProblems('cards', within.attributes, within.children), `${said}: the inner cards`);
+      acts += 1;
+    };
+    for (const reason of componentProblems('cards', outer.attributes, outer.blocks)) for (const act of reason.acts ?? []) tried(done(act, outer), `the outer's ${reason.name}: ${JSON.stringify(act)}`);
+    for (const reason of componentProblems('cards', inner.attributes, inner.children)) for (const act of reason.acts ?? []) {
+      // An act of the inner cards' is done to them where they stand in the outer's body.
+      const after = structuredClone(outer);
+      const changed = done(act, { attributes: inner.attributes, blocks: inner.children });
+      Object.assign(innerOf(after.blocks), { attributes: changed.attributes, children: changed.blocks });
+      tried(after, `the inner's ${reason.name}: ${JSON.stringify(act)}`);
+    }
+  }
+  assert.ok(acts >= 6, `${acts} acts`);
+});
+
 // Where one part's drawing meets another's check. A list under a value or a description is drawn (issue #77), so a link
 // in it is on the page, within the card: the check tells of it on the item that holds it, and the card is no link as a
 // whole. What stands where the cards' label is written is drawn above the cards (issue #78) and is no card's, so a

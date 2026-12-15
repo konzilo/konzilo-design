@@ -20,7 +20,8 @@
 // `block` the block within the component it is about, where it is about one, by its place among `blocks`, from 1, a
 // list's item as `2.1`; and `acts` what would put it right where there is one plain way to: a setting taken out or set,
 // a block added, the links taken out of a text. The core gives each place as the body's own path, so nothing here
-// counts one. An act is given only where doing it brings no reason the directive did not have (componentProblems()).
+// counts one. An act is given only where doing it brings no reason the directive did not have, nor any directive it
+// holds (componentProblems()).
 //
 // A reason stays for what would otherwise be dropped or drawn wrong, and its texts say which: a setting the component
 // has no use for, and a block or a part of one it would leave out or draw elsewhere than written. Three kinds stay
@@ -316,10 +317,18 @@ function after(act, attributes, blocks) {
 
 const times = (reasons, name) => reasons.filter((reason) => reason.name === name).length;
 
+// The reasons of every directive among blocks, at any depth, each directive's by itself, in the order written: the
+// core asks for each component's own, and an act done to a component is done to the body those within it are written
+// in too.
+const reasonsWithin = (blocks) => blocks.flatMap((block) => (block.type === 'directive' && Array.isArray(block.children)
+  ? [reasonsOf(block.name, block.attributes ?? {}, block.children), ...reasonsWithin(block.children)]
+  : block.type === 'quote' ? reasonsWithin(block.children ?? []) : []));
+
 /**
  * The reasons a site cannot publish one of this package's directives as it is written, each by its name. An act is
- * offered only where doing it brings no reason the directive did not have: each is tried on what the check was handed,
- * and one that would trade its reason for another is left out.
+ * offered only where doing it brings no reason the directive did not have, nor any directive within it: each is tried
+ * on what the check was handed, and one that would trade its reason for another, the directive's own or that of a
+ * directive it holds, such as cards that lead on within a card, is left out.
  * @param {string} name The directive's name.
  * @param {Record<string, unknown>} attributes Its attributes, as written.
  * @param {object[]} blocks Its blocks, as the core's body model holds them; none for a leaf.
@@ -329,10 +338,12 @@ export function componentProblems(name, attributes = {}, blocks = []) {
   const own = Array.isArray(blocks) ? blocks : [];
   const written = attributes ?? {};
   const reasons = reasonsOf(name, written, own);
+  // No act adds or takes out a directive, so the directives within stand in the same order after one.
+  const had = [reasons, ...reasonsWithin(own)];
   return reasons.map(({ acts, ...reason }) => {
     const sound = (acts ?? []).filter((act) => {
-      const left = reasonsOf(name, ...after(act, written, own));
-      return left.every((one) => times(left, one.name) <= times(reasons, one.name));
+      const [settings, held] = after(act, written, own);
+      return [reasonsOf(name, settings, held), ...reasonsWithin(held)].every((left, at) => left.every((one) => times(left, one.name) <= times(had[at], one.name)));
     });
     return sound.length ? { ...reason, acts: sound } : reason;
   });
