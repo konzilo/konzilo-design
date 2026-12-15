@@ -1606,6 +1606,10 @@ const REASONS = [
   ['cards', 'navigation-no-link', ':::cards{type="navigation"}\n\n### [A page](/a/)\n\n### Another\n\nIts text.\n\n:::', '1.2', 'heading'],
   ['cards', 'navigation-heading-links', ':::cards{type="navigation"}\n\n### [A](/a/) and [B](/b/)\n\n:::', '1.1', 'heading'],
   ['cards', 'navigation-further-link', ':::cards{type="navigation"}\n\n### [A page](/a/)\n\nSee [also](/b/).\n\n:::', '1.2', 'paragraph', undefined, [{ act: 'unmark', path: '1.2', mark: 'a' }]],
+  ['cards', 'navigation-table-link', ':::cards{type="navigation"}\n\n### [A page](/a/)\n\n| A |\n|---|\n| [x](/x/) |\n\n:::', '1.2', 'table'],
+  ['cards', 'navigation-citation-link', ':::cards{type="navigation"}\n\n### [A page](/a/)\n\n> We stop to see what has grown.\n>\n> <cite>[A. Gardener](/b/)</cite>\n\n:::', '1.2', 'quote'],
+  ['cards', 'navigation-footnote', ':::cards{type="navigation"}\n\n### [A page](/a/)\n\nIts text.[^p]\n\n:::\n\n[^p]: A note.', '1.2', 'paragraph'],
+  ['cards', 'navigation-embed', ':::cards{type="navigation"}\n\n### [A page](/a/)\n\nhttps://www.youtube.com/watch?v=aqz-KE-bpKQ\n\n:::', '1.2', 'embed'],
   ['cards', 'people-markers', ':::cards{type="people" markers="v"}\n\n### Anna Lind\n\n:::', '1', 'cards', 'markers="v"', [unsetAt('markers')]],
   ['cards', 'people-picture', ':::cards{type="people" picture="behind"}\n\n### Anna Lind\n\n:::', '1', 'cards', 'picture="behind"', [unsetAt('picture')]],
   ['cards', 'people-symbol', ':::cards{type="people" symbol="heading"}\n\n### Anna Lind\n\n:::', '1', 'cards', 'symbol="heading"', [unsetAt('symbol')]],
@@ -1671,6 +1675,10 @@ test('each act the check offers, done by the core\'s structure field, puts its r
     ':::list{type="actions" colors="own"}\n\n- [Book a visit](/visit/)\n\n:::',
     ':::list{colors="own"}\n\n- ![A mark](../media/mark.svg) and its name\n\n:::',
     ':::list{colors="own"}\n\nOnly words.\n\n:::',
+    // Cards that lead on within a card that leads on: the link of an inner card's heading is that card's own.
+    card('### [A page](/a/)', ':::cards{type="navigation"}\n\n#### [Inner](/b/)\n\nIts text.\n\n:::'),
+    // A text with a link and a footnote's mark: told of both, and its links taken out as any text's.
+    `${card('### [A page](/a/)', 'See [also](/b/).[^n]')}\n\n[^n]: A note.`,
   ];
   const times = (found, name) => found.filter((one) => one.name === name).length;
   let acts = 0;
@@ -1705,6 +1713,8 @@ test('each act the check offers, done by the core\'s structure field, puts its r
   assert.deepEqual(offered(FURTHER[11], 'columns-blocks'), [[]]);
   assert.deepEqual(offered(FURTHER[12], 'colors-without-logos'), [[['unset', 'colors', '1']]]);
   assert.deepEqual(offered(FURTHER[13], 'colors-without-logos'), [[['unset', 'colors', '1']]]);
+  assert.deepEqual(refusals(FURTHER[15]).map((one) => [one.name, one.block.path, one.acts ?? []]), [['navigation-further-link', '1.2.1', []]]);
+  assert.deepEqual(refusals(FURTHER[16]).map((one) => [one.name, one.block.path, one.acts ?? []]), [['navigation-further-link', '1.2', [{ act: 'unmark', path: '1.2', mark: 'a' }]], ['navigation-footnote', '1.2', []]]);
 });
 
 // A card that leads on is a link as a whole unless a block of it holds a link, which the check reads from the editor's
@@ -1733,7 +1743,7 @@ test('for every kind of block the core hands a card that leads on, its intake re
     assert.deepEqual(model(blocks), model(one.blocks), `${one.kind}: the core's model`);
     elementsIn(blocks);
     assert.deepEqual(refusals(body).map((refusal) => [refusal.name, refusal.block.path, refusal.acts ?? []]),
-      one.reasons.map(({ place, act }) => ['navigation-further-link', `1.${place}`, act ? [{ act: 'unmark', path: `1.${place}`, mark: 'a' }] : []]), one.kind);
+      one.reasons.map(({ place, act, name }) => [name, `1.${place}`, act ? [{ act: 'unmark', path: `1.${place}`, mark: 'a' }] : []]), one.kind);
   }
   // Every element of the core's stands in a card above, but the one this site's pages do not take, a leaf with no body
   // as a form is: an element the core adds fails here until a card holds it.
