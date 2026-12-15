@@ -70,6 +70,11 @@ A coloured band is the tint, the brand band or the accent band of any brand colo
 ### Rules for every directive
 
 - **Items.** A form's items begin at its headings, as the directive list defines: every heading at the level of the first begins an item, and what follows, up to the next, belongs to it. What stands before the first heading is the intro. The site splits them.
+- **What stands where a label is written** (***decided* by the owner, 2026-12-15**, issue #78). Tabs, cards that lead on and a list of logos take their label from their intro, and draw the intro as it is written. Where its first block is a line of text, that block is the label: drawn in the label's look, with its marks, and naming the component. A line of text is a paragraph, an eyebrow or small print, as a table of contents has it. Every other block of the intro is drawn as what it is, in the order written, in an element of the component's own, `.kn-tabs-intro`, `.kn-cards-intro` or `.kn-logos-intro`, after the label and before the row of tabs, the cards or the logos: a second paragraph as a paragraph, a list as a list, a quotation as a quotation, and a block the core draws, a component, a post list, a form or a picture standing alone, through its slot, as an item's block (Items take blocks through slots, below). Where the first block is no line of text, the component has no label and no name taken from one, as with no intro, and every block of the intro is drawn so. An intro of one line of text has no such element, and is drawn as before. The check has no reason for any of it, since all of it is drawn as written. A table of contents keeps its label to one line and refuses the rest (`toc`), since it is a narrow menu beside the text with room for one line, and a choice draws its whole intro as its question.
+
+  What a form's items leave an intro decides what can stand there. Tabs and cards begin an item at each heading, so their intro holds none, and an eyebrow right before a card's first heading is that card's own (`cards`). A styled list draws the first Markdown list it holds, so a list written before the logos is the list drawn, and no intro of a list of logos holds one; it may hold a heading, which keeps its level and its id. An eyebrow right before a heading there is the heading's own, in a heading group, as in every part, and is no label (the assistant's choice, 2026-12-15, which the owner may veto).
+
+  *(CSS)* The blocks stand as in body text, one after another, running text at the reading measure, Narrow's width, as in a section's body. They stand as far under the label as the row did. The row of tabs stands 1.5em under them, as tabs stand under a paragraph before them; the cards a column gap under them, as a series stands under its intro; and the logos the band's own gap, the component gap. Over logos a heading and a paragraph stand in the middle, centred as the label is, and any other block, a quotation, a table or code, stands in the middle and reads from its start edge, since only short lines of display text are centred (the assistant's choices, 2026-12-15, which the owner may veto).
 - **Pictures** in a hero, a section's media, a card and a logo band are bare `<img>` elements with their `alt`, a card's symbol and a logo each in the span of a one-colour picture round it (`symbol="item"`, `hero` and `type="logos"`). Where the reader wraps one in a `<figure>`, the site writes the image alone, with one exception: a section's photo, its first picture, keeps the caption the editor gave it, under the picture (`section`). A hero's pictures, a section's badges, a card's picture and a logo drop a caption without a warning, since there is no room for one beside them and a warning would fire nearly every time an image from the library, which brings its caption with it, is used there (***decided* by the owner, 2026-11-25**, issue #35, replacing "a caption has no place there").
 - **Headings keep their level** as written, except under a tab or an answer, whose own heading is drawn as a button: the headings under it go up one level, never above `h2`, so the page's headings keep their order.
 - **Ids** are unique on the page. The site makes them, and the form `<directive>-<n>` used below is only an example. An anchor made from a heading is the id the reader gave the heading, or one made from its text the same way.
@@ -213,15 +218,15 @@ An opening has no reason.
 | Reason | What is in fact drawn | Why it stays |
 |---|---|---|
 | `columns-blocks` | A body of fewer than the pair, such as a quotation alone, is drawn in one column; two paragraphs would be drawn in two columns well enough. Any block of several roots, such as cards under their intro, is spread over the columns a root to each. | Drawing any blocks in columns takes a columns container that groups each block's roots, a part of its own that is not built (A quotation beside its teasers, below), and no check can tell the bodies that happen to draw well from those that do not without knowing every block's roots. |
-| `no-headings` on `cards` and `accordion` | The blocks as plain text, in the order written, and after them an empty series: no card and no item. Cards of the type `navigation` draw each block as a paragraph of their label instead, a list among them without its list. | The directive draws nothing of itself, so what is published is not cards or an accordion but the words alone. |
+| `no-headings` on `cards` and `accordion` | The blocks as plain text, in the order written, and after them an empty series: no card and no item. Cards of the type `navigation` draw them as their intro instead, a line of text first as their label and every other block as written, over no card. | The directive draws nothing of itself, so what is published is not cards or an accordion but the words alone. |
 | `no-headings` on `choice` | The blocks as the question, as written, and no answer. | A choice with nothing to choose. |
-| `no-headings` on `tabs` | Every block as a paragraph of the tabs' label, a list without its list and a picture within a paragraph: drawn wrong for all but paragraphs. No tab. | For a body of paragraphs alone nothing is drawn wrong, only no tab. |
+| `no-headings` on `tabs` | The blocks as the tabs' intro, a line of text first as the label and every other block as written. No tab. | Tabs with no tab to open. |
 | `no-headings` on `toc` | The first block as the label, an empty menu, and nothing else: each further block is left out, which `before-first-heading` tells of that block. | With one block or none, nothing is left out, only no entry is listed. |
 | `no-list` | The blocks as plain text. With a type or markers, those are dropped; with neither, nothing is. | The directive draws no list, so what is published is its words alone. |
 
 The owner's rule also says that a directive written wrong is refused, which these may come under: a form with no item, and a styled list with no list, are not written as the directive is. They are listed here because it is his reading to make.
 
-**Left out with no reason.** The check has no reason for four things the components drop or draw wrong, each of them so before the reasons were held to the rule: a list under a value or a description of a styled list, which is left out, where the same under a figure's note is `note-list`; and a block that is no paragraph in the label of tabs, of cards that lead on and of a list of logos, which is drawn as a paragraph of the label, a list without its list. A link in a table within a card that leads on keeps the card from being a link as a whole, as any link does, and has no reason either, since a table's cells have no place of their own.
+**Left out with no reason.** The check has no reason for three things the components drop or draw wrong, each of them so before the reasons were held to the rule: a list under a value or a description of a styled list, which is left out, where the same under a figure's note is `note-list`. A link in a table within a card that leads on keeps the card from being a link as a whole, as any link does, and has no reason either, since a table's cells have no place of their own.
 
 **The assistant's choices** (2026-12-14, which the owner may veto): where a heading is added, above; that an act is left out where it would bring another reason, by trying it, and that a call to action in columns is never offered to take out its type; that a block which holds a link in a card that leads on offers to take its links out, and nothing is offered where the way out is to move or to rewrite; that a link in an eyebrow keeps a card from being a link as a whole, as a link in any other block does (`type="navigation"`, below); that a mark round an action's link is no more than the link, and a picture in the link is more (`type="actions"`, below); that a reason about one layout has a name of its own, so that each has its own words; that no reason quotes the text of the block it stands on; and that the labels are given in Swedish too, since the texts name a setting by its label. Three of the Swedish labels take a word that is already someone's: *Platta* for a Surface is the glossary's, *Dårrad* for an eyebrow the core's own, and an accordion's first item is *Första delen*, since the texts call an accordion's item *del* and a list's *punkt*.
 
@@ -770,7 +775,7 @@ A value may be a link, such as `tel:`, kept as written. An address alone in a va
 
 ### `type="logos"`
 
-**Markup.** Each item an image, or an image that is a link, whose `alt` names it. The intro is the band's label. An item with no image is drawn as its words; what an item holds beside its image would be left out, which the check refuses on the item, `logo-more-than-picture`.
+**Markup.** Each item an image, or an image that is a link, whose `alt` names it. The intro's first block is the band's label where it is a line of text, and names the list; what else the intro holds stands in `.kn-logos-intro` between the label and the logos, drawn as written, a heading at its level (Rules for every directive, What stands where a label is written). An item with no image is drawn as its words; what an item holds beside its image would be left out, which the check refuses on the item, `logo-more-than-picture`.
 
 ```html
 <div class="kn-logos">
@@ -779,6 +784,21 @@ A value may be a link, such as `tel:`, kept as written. An address alone in a va
     <li><span class="kn-logo kn-one-color" style="--kn-one-color-shape: url(&quot;…&quot;)"><img src="…" alt="A name"></span></li>
     <li><a href="…"><span class="kn-logo kn-one-color" style="--kn-one-color-shape: url(&quot;…&quot;)"><img src="…" alt="Another name"></span></a></li>
   </ul>
+</div>
+```
+
+With more in the intro than its label, and with a heading first, which is no label:
+
+```html
+<div class="kn-logos">
+  <p class="kn-logos-label" id="logos-1" data-kn-type="label">Trusted by</p>
+  <div class="kn-logos-intro"><h3 id="those-who-plant">Those who plant</h3><p>…</p></div>
+  <ul class="kn-logos-list" role="list" aria-labelledby="logos-1">…</ul>
+</div>
+
+<div class="kn-logos">
+  <div class="kn-logos-intro"><h3 id="trusted-by">Trusted by</h3></div>
+  <ul class="kn-logos-list" role="list">…</ul>
 </div>
 ```
 
@@ -1084,7 +1104,17 @@ With pictures, the series stays cards, `<div class="kn-card-grid kn-cards" data-
 </nav>
 ```
 
-Without an intro the `<nav>` has no label and no `aria-labelledby`.
+The intro's first block is the label where it is a line of text. What else the intro holds stands in `.kn-cards-intro` between the label and the cards, drawn as written (Rules for every directive, What stands where a label is written):
+
+```html
+<nav class="kn-cards-nav" aria-labelledby="navigation-1">
+  <div class="kn-cards-label" id="navigation-1"><p data-kn-type="label">Where next</p></div>
+  <div class="kn-cards-intro"><p>…</p><ul>…</ul></div>
+  <ul class="kn-card-grid kn-cards" role="list">…</ul>
+</nav>
+```
+
+Without a label, where there is no intro or its first block is no line of text, such as a quotation, the `<nav>` has no `.kn-cards-label` and no `aria-labelledby`.
 
 Cards that lead on take no `markers`, which the check refuses at the setting, `navigation-markers`: drawn all the same, the markers are left out with a warning, and each card is a link card (***built* 2026-11-30**, after the review of the integration branch).
 
@@ -1268,7 +1298,7 @@ The assistant's choices, 2026-12-09, which the owner may veto: the component wri
 
 ## `tabs`
 
-**Markup.** An exclusive group of `<details>`, the first open: the intro names the tabs, each item's heading is a tab's `<summary>`, and what follows it the tab's panel, its headings raised a level.
+**Markup.** An exclusive group of `<details>`, the first open: the intro's first block names the tabs where it is a line of text, each item's heading is a tab's `<summary>`, and what follows it the tab's panel, its headings raised a level.
 
 ```html
 <div class="kn-tabs" role="group" aria-labelledby="tabs-1">
@@ -1288,11 +1318,12 @@ The assistant's choices, 2026-12-09, which the owner may veto: the component wri
 ```
 
 - Every `<details>` of one tabs carries the same `name`, unique on the page, so the browser keeps one open; the first carries `open`.
-- Without an intro there is no `.kn-tabs-label`, no `role` and no `aria-labelledby`.
+- What the intro holds beside its label stands in `.kn-tabs-intro`, between the label and the first tab, drawn as written: `<div class="kn-tabs-intro"><p>…</p><ul>…</ul></div>` (Rules for every directive, What stands where a label is written).
+- Without a label, where there is no intro or its first block is no line of text, such as a list, there is no `.kn-tabs-label`, no `role` and no `aria-labelledby`.
 - Where `panelParts` gives a grouping, the panel's blocks stand in `.kn-tabs-text` and `.kn-tabs-parts`; otherwise they stand directly in `.kn-tabs-panel`, in order.
 - A tab's heading keeps its block's mark on its `<summary>`.
 
-**Markdown.** The intro is the tabs' label; a heading under a tab is written a level below the tab's, and raised:
+**Markdown.** A line of text first in the intro is the tabs' label; a heading under a tab is written a level below the tab's, and raised:
 
 ```markdown
 ::::tabs

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- What stands where the label of tabs, of cards that lead on, `:::cards{type="navigation"}`, and of a list of logos is written is drawn as it is written. A line of text first, a paragraph, an eyebrow or small print, is the label, as before, and names the component. Every other block there is drawn as what it is, between the label and the row of tabs, the cards or the logos: a list as a list, a quotation as a quotation, a heading over logos as a heading of its level, and a picture, a form or a post list as it stands anywhere on a page. With no line of text first, the component has no label. Each such block was drawn as a paragraph of the label, a list as list items straight inside a paragraph and a quotation as a paragraph inside a paragraph, neither of them valid HTML, and a list of logos joined all its blocks into one line. A second paragraph, which tabs and cards that lead on drew as a second line of the label, is now a paragraph under it. The component check gave no reason for any of this and gives none now, since nothing is dropped or drawn wrong; the texts of `no-headings` on tabs and on cards say what is now drawn. A label of one line, and a component with none, are drawn as before (#78).
+
 ## [0.33.0] – 2026-12-14
 
 ### Changed
