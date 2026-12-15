@@ -526,12 +526,13 @@ const isLine = (node) => (isElement(node, 'p') && !pictureOf(node)) || isEyebrow
 
 // What stands where the label of tabs, of cards that lead on and of a list of logos is written, drawn as written: the
 // first block is the label where it is a line of text, and names the component; every other block is drawn as what it
-// is, in the order written, between the label and the component's row, as blocks inside any part are. An eyebrow right
-// before a heading is the heading's own, as everywhere, so it is no label.
+// is, in the order written, between the label and the component's row, as blocks inside any part are. An eyebrow first
+// is the label also where a heading follows it, as over logos, the one intro that holds a heading: the heading is then
+// drawn as a heading under the label. An eyebrow further down, right before a heading, is the heading's own, as
+// everywhere.
 function introParts(intro) {
   const [first] = intro;
-  const headed = isEyebrow(first) && isHeading(intro.find((node) => !isEyebrow(node)));
-  const label = isLine(first) && !headed ? first : null;
+  const label = isLine(first) ? first : null;
   return { label, rest: label ? intro.slice(1) : intro };
 }
 // The blocks under the label, in the component's own element for them, `name`; nothing where there is none.

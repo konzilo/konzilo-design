@@ -163,13 +163,27 @@ test('a block of the intro that the core draws is taken through its slot, in eac
   assert.match(drawn('tabs', '![A bed](/media/bed.webp)'), /^<div class="kn-tabs"><div class="kn-tabs-intro"><figure><img src="\/media\/bed\.webp" alt="A bed"><\/figure><dialog /);
 });
 
-// An eyebrow right before a heading is the heading's own, in a heading group, as in every part; only a list of logos
-// can hold a heading where its label is written, since tabs and cards begin an item at each.
-test('an eyebrow right before a heading over logos stays the heading\'s own, and the list has no label', () => {
-  assert.equal(drawn('logos', '::eyebrow[Our customers]\n\n### Trusted by'),
-    '<div class="kn-logos"><div class="kn-logos-intro"><hgroup class="kn-heading-group"><p class="kn-heading-group-eyebrow" data-kn-type="label">Our customers</p><h3 class="kn-heading-group-heading" id="trusted-by">Trusted by</h3></hgroup></div>');
+// Only a list of logos can hold a heading where its label is written, since tabs and cards begin an item at each. An
+// eyebrow first there is the label, as any line of text first is, and names the list, as it did in 0.33.0; the heading
+// after it is drawn as a heading, under the label. An eyebrow further down, right before a heading, is the heading's
+// own, in a heading group, as in every part.
+test('an eyebrow first over logos is the label also where a heading follows it, which is drawn as a heading under it', () => {
+  const NAMED = /<ul class="kn-logos-list" role="list" aria-labelledby="logos-1">/;
+  const headed = THREE.logos.markdown.replace('INTRO', '::eyebrow[Our customers]\n\n### Trusted by');
+  assert.equal(before(page(headed), LOGOS), `<div class="kn-logos">${LABEL.logos('Our customers')}<div class="kn-logos-intro"><h3 id="trusted-by">Trusted by</h3></div>`);
+  assert.match(page(headed), NAMED, 'the logos are named by the eyebrow');
   assert.equal(drawn('logos', '::eyebrow[Our customers]\n\nMore words.\n\n### Trusted by'),
     `<div class="kn-logos">${LABEL.logos('Our customers')}<div class="kn-logos-intro"><p>More words.</p><h3 id="trusted-by">Trusted by</h3></div>`);
+  // Small print first is the label over a heading too.
+  assert.equal(drawn('logos', '::small[Our customers]\n\n### Trusted by'), `<div class="kn-logos">${LABEL.logos('Our customers')}<div class="kn-logos-intro"><h3 id="trusted-by">Trusted by</h3></div>`);
+  // Of two eyebrows before a heading the first is the label and the second the heading's own.
+  assert.equal(drawn('logos', '::eyebrow[Our customers]\n\n::eyebrow[Since 2011]\n\n### Trusted by'),
+    `<div class="kn-logos">${LABEL.logos('Our customers')}<div class="kn-logos-intro"><hgroup class="kn-heading-group"><p class="kn-heading-group-eyebrow" data-kn-type="label">Since 2011</p><h3 class="kn-heading-group-heading" id="trusted-by">Trusted by</h3></hgroup></div>`);
+  // An eyebrow after the first block, right before a heading, is the heading's own.
+  assert.equal(drawn('logos', 'Trusted by\n\n::eyebrow[Our customers]\n\n### Those who plant'),
+    `<div class="kn-logos">${LABEL.logos('Trusted by')}<div class="kn-logos-intro"><hgroup class="kn-heading-group"><p class="kn-heading-group-eyebrow" data-kn-type="label">Our customers</p><h3 class="kn-heading-group-heading" id="those-who-plant">Those who plant</h3></hgroup></div>`);
+  // In the live preview the label keeps the eyebrow's mark, and the heading its own.
+  assert.equal(before(page(headed, { preview: true }), LOGOS), '<div data-konzilo-block="0" class="kn-logos"><p class="kn-logos-label" id="logos-1" data-kn-type="label" data-konzilo-block="0.0">Our customers</p><div class="kn-logos-intro"><h3 id="trusted-by" data-konzilo-block="0.1">Trusted by</h3></div>');
 });
 
 // A block element straight inside a paragraph, or a list item outside a list, is no valid HTML: what 0.33.0 drew for a
