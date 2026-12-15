@@ -79,8 +79,11 @@ const look = (tab) => tab.evaluate(() => {
   const bar = getComputedStyle(head.querySelector('.kn-header-bar'));
   return { top: Math.round(head.getBoundingClientRect().top), clear: bar.backgroundColor === 'rgba(0, 0, 0, 0)', text: bar.color, line: bar.borderBlockEndColor !== 'rgba(0, 0, 0, 0)' };
 });
-// A page come to rest once what it loads after its own load, a polyfill, has come too.
-const ready = async (tab, { script = true } = {}) => { await tab.waitForLoadState('networkidle'); await settle(tab, { script }); };
+// A page come to rest once what it loads after its own load, a polyfill, has come too. The network has two minutes to
+// fall still, where Playwright gives it 30 seconds, which a browser's first page on a busy machine may not keep: the
+// deadline is no part of what a test looks at, and is far beyond what a loaded machine needs, as settle()'s is.
+const IDLE_WITHIN = 120000;
+const ready = async (tab, { script = true } = {}) => { await tab.waitForLoadState('networkidle', { timeout: IDLE_WITHIN }); await settle(tab, { script }); };
 
 test('a sticky header over the page\'s start is clear at the top, opaque and parted by its line after T, in every engine, loading a polyfill only where one is missing', { timeout: 240000 }, async () => {
   const files = await pages();
