@@ -1058,6 +1058,11 @@ test('a picture an item takes through its slot says the room of every part aroun
       ...Array.from({ length: 4 }, (_, i) => [`s-${i}`, seriesPicture(r, 4, { ratio: 16 / 9, within: ['tabs', 'accordion'] }).sizes]),
       ['deep', pictureSizes(r, 'figure', { within: ['tabs', 'accordion'] })],
     ]],
+    // A picture under the label of tabs, of cards that lead on and of a list of logos, in an answer: the answer's room
+    // (issue #78).
+    [`:::::accordion\n\n### Which?\n\n::::tabs\n\nOur plans\n\n${pic('tabs')}\n\n#### One\n\nWords.\n\n::::\n\n:::::`, [['tabs', pictureSizes(r, 'figure', { within: ['accordion'] })]]],
+    [`:::::accordion\n\n### Which?\n\n::::cards{type="navigation"}\n\nWhere next\n\n${pic('cards')}\n\nMore words.\n\n#### [A page](/a/)\n\n::::\n\n:::::`, [['cards', pictureSizes(r, 'figure', { within: ['accordion'] })]]],
+    [`:::::accordion\n\n### Which?\n\n::::list{type="logos"}\n\nTrusted by\n\n${pic('logos')}\n\n- A name\n\n::::\n\n:::::`, [['logos', pictureSizes(r, 'figure', { within: ['accordion'] })]]],
     // A card's own picture is drawn from the tree, at its series' width, and a second one in its words through its slot,
     // in the room an item of its series leaves.
     [`::::cards\n\n### One\n\n${pic('lead')}\n\nWords.\n\n${pic('inner')}\n\n### Two\n\nWords.\n\n::::`, [

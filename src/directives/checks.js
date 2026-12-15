@@ -29,8 +29,11 @@
 // action with no actions, a list of figures whose figure has no value, is drawn as written and has no reason.
 //
 // Not everything a component drops or draws wrong has a reason. A list under a value or a description of a styled list
-// is left out, and a block that is no paragraph in the label of tabs, of cards that lead on or of a list of logos is
-// drawn as a paragraph of that label, each with no reason, as before the reasons were held to the rule.
+// is left out, with no reason, as before the reasons were held to the rule.
+//
+// What stands where the label of tabs, of cards that lead on or of a list of logos is written is drawn as written, a
+// line of text first as the label and every other block as what it is, so it has no reason (render.js, introParts()).
+// A table of contents keeps its two, since its menu has room for one line.
 //
 // A post list, a form and a component of a site's own stand anywhere: a part takes each through its block's slot, as
 // the core draws it (render.js, throughSlot()).

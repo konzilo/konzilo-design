@@ -374,8 +374,9 @@ const PARTS = Object.freeze({
 });
 const ITEMS = Object.freeze(['kn-card', 'kn-timeline-item', 'kn-reason']);
 // Where a part places its blocks one after another, each passed through as the core wrote it: those above, a tab's runs
-// of text and of parts, a choice's label, and an item of a series.
-const PLACES = new Set([...Object.keys(PARTS), 'kn-tabs-text', 'kn-tabs-parts', 'kn-choice-label', ...ITEMS]);
+// of text and of parts, a choice's label, what stands under the label of tabs, of cards that lead on and of a list of
+// logos, and an item of a series.
+const PLACES = new Set([...Object.keys(PARTS), 'kn-tabs-text', 'kn-tabs-parts', 'kn-choice-label', 'kn-tabs-intro', 'kn-cards-intro', 'kn-logos-intro', ...ITEMS]);
 
 // The elements around one in `html`, from the outermost in, each as allElements() gives it.
 const around = (elements, element) => elements.filter((one) => one.start < element.start && one.end >= element.end);
@@ -517,6 +518,24 @@ function renderNested(node, ctx) {
   const children = name === 'eyebrow' || name === 'small' ? (node.children ?? []) : blocksOf(node.children);
   return withMark(renderer(attributesOf(node), children, ctx, {}), markOf(node)[BLOCK]);
 }
+
+// ---------- The intro of tabs, of cards that lead on and of a list of logos (issue #78) ----------
+
+// A line of text, as a table of contents' label is one: a paragraph of words, an eyebrow or small print.
+const isLine = (node) => (isElement(node, 'p') && !pictureOf(node)) || isEyebrow(node) || directiveOf(node) === 'small';
+
+// What stands where the label of tabs, of cards that lead on and of a list of logos is written, drawn as written: the
+// first block is the label where it is a line of text, and names the component; every other block is drawn as what it
+// is, in the order written, between the label and the component's row, as blocks inside any part are. An eyebrow right
+// before a heading is the heading's own, as everywhere, so it is no label.
+function introParts(intro) {
+  const [first] = intro;
+  const headed = isEyebrow(first) && isHeading(intro.find((node) => !isEyebrow(node)));
+  const label = isLine(first) && !headed ? first : null;
+  return { label, rest: label ? intro.slice(1) : intro };
+}
+// The blocks under the label, in the component's own element for them, `name`; nothing where there is none.
+const introBlocks = (rest, name, ctx) => (rest.length ? tag('div', { class: name }, renderBlocks(rest, ctx)) : '');
 
 // ---------- logos ----------
 
@@ -799,9 +818,11 @@ function list(attrs, blocks, ctx) {
           subs.map((sub) => tag('dd', { class: 'kn-value-list-value', ...markOf(sub) }, valueHtml(itemParts(sub).own))));
       })) + after;
     case 'logos': {
-      const id = intro.length ? ctx.id('logos') : undefined;
+      const { label, rest } = introParts(intro);
+      const id = label ? ctx.id('logos') : undefined;
       return tag('div', { class: 'kn-logos', 'data-kn-colors': logoColors(attrs.colors, components.list.attributes.colors.values) },
-        intro.length ? tag('p', { class: 'kn-logos-label', id, 'data-kn-type': 'label', ...markOf(intro[0]) }, intro.map((node) => inner(node)).join(' ')) : '',
+        label ? tag('p', { class: 'kn-logos-label', id, 'data-kn-type': 'label', ...markOf(label) }, inner(label)) : '',
+        introBlocks(rest, 'kn-logos-intro', ctx),
         tag('ul', { class: 'kn-logos-list', role: 'list', 'aria-labelledby': id, ...markOf(body) }, itemsOfList(body).map((item) => {
           const link = [...walk(item)].find((node) => node.tagName === 'a');
           const image = [...walk(item)].find((node) => node.tagName === 'img');
@@ -866,9 +887,11 @@ function cards(attrs, blocks, ctx) {
     'data-kn-symbol': options.symbol,
   };
   if (navigation) {
-    const id = intro.length ? ctx.id('navigation') : undefined;
+    const { label, rest } = introParts(intro);
+    const id = label ? ctx.id('navigation') : undefined;
     return tag('nav', { class: 'kn-cards-nav', 'aria-labelledby': id },
-      intro.length ? tag('div', { class: 'kn-cards-label', id }, intro.map((node) => tag('p', { 'data-kn-type': 'label', ...markOf(node) }, inner(node)))) : '',
+      label ? tag('div', { class: 'kn-cards-label', id }, tag('p', { 'data-kn-type': 'label', ...markOf(label) }, inner(label))) : '',
+      introBlocks(rest, 'kn-cards-intro', ctx),
       tag('ul', { class: 'kn-card-grid kn-cards', role: 'list', ...series }, items.map((item) => tag('li', {}, card(item, options, ctx)))));
   }
   return renderBlocks(intro, ctx) + tag('div', { class: 'kn-card-grid kn-cards', ...(pictured ? sign : {}), ...series }, items.map((item) => card(item, options, ctx)));
@@ -940,9 +963,10 @@ function accordion(attrs, blocks, ctx) {
 function tabs(attrs, blocks, ctx) {
   const { intro, items } = itemsOf(blocks);
   const name = ctx.id('tabs');
-  const labelled = intro.length > 0;
-  return tag('div', { class: 'kn-tabs', role: labelled ? 'group' : undefined, 'aria-labelledby': labelled ? name : undefined },
-    labelled ? tag('div', { class: 'kn-tabs-label', id: name }, intro.map((node) => tag('p', { 'data-kn-type': 'label', ...markOf(node) }, inner(node)))) : '',
+  const { label, rest } = introParts(intro);
+  return tag('div', { class: 'kn-tabs', role: label ? 'group' : undefined, 'aria-labelledby': label ? name : undefined },
+    label ? tag('div', { class: 'kn-tabs-label', id: name }, tag('p', { 'data-kn-type': 'label', ...markOf(label) }, inner(label))) : '',
+    introBlocks(rest, 'kn-tabs-intro', ctx),
     items.map((item, index) => {
       raise(item.blocks);
       const parts = panelParts(item.blocks.map((node) => ({ component: isComponent(node) })));

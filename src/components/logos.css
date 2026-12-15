@@ -4,6 +4,15 @@
   :where(.kn-logos) { margin-block: 0 1em; }
   .kn-logos { display: grid; justify-items: center; gap: var(--kn-space-component-gap); text-align: center; }
   .kn-logos-label { margin: 0; color: var(--kn-text-muted); }
+  /* What stands under the label, drawn as written (issue #78), in the middle over the logos: a heading and a paragraph
+     centred, as the label is, and every other block, a quotation, a table or code, read from its start edge. Running
+     text keeps the reading measure, as in a section's body. */
+  .kn-logos-intro { inline-size: 100%; min-inline-size: 0; text-align: start; }
+  .kn-logos-intro > :where(p, h1, h2, h3, h4, h5, h6, .kn-heading-group) { text-align: center; }
+  .kn-logos-intro > :where(p, blockquote, h2, h3, h4, h5, h6):where(:not([class])), .kn-logos-intro > .kn-heading-group { max-inline-size: var(--kn-layout-narrow); margin-inline: auto; }
+  .kn-logos .kn-logos-intro > blockquote { margin-inline: auto; }
+  .kn-logos-intro > :first-child { margin-block-start: 0; }
+  .kn-logos-intro > :nth-last-child(1 of :where(:not(script))) { margin-block-end: 0; }
   .kn-logos .kn-logos-list { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--kn-space-component-gap) var(--kn-space-column-gap); margin: 0; padding: 0; list-style: none; }
   .kn-logos .kn-logos-list > li { display: flex; margin: 0; max-inline-size: 100%; }
   /* Almost twice the height they had, 2.5rem, on a wide screen, by the owner's wish (2026-11-12), so a logo reads as the

@@ -5,6 +5,10 @@
   .kn-tabs { margin-block: 1.5em; min-inline-size: 0; }
   .kn-tabs-label { margin-block-end: 0.5em; color: var(--kn-text-muted); }
   .kn-tabs-label > * { margin: 0; }
+  /* What stands under the label, drawn as written (issue #78): running text keeps the reading measure, as in a
+     section's body, and the row of tabs stands as far under it as tabs stand under a paragraph before them. */
+  .kn-tabs-intro { min-inline-size: 0; margin-block-end: 1.5em; }
+  .kn-tabs-intro > :where(p, ul, ol, dl, blockquote):where(:not([class])) { max-inline-size: var(--kn-layout-narrow); }
   .kn-tabs-item { min-inline-size: 0; }
   .kn-tabs-tab {
     display: flex;
@@ -37,8 +41,8 @@
      keeps it open, as a tab does; Enter or Space may still close it, as a disclosure does. */
   .kn-tabs-item[open] > .kn-tabs-tab { color: var(--kn-text); border-block-end-color: var(--kn-accent); background: none; cursor: default; pointer-events: none; }
   .kn-tabs-panel { padding-block-start: var(--kn-space-component-gap); border-block-start: 1px solid var(--kn-border); min-inline-size: 0; }
-  :is(.kn-tabs-panel, .kn-tabs-text, .kn-tabs-parts) > :first-child { margin-block-start: 0; }
-  :is(.kn-tabs-panel, .kn-tabs-text, .kn-tabs-parts) > :nth-last-child(1 of :where(:not(script))) { margin-block-end: 0; }
+  :is(.kn-tabs-intro, .kn-tabs-panel, .kn-tabs-text, .kn-tabs-parts) > :first-child { margin-block-start: 0; }
+  :is(.kn-tabs-intro, .kn-tabs-panel, .kn-tabs-text, .kn-tabs-parts) > :nth-last-child(1 of :where(:not(script))) { margin-block-end: 0; }
   /* A tab's text and then its components stand in two columns where both fit, and above one another where not. */
   .kn-tabs-panel:where(:has(> .kn-tabs-text + .kn-tabs-parts:last-child)) {
     display: grid;
@@ -56,6 +60,7 @@
   @supports selector(::details-content) {
     .kn-tabs { --kn-tabs-line-gap: 0.5em; display: flex; flex-wrap: wrap; align-items: end; gap: var(--kn-tabs-line-gap) 0.25em; }
     .kn-tabs-label { flex-basis: 100%; margin-block-end: 0; }
+    .kn-tabs-intro { flex-basis: 100%; margin-block-end: calc(1.5em - var(--kn-tabs-line-gap)); }
     .kn-tabs-item { display: contents; }
     .kn-tabs-tab { flex: 0 1 auto; }
     .kn-tabs-item::details-content { order: 1; flex-basis: 100%; min-inline-size: 0; margin-block-start: calc(-1 * var(--kn-tabs-line-gap)); }
@@ -115,6 +120,7 @@
     .kn-tabs-tab::before { content: none; }
     .kn-tabs-item { display: block; }
     .kn-tabs-label { margin-block-end: 0.5em; }
+    .kn-tabs-intro { margin-block-end: 1.5em; }
     .kn-tabs-item::details-content, .kn-tabs-item:not([open])::details-content { display: block; content-visibility: visible; margin-block-start: 0; }
     .kn-tabs-tab { padding: 0; min-block-size: 0; border: 0; color: var(--kn-text); }
     .kn-tabs-item + .kn-tabs-item { margin-block-start: var(--kn-space-component-gap); }
