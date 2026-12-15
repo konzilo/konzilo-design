@@ -249,8 +249,15 @@ test('a head row of a run copies as its cells\' text, a tab between each, as wit
 });
 
 // Many Tables, each pair a run of its own with a head of its own, as a long page of product groups holds them: every
-// box writes the script, and each run lines up by work on that run alone, not on every run before it.
+// box writes the script, and each run lines up by work on that run alone, not on every run before it. The time is held
+// to that of the same page with the script once, after its last table, which is the least work that lines the page up,
+// taken in the same browser right before, so that the bound follows the machine and whatever else it runs, where a
+// number of milliseconds held only on an idle one. With the script in every box the page takes 1.2 times as long in
+// Chromium, 1.5 in WebKit and 5 to 8 in Firefox, and it took 48, 50 and 80 times as long while each run of the script
+// measured every run before it (the script before b36d25f, measured 2026-12-15 on a machine at a load of 20).
 const PAIRS = 100;
+const MOST_TIMES = 20;
+const SCRIPT = /<script data-kn-table-runs>[^]*?<\/script>/g;
 const many = async () => {
   const one = await render('Table', { caption: 'Group', columns: HEAD.map((label) => ({ label })), rows: GROUPS[0].rows });
   const other = await render('Table', { caption: 'Group', columns: HEAD.map((label) => ({ label })), rows: GROUPS[1].rows });
@@ -261,13 +268,22 @@ const END = 'window.took = performance.now() - window.started;';
 
 test('two hundred Tables in runs of two line up in a time that grows with their number, each run by itself', { timeout: 240000 }, async () => {
   const tables = await many();
+  let left = tables.match(SCRIPT)?.length;
+  assert.equal(left, PAIRS * 2, 'every Table writes the script');
+  const once = tables.replace(SCRIPT, (script) => ((left -= 1) === 0 ? script : ''));
   for (const [name, browser] of browsers) {
-    const tab = await open(browser, `<script>${START}</script><div class="kn-body-text">${tables}</div><script>${END}</script>`, { width: 1440, scripts: [START, END] });
-    const took = await tab.evaluate(() => window.took);
-    const found = await columns(tab);
-    for (let pair = 0; pair < PAIRS; pair += 1) aligned(found, [`pair-${pair}-0`, `pair-${pair}-1`], `${name}, pair ${pair}`);
-    assert.ok(took < 2500, `${name}: ${Math.round(took)} ms to parse and line up ${PAIRS * 2} Tables`);
-    await tab.close();
+    // A page of the Tables, parsed and lined up, every pair of it, and how long that took.
+    const timed = async (body, label) => {
+      const tab = await open(browser, `<script>${START}</script><div class="kn-body-text">${body}</div><script>${END}</script>`, { width: 1440, scripts: [START, END] });
+      const took = await tab.evaluate(() => window.took);
+      const found = await columns(tab);
+      for (let pair = 0; pair < PAIRS; pair += 1) aligned(found, [`pair-${pair}-0`, `pair-${pair}-1`], `${name}, ${label}, pair ${pair}`);
+      await tab.close();
+      return took;
+    };
+    const least = await timed(once, 'the script once');
+    const took = await timed(tables, 'the script in every box');
+    assert.ok(took < MOST_TIMES * least, `${name}: ${Math.round(took)} ms to parse and line up ${PAIRS * 2} Tables that each write the script, and ${Math.round(least)} ms with the script once`);
   }
 });
 
