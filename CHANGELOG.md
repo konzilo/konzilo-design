@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - In the header's search box, Tab reaches the close button last, after the Search button and the starting links, where it came before the search field. The close button stands where it stood on the screen, at the box's top end corner, and the box looks and closes as before. In the markup the close button is the last thing in the box, and the transparent button that closes the box by a click beside it comes after the box, where it came before it; DESIGN.md says so too (#80).
 
+### Added
+
+- A word of the page's context, `seeAlso`, "See also" by default: the name of cards that lead on, `:::cards{type="navigation"}`, for assistive technology, where what is written before the cards gives them no label, such as a quotation or a list first. A site in another language gives it under `words`, as it gives `contents` for a table of contents: `seeAlso: 'Se även'`. Cards with a label are named by it, as before, and cards with nothing written before them have no name, as before (#78).
 ### Fixed
 
 - A page drawn in a frame from another origin, as Konzilo's live preview draws it, no longer makes Chrome, Edge and Safari write `Blocked autofocusing on a <input> element in a cross-origin subframe.`, or its like, in the console. The search field of the header's search box had `autofocus`, which a browser blocks in such a frame; it now has the focus as the box opens by being the first thing in the box that takes one, on a page of its own and in such a frame alike. No component writes `autofocus` (#80).

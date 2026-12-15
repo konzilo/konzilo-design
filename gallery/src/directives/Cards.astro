@@ -82,7 +82,7 @@ const keysOf = ([category, , topics]: (typeof posts)[number]) => [`1-${postCateg
     </ul>
   </nav>)}
 </Section>
-<Section id="directive-navigation-intro" heading="52 / Cards · Leading on, under more than a label" deck="A line of text first is the label. What else stands there is drawn as written, between the label and the cards; with no line of text first, the cards have no label.">
+<Section id="directive-navigation-intro" heading="52 / Cards · Leading on, under more than a label" deck="A line of text first is the label. What else stands there is drawn as written, between the label and the cards; with no line of text first, the cards have no label, and their landmark is named by the site's word, here See also.">
   <nav class="kn-cards-nav" aria-labelledby="directive-navigation-2">
     <div class="kn-cards-label" id="directive-navigation-2"><p data-kn-type="label">Where next</p></div>
     <div class="kn-cards-intro">
@@ -93,7 +93,7 @@ const keysOf = ([category, , topics]: (typeof posts)[number]) => [`1-${postCateg
       {['Workshops', 'Plans', 'Visiting'].map((title) => <li><Card navigation heading={title} href="#directive-cards" texts={['Where this page leads.']} /></li>)}
     </ul>
   </nav>
-  <nav class="kn-cards-nav">
+  <nav class="kn-cards-nav" aria-label="See also">
     <div class="kn-cards-intro">
       <blockquote><p>I came for a workshop and stayed for the garden.</p><p><cite>A visitor</cite></p></blockquote>
     </div>

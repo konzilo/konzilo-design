@@ -25,6 +25,8 @@ export const WORDS = Object.freeze({
   breadcrumb: 'Breadcrumb',
   // A table of contents' name, where its directive gives no label.
   contents: 'Contents',
+  // The name of cards that lead on, where what stands before them gives no label.
+  seeAlso: 'See also',
   // An article's following menu's label, and the heading over the posts related to it.
   articleMenu: 'In this article',
   readMore: 'Read more',

@@ -39,15 +39,21 @@ Text one.
   ].join(''));
 });
 
-test('cards that lead on whose intro is a quotation draw it as a quotation above the cards, with no label', () => {
-  const html = page(md`:::cards{type="navigation"}
+// A navigation landmark takes a name (APG, Landmark Regions), and before issue #78 any intro gave these cards theirs.
+// With no line of text to take it from, the landmark is named by the page's context's word, in the site's language, as
+// a table of contents with no label is by `contents`.
+test('cards that lead on whose intro is a quotation draw it as a quotation above the cards, with no label, and are named by the site\'s word', () => {
+  const markdown = md`:::cards{type="navigation"}
 
 > A quote in the label
 
 ### [A page](/a/)
 
-:::`);
-  assert.equal(before(html, CARDS), '<nav class="kn-cards-nav"><div class="kn-cards-intro"><blockquote>\n<p>A quote in the label</p>\n</blockquote></div>');
+:::`;
+  assert.equal(before(page(markdown), CARDS), '<nav class="kn-cards-nav" aria-label="See also"><div class="kn-cards-intro"><blockquote>\n<p>A quote in the label</p>\n</blockquote></div>');
+  assert.match(page(markdown, { words: { seeAlso: 'Se även' } }), /^<nav class="kn-cards-nav" aria-label="Se även"><div class="kn-cards-intro">/);
+  // A label names them, and the word stands nowhere.
+  assert.doesNotMatch(page(':::cards{type="navigation"}\n\nWhere next\n\n> A quotation\n\n### [A page](/a/)\n\n:::'), /aria-label=/);
 });
 
 test('a list of logos whose intro is a heading draws it as a heading of its level above the logos, with no label', () => {

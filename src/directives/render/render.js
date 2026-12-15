@@ -898,7 +898,9 @@ function cards(attrs, blocks, ctx) {
   if (navigation) {
     const { label, rest } = introParts(intro);
     const id = label ? ctx.id('navigation') : undefined;
-    return tag('nav', { class: 'kn-cards-nav', 'aria-labelledby': id },
+    // A navigation landmark takes a name. With an intro that gives no label it has the site's word for one, as a table
+    // of contents has; with no intro it is left as 0.33.0 drew it, which issue #78 holds it to.
+    return tag('nav', { class: 'kn-cards-nav', 'aria-labelledby': id, 'aria-label': !label && intro.length ? ctx.words.seeAlso : undefined },
       label ? tag('div', { class: 'kn-cards-label', id }, tag('p', { 'data-kn-type': 'label', ...markOf(label) }, inner(label))) : '',
       introBlocks(rest, 'kn-cards-intro', ctx),
       tag('ul', { class: 'kn-card-grid kn-cards', role: 'list', ...series }, items.map((item) => tag('li', {}, card(item, options, ctx)))));

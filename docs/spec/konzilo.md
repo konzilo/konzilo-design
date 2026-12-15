@@ -458,7 +458,7 @@ designPage(Astro, {
   types: { articles: { name: 'article', label: 'Article', plural: 'Articles' } }, // for a filtered list's count
   language: publicSite(Astro.url).languageTag,     // the page's language, as <html lang> has it, for a row's date
   timeZone: publicSite(Astro.url).timeZone,        // the site's time zone, for a row's date and its year
-  // words: { contents: 'Innehåll', search: 'Sök', … }, the site's own words over the package's
+  // words: { contents: 'Innehåll', seeAlso: 'Se även', search: 'Sök', … }, the site's own words over the package's
 });
 ---
 <Site entry={page} page={number}>
