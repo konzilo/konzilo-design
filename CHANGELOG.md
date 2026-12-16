@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.34.0] – 2026-12-16
+
 ### Added
 
 - A word of the page's context, `seeAlso`, "See also" by default: the name of cards that lead on, `:::cards{type="navigation"}`, for assistive technology, where what is written before the cards gives them no label, such as a quotation or a list first. A site in another language gives it under `words`, as it gives `contents` for a table of contents: `seeAlso: 'Se även'`. Cards with a label are named by it, as before, and cards with nothing written before them have no name, as before (#78).
