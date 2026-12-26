@@ -1,0 +1,51 @@
+# Publishes the package on npm as each GitHub release is published, from the release's own tag, by
+# npm's trusted publishing: npm trusts this file of this repository, by its name, so there is no
+# token to keep, and a new name needs a new trust. npm adds the provenance by itself. It runs on
+# GitHub's own runners, with GitHub's own actions alone, each pinned by its commit. Started by hand,
+# it publishes the version in the package.json of the branch or the tag it is started on.
+
+name: npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+# One at a time, and none ended half way.
+concurrency:
+  group: npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: npm publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - name: The version is the release's, and not on npm yet
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          name=$(node -p 'require("./package.json").name')
+          version=$(node -p 'require("./package.json").version')
+          if [ -n "$TAG" ] && [ "$TAG" != "v$version" ]; then
+            echo "The release is $TAG, and package.json says $version, so nothing is published." >&2
+            exit 1
+          fi
+          if [ -n "$(npm view "$name@$version" version 2>/dev/null)" ]; then
+            echo "$name $version is on npm already, so nothing is published." >&2
+            exit 1
+          fi
+      # No script of a package runs here, since the job may publish.
+      - run: npm publish --access public --ignore-scripts
