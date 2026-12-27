@@ -252,8 +252,9 @@ Konzilo Design is free software under the GNU Affero General Public License, ver
 
 [`SITE-EXCEPTION.md`](SITE-EXCEPTION.md) adds one permission. Design files, everything the tool
 makes from them, and the stylesheets, components and page scripts a website uses may be used in any
-site or theme, on any platform, on any terms. The tool itself stays under the AGPL: if you change it
-and offer it to others over a network, you share your changes.
+site or theme, on any platform, on any terms. So a design you make from Konzilo's default design is
+yours to keep private or to sell. The tool itself stays under the AGPL: if you change it and offer it
+to others over a network, you share your changes.
 
 The typefaces, icons and sample photos are the work of others and keep their own licences, which
 are copied with every export. A typeface of your own is used on the terms of its licence, which is
