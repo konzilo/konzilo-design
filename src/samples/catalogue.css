@@ -96,3 +96,6 @@ body {
 [data-pictures='off'] .kz-figure img {
   visibility: hidden;
 }
+/* What a site puts in the row above the large menu, where the design has one. */
+.sample-menu-row { display: grid; gap: 0.25rem; }
+.sample-menu-row p { margin: 0; }

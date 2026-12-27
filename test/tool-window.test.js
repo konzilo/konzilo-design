@@ -7,9 +7,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { judgeDesign } from '../src/design-file/index.js';
-import { openFile } from '../tool/design.js';
+import { openFile, saveFile } from '../tool/design.js';
 import { startTool } from '../tool/server.js';
-import { writePlainDesign } from './helpers/plain-design.js';
+import { plainDocument, writePlainDesign } from './helpers/plain-design.js';
 
 test('tool saves presentation prose, keeps controls still and serves the exported HTML', { timeout: 120000 }, async () => {
   const directory = await mkdtemp(join(tmpdir(), 'konzilo-window-'));
@@ -382,7 +382,10 @@ test('tool saves presentation prose, keeps controls still and serves the exporte
 
 test('each role chooses a typeface and turns the axes that typeface has', { timeout: 120000 }, async () => {
   const directory = await mkdtemp(join(tmpdir(), 'konzilo-window-'));
-  await writePlainDesign(join(directory, 'role.design.json'));
+  // A hero in the display style, so that the preview has a text in it.
+  const document = plainDocument();
+  document.inputs.hero.type = 'display';
+  await saveFile(join(directory, 'role.design.json'), document);
   const tool = await startTool({ designFile: join(directory, 'role.design.json'), port: 0, open: false });
   const browser = await chromium.launch();
   try {
@@ -408,17 +411,17 @@ test('each role chooses a typeface and turns the axes that typeface has', { time
     assert.deepEqual(await axes(), ['wght', 'wdth', 'opsz', 'spacing', 'line-height']);
     await page.locator('[data-role-tab="display"]').click();
     assert.equal(await page.locator('[data-axis="wght"]').inputValue(), '260');
-    assert.equal(await style('h2[data-konzilo-type="display"]', 'fontStretch'), '112%');
+    assert.equal(await style('h1[data-konzilo-type="display"]', 'fontStretch'), '112%');
     assert.equal(await style('[data-konzilo-type="label"]', 'fontStretch'), '75%');
 
     // A slider moves the display text, and stays the same element while it does.
     await page.locator('[data-axis="wght"]').evaluate((node) => { window.__slider = node; });
     await drag('wght', '500');
     assert.equal(await page.locator('[data-axis="wght"]').evaluate((node) => node === window.__slider), true);
-    await preview.waitForFunction(() => getComputedStyle(document.querySelector('h2[data-konzilo-type="display"]')).fontWeight === '500');
+    await preview.waitForFunction(() => getComputedStyle(document.querySelector('h1[data-konzilo-type="display"]')).fontWeight === '500');
     assert.equal((await saved()).type.roles.display.weight, 500);
     await page.locator('[data-axis-reset="wght"]').click();
-    await preview.waitForFunction(() => getComputedStyle(document.querySelector('h2[data-konzilo-type="display"]')).fontWeight === '600');
+    await preview.waitForFunction(() => getComputedStyle(document.querySelector('h1[data-konzilo-type="display"]')).fontWeight === '600');
     assert.equal((await saved()).type.roles.display.weight, undefined);
 
     // The letter spacing shows in the specimen as well as in the preview.
@@ -428,7 +431,7 @@ test('each role chooses a typeface and turns the axes that typeface has', { time
     await drag('spacing', '0.3');
     assert.deepEqual(await page.locator('[data-axis="spacing"]').boundingBox(), held, 'the page heading never breaks to push the slider');
     await page.waitForFunction((before) => parseFloat(getComputedStyle(document.querySelector('.specimen-name')).letterSpacing) > before + 1, tightest);
-    await preview.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('h2[data-konzilo-type="display"]')).letterSpacing) > 1);
+    await preview.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('h1[data-konzilo-type="display"]')).letterSpacing) > 1);
     await page.locator('[data-axis-reset="spacing"]').click();
 
     // Another typeface brings its own axes, and settings it has no axis for go.
@@ -437,7 +440,7 @@ test('each role chooses a typeface and turns the axes that typeface has', { time
     assert.ok((await axes()).includes('slnt'));
     assert.equal(await page.locator('[data-axis="wdth"]').getAttribute('max'), '151');
     await drag('XTRA', '500');
-    await preview.waitForFunction(() => getComputedStyle(document.querySelector('h2[data-konzilo-type="display"]')).fontVariationSettings.includes('XTRA'));
+    await preview.waitForFunction(() => getComputedStyle(document.querySelector('h1[data-konzilo-type="display"]')).fontVariationSettings.includes('XTRA'));
     await page.locator('[data-font="display"]').selectOption('Fraunces, Georgia, serif');
     await page.waitForFunction(() => document.querySelector('[data-axis="SOFT"]'));
     const inputs = await saved();

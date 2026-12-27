@@ -1851,7 +1851,7 @@ async function whyLost() {
     showNotice('The tool on this address now has another design open, so this window can no longer save. Close it, and open this design again.');
   else showNotice(data.path === null
     ? 'The design tool has stopped, and this design has no file yet. Leave this window open and start the tool again: the design goes on from here, and can be saved.'
-    : `The design tool has stopped, so changes here are not saved. Start it again with this design: ${quoted(data.path)}`);
+    : `The design tool has stopped, so changes here are not saved. Start it again with: konzilo-design ${quoted(data.path)}`);
   notice.dataset.kind = 'lost';
 }
 // Back on the line, after the tool was away: the same file goes on, and what was not saved is saved now.

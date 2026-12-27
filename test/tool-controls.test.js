@@ -1148,7 +1148,7 @@ test('the frame can be a quiet edge, each card in its own border colour and a fi
   // What the sample draws, against the roles of the Surface each stands on.
   const drawn = () => page.evaluate(() => {
     const host = document.querySelector('[data-page="corners"]');
-    const card = host.querySelector('.kz-card[data-konzilo-surface]'), button = host.querySelector('.kz-button');
+    const card = host.querySelector('.kz-card[data-konzilo-surface]'), button = host.querySelector('.kz-action');
     const probe = (inside, value) => {
       const node = inside.appendChild(document.createElement('i'));
       node.style.color = value;

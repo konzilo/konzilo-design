@@ -323,7 +323,7 @@ test('the Start page takes the client\'s own menu and footer, saves them with un
       const cell = (band, name) => document.querySelector(`.kz-footer [data-konzilo-band="${band}"] [data-konzilo-cell="${name}"]`);
       return cell('lower', 'a1')?.innerHTML.includes('1 Lantern Row<br>999 99 Nowhere')
         && cell('lower', 'b1')?.textContent.includes('Registration no.')
-        && cell('upper', 'b1')?.querySelector('a[aria-label="Instagram"] svg') && cell('upper', 'b1')?.textContent.includes('Mastodon')
+        && ['Instagram', 'Mastodon'].every((name) => cell('upper', 'b1')?.querySelector(`a[aria-label="${name}"] svg`))
         && cell('upper', 'a2')?.textContent.includes('Clear information');
     });
     // Left, a field shows what it came to: the bullets and the tab gone, a network by its name.
@@ -526,7 +526,7 @@ test('the Start page takes the client\'s call to action, its words and where it 
     // A click the preview refuses is cancelled as it is made, so whether it is followed is known at once.
     const followed = await page.evaluate(() => document.getElementById('preview').contentDocument.querySelector('.kz-header-bar .kz-header-cta').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })));
     assert.equal(followed, false, 'the click on the call to action is cancelled');
-    assert.equal(await page.evaluate(() => document.getElementById('preview').contentWindow.location.pathname), '/preview.html');
+    assert.equal(await page.evaluate(() => document.getElementById('preview').contentWindow.location.pathname), '/tool/frame.html');
 
     // A header that shows no call to action says so where its words are written.
     await page.locator('.chapter[data-chapter="frame"]').click();

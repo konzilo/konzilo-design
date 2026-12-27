@@ -120,7 +120,7 @@ const MENU_HELP = 'The client’s menu, one item a line. A line set in under ano
 const LINK_HELP = 'A link is written [words](address), such as [privacy policy](/privacy/), to an address beginning https:, http:, mailto: or tel:, a path on the site or a fragment; anything else stays as typed. A link pasted from a site comes in this form. The preview and the presentation do not follow it, but a browser shows its address where the pointer rests.';
 const OWN_CELLS = {
   upper: {
-    b1: ['Social media', 'networks', 'One network a line: LinkedIn, Facebook, Instagram, YouTube, X, Spotify, Email or RSS, each shown as its icon. An address from the client’s site, such as linkedin.com/company/…, finds its icon too, and any other name shows as a word.'],
+    b1: ['Social media', 'networks', 'One network a line: LinkedIn, Facebook, Instagram, YouTube, X, Spotify, Email or RSS, each shown as its icon. An address from the client’s site, such as linkedin.com/company/…, finds its icon too, and any other name has the icon of a link that leads away.'],
     a2: ['Statement', 'text', `A short text presenting the brand, such as a position statement. Each line stands as a line of its own. ${LINK_HELP}`],
     b2: ['Links', 'links', 'Links for navigation, one a line, as they read: a selection from the menu, all of it, or links that do not fit there. Left empty, the menu’s top level shows, the client’s once there is one, as in grey here.'],
   },

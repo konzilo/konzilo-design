@@ -65,6 +65,8 @@ export function frameOf(design, project, { logos, languages = false, scripts } =
     languages: languages ? { links: [['English', 'en'], ['Svenska', 'sv'], ['Deutsch', 'de']].map(([name, language]) => ({ language, name, url: HOME, current: language === 'en' })) } : undefined,
     search: { action: SEARCH_PAGE, label: 'Search resources', word: 'Search', links: [{ label: 'Services', href: '#services' }, { label: 'Contact', href: '#contact' }] },
     cta: ctaOf(project),
+    above: '<div class="sample-menu-row"><p data-konzilo-type="label">From the journal</p><p><a href="#guide">A practical guide to the first step</a></p></div>',
+    below: '<p><a href="#contact">Contact the team</a></p>',
     footer: footerOf(design, project, { ...site, homeWord: 'Home' }),
     scripts,
   };

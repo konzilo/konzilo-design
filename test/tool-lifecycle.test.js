@@ -228,7 +228,7 @@ for (const [name, browserType] of BROWSERS) test(`windows on one design follow e
     // The tool stops: the window says so, holds a change made meanwhile, and saves it once the tool is back.
     await tool.close();
     await b.waitForFunction(() => document.getElementById('notice').textContent.includes('has stopped'));
-    assert.match(await b.locator('#notice').textContent(), /design-tool .*windows\.design\.json/);
+    assert.match(await b.locator('#notice').textContent(), /konzilo-design .*windows\.design\.json/);
     await b.locator('[data-path="project.introduction"]').fill('While away');
     await b.waitForFunction(() => document.getElementById('status-text').textContent === 'Not saved');
     assert.equal((await read(path)).project.introduction, 'From B');
