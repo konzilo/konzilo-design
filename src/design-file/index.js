@@ -268,6 +268,9 @@ async function ownTypefaces(named, stacks = {}, beside) {
   return found;
 }
 
+/** What a design's file or an exported zip has as its design, as it stands there. Throws as openDesign() does. */
+export const writtenIn = (bytes) => parsed(isZip(bytes) ? unpacked(bytes).bytes : bytes);
+
 /**
  * The document of a design's file or of an exported zip. Throws, in words that say what to do, for a file that is none.
  * @param {Buffer} bytes

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { unzip } from '../node_modules/@konzilo/core/src/design/zip.js';
+import { unzip, zipFiles } from '../node_modules/@konzilo/core/src/design/zip.js';
 import standard from '../node_modules/@konzilo/core/src/design/default/design.json' with { type: 'json' };
 import { checkDesign } from '../node_modules/@konzilo/core/src/design/index.js';
 import { keep, typefaceFrom } from '../src/fonts/own.js';
@@ -56,6 +56,28 @@ inFolder('resolve writes the values that the choices give, brings an older file 
   // A second time there is nothing to change, so the backup stays what it was.
   assert.equal(run(folder, 'resolve', 'mine.design.json').status, 0);
   assert.deepEqual(JSON.parse(await readFile(join(folder, 'mine.design.bak.json'), 'utf8')), older);
+});
+
+inFolder('check takes an exported zip as it takes a design’s file, and resolve leaves a zip alone', async (folder) => {
+  await copyFile(here('../examples/example.design.json'), join(folder, 'mine.design.json'));
+  assert.equal(run(folder, 'export', 'mine.design.json', '-o', 'mine.zip').status, 0);
+  const good = run(folder, 'check', 'mine.zip');
+  assert.deepEqual([good.status, good.stderr], [0, '']);
+  assert.match(good.stdout, /^mine\.zip is a design for Konzilo \d+\.\d+/);
+
+  const zip = await readFile(join(folder, 'mine.zip'));
+  const told = run(folder, 'resolve', 'mine.zip');
+  assert.deepEqual([told.status, told.stderr], [1, 'mine.zip is an exported zip, which is not changed in place. Open it, save the design and export it again: konzilo-design mine.zip\n']);
+  assert.ok(zip.equals(await readFile(join(folder, 'mine.zip'))));
+
+  const files = unzip(zip);
+  const design = JSON.parse(files.get('design.json'));
+  design.tool.inputs['brand-colors'].primary = '#1d4ed8';
+  files.set('design.json', Buffer.from(JSON.stringify(design)));
+  await writeFile(join(folder, 'stale.zip'), zipFiles([...files].map(([name, content]) => ({ name, content }))));
+  const stale = run(folder, 'check', 'stale.zip');
+  assert.equal(stale.status, 1);
+  assert.match(stale.stderr, /values are not those that its choices give\. Open it, save the design and export it again: konzilo-design stale\.zip/);
 });
 
 inFolder('resolve says which settings a role’s typeface has not, and leaves them out', async (folder) => {

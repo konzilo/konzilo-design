@@ -2,7 +2,7 @@
 // The tool's command. Without a command's name it opens the tool: on the design named, or on Konzilo's default design.
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
-import { basename, dirname, join, relative } from 'node:path';
+import { basename, dirname, extname, join, relative } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
 const usage = `Usage: konzilo-design [<design>] [--port N] [--no-open]
@@ -16,6 +16,10 @@ const usage = `Usage: konzilo-design [<design>] [--port N] [--no-open]
        konzilo-design --version`;
 const misused = () => new Error(usage);
 const say = (text) => process.stdout.write(`${text}\n`);
+
+const isZipped = (path) => extname(path).toLowerCase() === '.zip';
+// What a person does about a design whose file is to be written anew.
+const anew = (path) => (isZipped(path) ? `Open it, save the design and export it again: konzilo-design ${path}` : `Run: konzilo-design resolve ${path}`);
 
 // The design a command is given, and where its output goes, where it takes that.
 function given(args, { output = false } = {}) {
@@ -85,20 +89,20 @@ const COMMANDS = {
   },
   async check(args) {
     const { path } = given(args);
-    const [{ openFile }, { judgeDesign, savedDesign }] = await Promise.all([import('../tool/design.js'), import('../src/design-file/index.js')]);
+    const [{ openFile }, { judgeDesign, savedDesign, writtenIn }] = await Promise.all([import('../tool/design.js'), import('../src/design-file/index.js')]);
     const { inputs, project, placed, notes, brought } = await openFile(path);
-    const way = `Run: konzilo-design resolve ${path}`;
-    if (brought) throw new Error(`An older version of the tool wrote this file, so Konzilo cannot take it in yet. ${way}`);
-    const file = JSON.parse(await readFile(path, 'utf8'));
+    if (brought) throw new Error(`An older version of the tool wrote this file, so Konzilo cannot take it in yet. ${anew(path)}`);
+    const file = writtenIn(await readFile(path));
     judgeDesign(file);
     if (notes.length) throw new Error(notes.join('\n'));
     const { design } = savedDesign({ inputs, project }, placed);
     const { values, settings } = file;
-    if (!isDeepStrictEqual({ values: design.values, settings: design.settings }, { values, settings })) throw new Error(`The design’s values are not those that its choices give. ${way}`);
+    if (!isDeepStrictEqual({ values: design.values, settings: design.settings }, { values, settings })) throw new Error(`The design’s values are not those that its choices give. ${anew(path)}`);
     say(`${path} is a design for Konzilo ${design.konzilo}, with the values that its choices give.`);
   },
   async resolve(args) {
     const { path } = given(args);
+    if (isZipped(path)) throw new Error(`${path} is an exported zip, which is not changed in place. ${anew(path)}`);
     const [{ openFile, saveFile }, { fitRolesToFaces }, { backUp }] = await Promise.all([import('../tool/design.js'), import('../src/generator/index.js'), import('../src/cli/backup.js')]);
     const { inputs, project, placed, notes } = await openFile(path);
     if (notes.length) process.stderr.write(`${notes.join('\n')}\n`);

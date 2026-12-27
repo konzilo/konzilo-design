@@ -166,6 +166,9 @@ An agent can build a site from it with any technique. With `-o out.md` you get `
 | `konzilo-design resolve <design>` | Makes the design's values anew from its choices, and brings an older file to today's format, after a backup |
 | `konzilo-design --version` | Says the tool's version, and the Konzilo release it makes designs for |
 
+`<design>` is a design's file, or a zip that the tool or a site has exported. `resolve` takes a file alone, for it
+writes the design back where it was.
+
 In a clone of this repository there are also `bin/design-tool`, `bin/design-presentation`,
 `bin/design-md` and `bin/design-check`, which run the same commands, and:
 
