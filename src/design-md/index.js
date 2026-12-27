@@ -7,6 +7,7 @@ import { COMPONENT_GROUPS, ICONS, NOT_COMPONENTS } from './components.js';
 import { figureSection } from './figures.js';
 import { frameSections } from './frame.js';
 import { shownRole } from './surfaces.js';
+import { picturesIn } from '../../core/src/design/files.js';
 import { faceOf } from '../fonts/catalog.js';
 import { rem } from '../generator/fluid.js';
 import { keptAt, keptNames } from '../generator/kept.js';
@@ -218,7 +219,7 @@ function keptSection({ kept, assets }) {
   };
   return `### Values of its own
 
-The design has these values besides those its decisions give, and each stands in the place of what this file otherwise says of the same thing. They have Konzilo's names: what a value is of, then which part of it, and last the mode where it has one for each. Use each as it is written.${kept.files ? ` ${assets ? 'The pictures they lead to are beside this file.' : 'The pictures they lead to are beside the design’s own file, and not with this one.'}` : ''}
+The design has these values besides those its decisions give, and each stands in the place of what this file otherwise says of the same thing. They have Konzilo's names: what a value is of, then which part of it, and last the mode where it has one for each. Use each as it is written.${picturesIn(kept.values ?? {}).length ? ` ${assets ? 'The pictures they lead to are beside this file.' : 'The pictures they lead to are beside the design’s own file, and not with this one.'}` : ''}
 
 ${names.map((name) => `- ${code(name)}: ${code(keptAt(kept, name))}`).join('\n')}`;
 }

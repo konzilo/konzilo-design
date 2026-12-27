@@ -375,6 +375,9 @@ test('what the design keeps of its own is named with its value, and its picture 
   assert.match(told, /^- `header\.search-blur`: `false`$/m);
   assert.equal(files.get('pictures/grain.svg').toString('utf8'), SVG);
   assert.doesNotMatch(designMd(design, 'example.design.json'), /Values of its own/);
+  // A picture whose value has been let go of is told of no more.
+  assert.match(told, /The pictures they lead to/);
+  assert.doesNotMatch(designMd({ ...design, kept: { ...kept, values: { '--kz-radius-card': '1.5rem 0' } } }, 'example.design.json'), /The pictures they lead to/);
 });
 
 // The icons DESIGN.md names, by set, read from its Icons section: each list follows its set's line.
