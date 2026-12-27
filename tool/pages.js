@@ -195,11 +195,11 @@ function start(copy) {
       <button class="logo-remove ui" type="button" data-remove-picture="${slot}" hidden ${tip('Remove this photo. The sample takes its place, and Undo does not bring it back.')}>Remove</button>
     </div>`).join('')}</div></section>
     ${ownContent()}
+    ${keptList()}
     <div class="why"><span class="why-head ui"><b>Introduction</b><span>The client reads this first</span></span>
       <textarea data-path="project.introduction" aria-label="Introduction" placeholder="${escapeHtml(copy['start.how'])}" ${tip('Optional introduction on the first page of the presentation. Blank lines make paragraphs.')}></textarea></div>
     <div class="why"><span class="why-head ui"><b>Design brief</b><span>For the designers and AI agents, not the client</span></span>
       <textarea data-path="project.brief" aria-label="Design brief" placeholder="Who the site is for and how it should feel." ${tip('Optional. It opens the file exported for AI agents, and it is what most decides what they make. It is not shown in the presentation.')}></textarea></div>
-    ${keptList()}
     ${next('start', copy)}`;
 }
 

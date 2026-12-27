@@ -102,7 +102,7 @@ konzilo-design tool --stop [<design>]
 
 - **Values of the design's own.** A design's file may hold values that no setting in the tool gives,
   such as a picture in the page's background that someone wrote in the file. The tool keeps them as
-  they are, shows the design with them, and lists them last on the page **Start**. One goes when you
+  they are, shows the design with them, and lists them on the page **Start**. One goes when you
   change a setting it belongs to: that setting is marked with a dot, its page says so beforehand, and
   Undo brings the value back.
 
