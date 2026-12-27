@@ -56,6 +56,13 @@ body {
   max-block-size: none;
 }
 
+/* A picture opened large fills the window. The presentation's frame is as tall as what it holds, so there the dialog is as
+   tall as what shows of the frame in the reader's window (reader.js), in the middle of the frame. */
+dialog.kz-lightbox[open] {
+  max-block-size: var(--sample-window, none);
+  margin-block: auto;
+}
+
 /* One screen, as a visitor sees it before scrolling: 16:10 on a desktop, then a tablet and a phone upright, since the
    height of the frame a page is shown in says nothing of a screen's. An opening takes its share of it. */
 :root {

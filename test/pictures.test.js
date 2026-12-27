@@ -167,9 +167,12 @@ test('in the tool a photo reaches both ends, the toggle hides what can go, and c
 
     // A picture in a text opens large at a click, as on a site, and a gallery's opens at the one clicked and steps on. So
     // it does again on a page returned to.
-    await page.locator('[data-remove-picture="landscape-1"]').waitFor();
+    const turnTo = async (chapter, id) => {
+      await page.locator(`.chapter[data-chapter="${chapter}"]`).click();
+      if (id) await page.locator(`.page-link[data-go="${id}"]`).click();
+    };
     for (const turn of ['first', 'again']) {
-      await page.evaluate(() => { location.hash = 'media'; });
+      await turnTo('components', 'media');
       const opener = ends[0].locator('.kz-gallery .kz-lightbox-open').nth(1);
       await opener.waitFor();
       assert.deepEqual(await opener.evaluate((button) => [getComputedStyle(button).borderTopWidth, getComputedStyle(button).paddingLeft]), ['0px', '0px'], `no frame of a button's, ${turn}`);
@@ -184,10 +187,10 @@ test('in the tool a photo reaches both ends, the toggle hides what can go, and c
       await ends[0].locator('dialog[open] .kz-lightbox-next:disabled').waitFor({ state: 'attached' });
       await ends[0].locator('dialog[open] .kz-modal-close').evaluate((button) => button.click());
       await ends[0].locator('dialog.kz-lightbox[open]').waitFor({ state: 'detached' });
-      await page.evaluate(() => { location.hash = 'cards'; });
+      await turnTo('components', 'cards');
       await ends[0].locator('.kz-gallery').first().waitFor({ state: 'detached' });
     }
-    await page.evaluate(() => { location.hash = 'start'; });
+    await turnTo('start');
 
     // Removed, the sample takes the place again.
     await page.evaluate(() => document.querySelector('[data-remove-picture="landscape-1"]').click());

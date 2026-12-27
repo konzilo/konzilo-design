@@ -46,6 +46,7 @@ const PLACES = [
   ['presentation/reader.js', 'frame.style.width =', WINDOW],
   ['tool/preview.js', 'frame.style.height =', MEASURED],
   ['presentation/reader.js', 'frame.style.height =', MEASURED],
+  ['presentation/reader.js', "'--sample-window'", MEASURED],
   ['tool/app.js', "'--controls-width'", MEASURED],
   ['tool/app.js', "'--below'", MEASURED],
   ['tool/app.js', "'--right'", MEASURED],

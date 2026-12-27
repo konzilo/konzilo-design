@@ -280,6 +280,9 @@ function initFrame(specimen) {
       if (child.querySelector('dialog[open], .kz-consent:not([hidden])')) {
         const bounds = frame.getBoundingClientRect();
         if (bounds.top < 0 || bounds.bottom > innerHeight) frame.scrollIntoView({ block: 'center' });
+        // What shows of the frame then: the window but for the bar that stays at its top, and as much at its foot.
+        const bars = [...document.querySelectorAll('.mobile-bar, .document-page.is-current .page-toolbar')].filter((bar) => getComputedStyle(bar).position === 'sticky');
+        child.documentElement.style.setProperty('--sample-window', `${innerHeight - 2 * Math.max(0, ...bars.map((bar) => bar.offsetHeight))}px`);
       }
       const anchor = event.target.closest('a');
       if (anchor) {
