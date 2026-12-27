@@ -1,6 +1,6 @@
 # Konzilo Design's site exception
 
-Version 1, 10 November 2026
+Version 2, 27 December 2026
 
 Konzilo Design is free software under the GNU Affero General Public License, version 3 or any later
 version, called the License here ([`LICENSE`](LICENSE)). This exception is an additional permission
@@ -28,8 +28,8 @@ differ, the terms decide.
 ### 1. Words
 
 **The Design System** is Konzilo Design: every file of its repository, `konzilo/konzilo-design`, and
-of what is released from it, such as the package `@kntnt/konzilo-design`. It covers every form,
-whole or in part, changed or not.
+of what is released from it, such as the package `@konzilo/design`, under that name or another. It
+covers every form, whole or in part, changed or not.
 
 **The Tool** is the part of the Design System that makes designs and outputs:
 - the design tool;
@@ -72,6 +72,12 @@ a Site.
 on any terms. You need not offer any source with them, nor keep any notice in them, although they
 hold parts of the Design System. For example, the presentation holds the component stylesheets and
 scripts, and the CSS holds the components' rules.
+
+A design made from Konzilo's default design is such a file, whether it is made with the Tool, written
+by hand or exported from a Site. Whoever makes it may keep it private, license it on any terms or
+sell it. The default design, which the Tool opens when it is given no other and which a new design
+starts from, is part of the Konzilo core, and the core's own site exception says the same of a design
+made from it.
 
 **2.2 Site Parts in a Site.** You may copy Site Parts into a Site, change them there as far as 3.3
 allows, combine them with the Site's own files, and build, host and convey the result, and the
@@ -118,8 +124,11 @@ Where it is not plain that a file is a Site Part or Output, it is not.
 This exception covers what Kntnt Sweden AB holds the copyright in, and what others have contributed
 under the contributor agreement, which lets Kntnt release it with this exception. Some files of the
 Design System are the work of others and remain under their own licences, which travel with them:
-- the typefaces in `src/fonts/`, each with its licence beside it;
-- the icons from Lucide (ISC) and Tabler (MIT), with their licences in `src/components/`;
+- the typefaces in `src/fonts/`, each with its licence beside it, and those of Konzilo's default
+  design, each under the SIL Open Font License 1.1. This exception gives no other right to them, and
+  they keep their licences in a design, in whichever way that design is licensed or sold;
+- the icons from Lucide (ISC) and Tabler (MIT), with their licences in
+  `core/src/design/directives/`;
 - the sample photos in `presentation/pictures/`, under the Unsplash licence.
 
 The exception goes with the Design System under any later version of the License as well. Kntnt
@@ -133,6 +142,7 @@ version it was released with.
 | Case | By |
 |---|---|
 | A design file made with the tool, and the values in it | 2.1 |
+| A design made from Konzilo's default design, in the tool, by hand or exported from a site, kept private, licensed or sold, but for the typefaces in it that are others' | 2.1 |
 | The presentation sent to a client, with its stylesheets and scripts inside it | 2.1 |
 | The AI export, and a site or theme an agent builds from it | 2.1 |
 | The CSS the commands write, used in a WordPress or Drupal theme or a static site | 2.1, 2.2 |
