@@ -2,7 +2,7 @@
 // the preview, carried by the export, taken back by a step back, and kept with the design.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
@@ -87,8 +87,37 @@ test('a typeface is added with its licence, drawn in the preview, exported, and 
     await page.reload();
     await page.waitForFunction(() => document.querySelector('[data-font="main"] option:checked')?.textContent === 'Own Grotesk');
 
-    // Removed, no role has it.
+    // Its files gone from beside the design, it is told of where it was, and the design goes on naming it until somebody
+    // removes it. With the files back it is shown again.
+    const unsaved = () => page.waitForFunction(() => document.getElementById('status-text').textContent !== 'Saved');
+    const settled = () => page.waitForFunction(() => document.getElementById('status-text').textContent === 'Saved');
+    const named = async () => JSON.parse(await readFile(join(folder, 'example.design.json'), 'utf8')).assets.typefaces?.some(({ family }) => family === 'Own Grotesk') ?? false;
+    const listed = page.locator('[data-own-faces] li');
     await page.locator('.chapter', { hasText: 'Typography' }).click();
+    await rename(join(folder, 'typefaces'), join(folder, 'moved'));
+    await listed.filter({ hasText: 'Cannot be shown' }).waitFor();
+    assert.match(await listed.innerText(), /^Own Grotesk/);
+    const saves = [];
+    page.on('response', (response) => response.url().endsWith('/api/save') && saves.push(response.status()));
+    await page.locator('.chapter').first().click();
+    await page.locator('[data-path="project.name"]').fill('Another');
+    await unsaved();
+    await settled();
+    assert.deepEqual([await named(), saves.at(-1)], [true, 200]);
+    await page.locator('.chapter', { hasText: 'Typography' }).click();
+    await page.locator('[data-remove-face="Own Grotesk"]').click();
+    await unsaved();
+    await settled();
+    assert.deepEqual([await named(), await listed.count()], [false, 0]);
+    await page.locator('#undo').click();
+    await listed.filter({ hasText: 'Cannot be shown' }).waitFor();
+    await settled();
+    assert.equal(await named(), true);
+    await rename(join(folder, 'moved'), join(folder, 'typefaces'));
+    await listed.filter({ hasText: 'Weight 200–900' }).waitFor();
+    assert.equal(await main.locator('option:checked').textContent(), 'Own Grotesk');
+
+    // Removed, no role has it.
     await page.locator('[data-remove-face="Own Grotesk"]').click();
     assert.equal(await page.locator('[data-own-faces] li').count(), 0);
     assert.notEqual(await main.locator('option:checked').textContent(), 'Own Grotesk');
