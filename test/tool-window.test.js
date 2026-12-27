@@ -647,6 +647,7 @@ test('the menu never runs its two parts together, and a restarted tool keeps the
     await third.close();
   } finally {
     await browser.close();
+    await rm(directory, { recursive: true, force: true });
   }
 });
 
