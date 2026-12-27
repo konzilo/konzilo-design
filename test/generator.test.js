@@ -7,6 +7,7 @@ import {
   fitChroma, inGamut, oklchToLinearRgb, luminance, contrast, ramp, TARGETS,
   derive,
 } from '../src/generator/index.js';
+import { openDesign, savedDesign } from '../src/design-file/index.js';
 import { choicesOf, designOf } from '../src/generator/design.js';
 
 const referenceInk = '#202124';
@@ -141,9 +142,12 @@ test('inputs reject unknown controls, invalid ranges and unavailable colour choi
   assert.throws(() => derive({ 'brand-colors': { primary: '#168b83' }, shadow: { color: 'tertiary' } }), /Unavailable colour/);
 });
 
-test('the example in the repository holds the values that its choices give', () => {
-  const example = JSON.parse(readFileSync(new URL('../examples/example.design.json', import.meta.url), 'utf8'));
-  assert.deepEqual(designOf(choicesOf(example), { konzilo: example.konzilo }), example);
+test('the example in the repository holds the values that its choices give, and is as the tool saves it', async () => {
+  const text = readFileSync(new URL('../examples/example.design.json', import.meta.url), 'utf8');
+  const example = JSON.parse(text);
+  const { values, settings } = designOf(choicesOf(example), { konzilo: example.konzilo });
+  assert.deepEqual({ values, settings }, { values: example.values, settings: example.settings });
+  assert.equal(savedDesign(await openDesign(Buffer.from(text))).text, text);
 });
 
 test('an input may choose a further colour\'s plate only where the design has that colour', () => {
