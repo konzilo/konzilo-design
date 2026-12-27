@@ -15,14 +15,27 @@ const usage = `Usage: konzilo-design [<design>] [--port N] [--no-open]
        konzilo-design resolve <design>
        konzilo-design --version`;
 const misused = () => new Error(usage);
-const say = (text) => process.stdout.write(`${text}\n`);
+// What a command gives goes to the output, and what it tells of on the way beside it, so that the one can be used without
+// the other. A design may hold a name or a value with what a terminal would act on, and none of that is written.
+const plain = (text) => text.replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/g, ' ');
+const say = (text) => process.stdout.write(`${plain(text)}\n`);
+const tell = (text) => process.stderr.write(`${plain(text)}\n`);
 
 const isZipped = (path) => extname(path).toLowerCase() === '.zip';
 // What a person does about a design whose file is to be written anew.
 const anew = (path) => (isZipped(path) ? `Open it, save the design and export it again: konzilo-design ${path}` : `Run: konzilo-design resolve ${path}`);
 
-// What a design has that no choice gives, a line for each, with nothing in it that a terminal would act on.
-const linesOf = (kept, names, at) => names.map((name) => `- ${name}: ${String(at(kept, name)).replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ')}`).join('\n');
+// What a design has that its choices do not give, a line for each.
+const linesOf = (kept, names, at) => names.map((name) => `- ${name}: ${String(at(kept, name)).replaceAll('\n', ' ')}`).join('\n');
+const several = (names) => (names.length === 1 ? '1 value is' : `${names.length} values are`);
+
+// Tells what a design's file holds and the command could not use, and what became of it: words for one thing and for
+// several, of what stays in the file and, where that is another matter, of what does not.
+async function tellNotes(notes, kept, lost = kept) {
+  const { toldOf } = await import('../src/design-file/notes.js');
+  if (notes.length) tell(toldOf(notes, { kept, lost }).join('\n'));
+}
+const notIn = (what) => [`It is not in ${what}.`, `They are not in ${what}.`];
 
 // The design a command is given, and where its output goes, where it takes that.
 function given(args, { output = false } = {}) {
@@ -66,7 +79,7 @@ async function tool(args) {
     const what = opened.path === null ? 'Konzilo’s default design, which you save where you want it' : `${opened.created ? 'New design' : 'Design'}: ${opened.path}`;
     const how = opened.joined ? 'The tool already had it open.' : opened.replaced ? 'The tool was started again, since its code has changed.' : `It stops ${launcher.IDLE / 1000} seconds after its last window closes, or with: konzilo-design tool --stop`;
     say(`Konzilo design tool: ${opened.url}\n${what}\n${how}`);
-    if (!opened.opened) process.stderr.write(`No browser could be opened. Open ${opened.url} yourself.\n`);
+    if (!opened.opened) tell(`No browser could be opened. Open ${opened.url} yourself.`);
   }
 }
 
@@ -78,17 +91,22 @@ const COMMANDS = {
     const { inputs, project, kept, notes } = await openFile(path);
     const zip = target ?? join(dirname(path), exportName(project, path));
     await writeFile(zip, exportZip({ inputs, project, kept }));
-    say(`${[...notes, zip].join('\n')}\nGive it to a site with: konzilo design import ${basename(zip)}`);
+    await tellNotes(notes, notIn('the export'));
+    say(`${zip}\nGive it to a site with: konzilo design import ${basename(zip)}`);
   },
   async presentation(args) {
     const { path, target } = given(args, { output: true });
     const { createPresentation } = await import('../tool/presentation.js');
-    say((await createPresentation(path, target)).path);
+    const made = await createPresentation(path, target);
+    await tellNotes(made.notes, notIn('the presentation'));
+    say(made.path);
   },
   async 'design-md'(args) {
     const { path, target } = given(args, { output: true });
     const { writeDesignMd } = await import('../tool/design-md.js');
-    say(await writeDesignMd(path, target));
+    const made = await writeDesignMd(path, target);
+    await tellNotes(made.notes, notIn('DESIGN.md'));
+    say(made.path);
   },
   async check(args) {
     const { path } = given(args);
@@ -97,24 +115,26 @@ const COMMANDS = {
     if (brought) throw new Error(`An older version of the tool wrote this file, so Konzilo cannot take it in yet. ${anew(path)}`);
     const file = writtenIn(await readFile(path));
     judgeDesign(file);
-    if (notes.length) throw new Error(notes.join('\n'));
+    if (notes.length) throw new Error(notes.map(({ words }) => words).join('\n'));
     const { design } = savedDesign({ inputs, project, kept }, placed);
     const { values, settings } = file;
     if (!isDeepStrictEqual({ values: design.values, settings: design.settings }, { values, settings })) throw new Error(`The design’s values are not those that its choices give. ${anew(path)}`);
     const names = keptNames(kept);
-    const but = names.length ? `, but for ${names.length} of its own, which the tool keeps as they stand:\n${linesOf(kept, names, keptAt)}\nTo have one made from the choices, let it go in the tool, or take it out of the file and run: konzilo-design resolve ${path}` : '.';
-    say(`${path} is a design for Konzilo ${design.konzilo}, with the values that its choices give${but}`);
+    if (!names.length) return say(`${path} is a design for Konzilo ${design.konzilo}, with the values that its choices give.`);
+    const how = isZipped(path) ? `open it, choose Reset beside it on the page Start, and export the design again: konzilo-design ${path}` : `take it out of the file and run: konzilo-design resolve ${path}`;
+    say(`${path} is a design for Konzilo ${design.konzilo}. ${several(names)} its own, and not made from its choices:\n${linesOf(kept, names, keptAt)}\nTo have one made from the choices, ${how}`);
   },
   async resolve(args) {
     const { path } = given(args);
     if (isZipped(path)) throw new Error(`${path} is an exported zip, which is not changed in place. ${anew(path)}`);
-    const [{ openFile, saveFile }, { fitRolesToFaces }, { keptAt, keptNames }, { backUp }] = await Promise.all([import('../tool/design.js'), import('../src/generator/index.js'), import('../src/generator/kept.js'), import('../src/cli/backup.js')]);
+    const [{ openFile, saveFile }, { fitRolesToFaces }, { keptAt, keptNames }, { backUp, backupPath }] = await Promise.all([import('../tool/design.js'), import('../src/generator/index.js'), import('../src/generator/kept.js'), import('../src/cli/backup.js')]);
     const { inputs, project, kept, placed, notes } = await openFile(path);
-    if (notes.length) process.stderr.write(`${notes.join('\n')}\n`);
     const fitted = fitRolesToFaces(inputs, project.typefaces);
     await saveFile(path, { inputs, project, kept }, { placed, beforeWrite: () => backUp(path) });
+    const was = `the file as it was is in ${basename(backupPath(path))}.`;
+    await tellNotes(notes, ['The file still names it.', 'The file still names them.'], [`It is no longer in the file; ${was}`, `They are no longer in the file; ${was}`]);
     const names = keptNames(kept);
-    if (names.length) say(`The design has values that no choice gives, and they are kept as they stood:\n${linesOf(kept, names, keptAt)}\nTo have one made from the choices, let it go in the tool, or take it out of the file and run this again.`);
+    if (names.length) say(`${several(names)} the design’s own, and not made from its choices:\n${linesOf(kept, names, keptAt)}\nTo have one made from the choices, take it out of the file and run this again.`);
     if (fitted.length) say(`The type roles keep only what their typefaces have:\n${fitted.map((line) => `- ${line}.`).join('\n')}`);
   },
 };
@@ -133,6 +153,6 @@ try {
   else if (first === undefined || first.startsWith('-') || /[./\\]/.test(first) || existsSync(first)) await tool(process.argv.slice(2));
   else throw misused();
 } catch (error) {
-  process.stderr.write(`${error.code === 'ENOENT' ? `No such file: ${relative('', error.path) || error.path}` : error.message}\n`);
+  tell(error.code === 'ENOENT' ? `No such file: ${relative('', error.path) || error.path}` : error.message);
   process.exitCode = 1;
 }
