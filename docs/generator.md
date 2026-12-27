@@ -461,11 +461,13 @@ replaces that where it has one, as its other settings do. No key, or zero, moves
 design has them as `--kz-type-<style>-stretch` and `--kz-type-<style>-variation`, each `normal`
 without a setting.
 
-`fitRolesToFaces(inputs)` fits the role settings to the typefaces each role reads, in place,
+`fitRolesToFaces(inputs, own)` fits the role settings to the typefaces each role reads, in place,
 and returns a line for each change: a weight and each axis within the typeface's range, an
 axis or a set of alternate letters the typeface lacks left out, and a role left with nothing
-removed. A typeface the library does not ship has no axes or sets the library knows, so a role
-on it keeps only its weight, letter spacing and line-height shift; an empty choice of sets stays. The tool runs it
+removed. `own` is the design's own typefaces (`docs/spec/konzilo.md`, A typeface of one's own), and
+where one has a file for each weight, a role takes the nearest of those. A typeface that is only on a
+computer has no axes or sets known, so a role on it keeps only its weight, letter spacing and
+line-height shift; an empty choice of sets stays. The tool runs it
 when a typeface changes, and `resolve` every time, so settings made for one typeface never
 outlive it in a file written by hand or by an older tool.
 
