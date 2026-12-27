@@ -1790,7 +1790,7 @@ exportButton.addEventListener('click', async () => {
   if (!valid) return;
   try {
     // The design as this window shows it, saved or not, and nothing of it is changed.
-    const answer = await request('/api/export', 'POST', 'application/json', JSON.stringify(withoutSavedImages(model, savedImages)));
+    const answer = await request('/api/export', 'POST', 'application/json', JSON.stringify(model));
     const name = decodeURIComponent(/filename\*=UTF-8''([^;]+)/.exec(answer.headers.get('Content-Disposition'))[1]);
     const address = URL.createObjectURL(await answer.blob());
     Object.assign(document.createElement('a'), { href: address, download: name }).click();
@@ -1970,8 +1970,8 @@ async function follow(words) {
   adopt(state, words);
 }
 function showConflict(fileRevision) {
-  showNotice('The design file has changed in another window or outside the tool since this window read it, so this change was not saved.', null, [
-    ['Use the file', 'Show the design as the file has it now, and drop the change not saved here.', async () => adopt(await readState())],
+  showNotice('The design, or a file beside it, has changed in another window or outside the tool since this window read it, so this change was not saved.', null, [
+    ['Use the file', 'Show the design as it lies on the disk now, and drop the change not saved here.', async () => adopt(await readState())],
     ['Keep this window\'s', 'Save the design as this window shows it, over the change made elsewhere.', () => {
       revision = fileRevision;
       scheduleSave();
@@ -2002,7 +2002,7 @@ async function back() {
   if (data.path === null) {
     revision = state.revision;
     scheduleSave();
-  } else if (state.revision !== revision && !busyHere()) adopt(state, 'The design file changed while the tool was away. This window shows it as it is now, and Undo starts again from here.');
+  } else if (state.revision !== revision && !busyHere()) adopt(state, 'The design, or a file beside it, changed while the tool was away. This window shows it as it is now, and Undo starts again from here.');
   else if (unsent) scheduleSave();
   else if (valid) setSaved();
 }
@@ -2022,7 +2022,7 @@ function connect() {
   socket.addEventListener('message', ({ data: text }) => {
     const news = JSON.parse(text);
     if (news.type === 'saved' && news.by !== windowId && news.revision !== revision) follow('Changed in another window. This window shows the design as saved there, and Undo starts again from here.');
-    else if (news.type === 'changed' && news.revision !== revision) follow('The design file was changed outside the tool. This window shows it as it is now, and Undo starts again from here.');
+    else if (news.type === 'changed' && news.revision !== revision) follow('The design, or a file beside it, was changed outside the tool. This window shows it as it is now, and Undo starts again from here.');
     else if (news.type === 'placed' && news.by !== windowId) placedAt(news.path, busyHere() ? null : news.revision);
     else if (news.type === 'pictures' && news.by !== windowId) readState().then((state) => setUi({ own: state.pictures }), () => {});
     else if (news.type === 'restarting') restarting = true;

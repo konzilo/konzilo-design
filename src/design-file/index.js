@@ -39,6 +39,9 @@ export function imageFile(uri) {
   return { ending: ENDINGS[type], bytes: base64 ? Buffer.from(data, 'base64') : Buffer.from(decodeURIComponent(data)) };
 }
 
+const isGroup = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const textsIn = (values) => (isGroup(values) ? Object.fromEntries(Object.entries(values).filter(([, value]) => typeof value === 'string')) : {});
+
 // ---------- Written ----------
 
 // Where a typeface's files stand beside a design's file, as in Konzilo's own default design.
@@ -77,7 +80,7 @@ function judged(design, files) {
 /** Throws, in words for whoever makes it, where Konzilo would not take a design in, whatever files lie beside it. */
 export function judgeDesign(design) {
   const { typefaces = [], ...images } = design.assets ?? {};
-  const pictures = picturesIn(Object.values(design.values ?? {}).filter((value) => typeof value === 'string'));
+  const pictures = picturesIn(textsIn(design.values));
   judged(design, [...Object.values(images), ...[typefaces].flat().flatMap(({ upright, italic, license } = {}) => [upright, italic, license]), ...pictures].filter((path) => typeof path === 'string'));
 }
 
@@ -296,7 +299,6 @@ async function ownTypefaces(named, stacks = {}, beside) {
   return found;
 }
 
-const isGroup = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const LEFT_OUT = 'The design is shown without it, and saved without it at the next change.';
 
 // A design with only what may have been put in it by hand. As the tool wrote it, the design names what is kept in it, so
@@ -348,6 +350,22 @@ async function keptIn(design, inputs, beside) {
     }, []);
   }
   return { kept: withoutKept(kept, (name) => !taken.includes(name)), notes };
+}
+
+/** The files that a design's file leads to, by their paths from it, whatever else may be wrong with it. */
+export function filesLedTo(bytes) {
+  let given;
+  try {
+    given = parsed(bytes);
+  } catch {
+    return [];
+  }
+  const { assets, values, project } = given;
+  const named = (group, names) => (isGroup(group) ? names.map((name) => group[name]) : []);
+  const faces = [isGroup(assets) ? assets.typefaces : []].flat();
+  // An older file has its logos among its sample content.
+  const paths = [...named(assets, Object.keys(IMAGES)), ...faces.flatMap((face) => named(face, ['upright', 'italic', 'license'])), ...named(project, ['logo', 'logo-dark']), ...picturesIn(textsIn(values))];
+  return [...new Set(paths.filter((path) => typeof path === 'string' && !/^[a-z]+:/i.test(path)))];
 }
 
 /** What a design's file or an exported zip has as its design, as it stands there. Throws as openDesign() does. */

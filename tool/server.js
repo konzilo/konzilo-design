@@ -2,8 +2,7 @@
 import http from 'node:http';
 import { access, readFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, resolve as pathResolve } from 'node:path';
-import { createHash, randomBytes } from 'node:crypto';
-import { watch } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { userInfo } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { backUp } from '../src/cli/backup.js';
@@ -14,25 +13,16 @@ import { PICTURE_SLOTS } from '../src/samples/pictures.js';
 import { OWN_PICTURES_PATH, ownPictureUrls, readOwnPicture, removeOwnPicture, saveOwnPicture } from '../presentation/own-pictures.js';
 import { copyFor } from '../presentation/copy-override.js';
 import { openBrowser } from './browser.js';
-import { exportName, newDocument, openFile, placeFor, saveFile, suggestedName } from './design.js';
+import { exportName, newDocument, openFile, placeFor, revisionOf, revisionOnDisk, saveFile, suggestedName } from './design.js';
 import { writeDesignMd } from './design-md.js';
 import { createDrawing, DESIGN_FILES, LIGHTBOX, STYLES } from './drawing.js';
 import { withStates } from '../src/samples/catalogue.js';
 import { acceptLive, refuse } from './live.js';
 import { documentIn, withKeptImages } from './logic.js';
 import { createPresentation } from './presentation.js';
+import { watchFiles } from './watch.js';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
-// What a window's save builds on: the design file's text as the window last saw it, as a hash. A save made
-// on another text is refused, whoever changed the file since: another window, a restore, a script or git.
-export const revisionOf = (text) => (text === null ? 'none' : createHash('sha256').update(text).digest('hex').slice(0, 20));
-export async function revisionOnDisk(path) {
-  const text = await readFile(path, 'utf8').catch((error) => {
-    if (error.code === 'ENOENT') return null;
-    throw error;
-  });
-  return revisionOf(text);
-}
 const UNSAVED = 'Save the design first.';
 const stylesheet = withStates(STYLES);
 const userName = () => {
@@ -74,6 +64,8 @@ async function bodyOf(req, most, words) {
 export async function startTool({ designFile, port = 4174, open = true, idle, onIdle, stopKey, onStop, onPlaced, backedUp: inherited = false, code = '', folder = process.cwd() }) {
   const given = designFile === undefined ? null : pathResolve(designFile);
   const there = given !== null && (await access(given).then(() => true, () => false));
+  // Before the design is read, so that a change made while it is read is one that the tool does not know.
+  const found = there ? await revisionOnDisk(given) : null;
   const opened = there ? await openFile(given) : newDocument();
   // A zip is only ever read, so what is made of it is a design without a file of its own yet.
   let path = given !== null && extname(given).toLowerCase() === '.zip' ? null : given;
@@ -83,11 +75,17 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
   let placed = opened.placed ?? {};
   // What whoever opened the design should know, told once: the images missing beside it, and a format it leaves.
   let news = { notes: opened.notes ?? [], brought: opened.brought };
-  // What the windows hold is known by the file's text. A design with no file yet has its document's in its place.
-  const draftRevision = () => revisionOf(JSON.stringify(model));
-  const revisionNow = () => (path === null ? draftRevision() : revisionOnDisk(path));
-  // The file's text that `model` holds. When the file has changed outside the tool, the state is read anew from it.
-  let known = await revisionNow();
+  // What the windows hold is known by the design's file and the files it leads to, which are followed from the first save
+  // on. A design with no file yet has its document in their place.
+  let watching = null;
+  const revisionNow = async () => {
+    if (path === null) return revisionOf(JSON.stringify(model));
+    const { revision, files } = await revisionOnDisk(path);
+    watching?.look(path, files);
+    return revision;
+  };
+  // The files that `model` holds. When one has changed outside the tool, the state is read anew from them.
+  let known = path === null ? await revisionNow() : found?.revision ?? 'none';
   // One backup a run: what the file held when this run first changed it. A file this run made has nothing to keep.
   let backedUp = path === null || created || inherited;
   // A copy file to fix says so at once.
@@ -112,11 +110,13 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
   // the answer to the last has reached it, and that one builds on its own change.
   let written = { revision: null, window: null };
   const take = async (document, beforeWrite) => {
-    if (path === null) savedDesign(document);
-    else ({ placed } = await saveFile(path, document, { placed, beforeWrite }));
+    const saved = path === null ? null : await saveFile(path, document, { placed, beforeWrite });
+    if (saved === null) savedDesign(document);
     model = documentIn(document);
     news = { notes: [] };
-    known = await revisionNow();
+    ({ placed } = saved ?? { placed });
+    const now = await revisionNow();
+    known = saved?.revision ?? now;
     return known;
   };
   const keepBackup = async () => {
@@ -341,9 +341,9 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
             path = target;
             placed = saved.placed;
             model = documentIn(incoming);
-            known = await revisionNow();
+            known = saved.revision;
             written = { revision: known, window };
-            follow();
+            await follow();
             onPlaced?.(path);
             broadcast({ type: 'placed', path, revision: known, by: window });
             json(200, { path, revision: known });
@@ -366,7 +366,7 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
           return { revision };
         });
         if (saved.conflict) {
-          json(409, { error: 'The design file has changed since this window last read it.', conflict: saved.conflict });
+          json(409, { error: 'The design, or a file beside it, has changed since this window last read it.', conflict: saved.conflict });
           return;
         }
         const { revision } = saved;
@@ -446,25 +446,22 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
       throw error;
     });
   }
-  // A change from outside the tool, such as a restore or git, reaches the windows as another window's does.
-  // It is looked at in the writes' turn, so the tool's own write is known before its folder event is.
+  // A change from outside the tool, such as a restore, git or a picture drawn anew, reaches the windows as another
+  // window's does. It is looked at in the writes' turn, so the tool's own write is known before its folder event is.
   let announced = null;
   let lookTimer = null;
-  let watcher = null;
-  function follow() {
-    watcher = watch(dirname(path), (event, name) => {
-      if (name && name !== basename(path)) return;
+  async function follow() {
+    watching = watchFiles(() => {
       clearTimeout(lookTimer);
       lookTimer = setTimeout(() => inTurn(async () => {
-        const now = await revisionOnDisk(path);
-        if (now === known || now === announced) return;
+        const now = await revisionNow();
+        if (now !== known && now !== announced) broadcast({ type: 'changed', revision: now });
         announced = now;
-        broadcast({ type: 'changed', revision: now });
       }).catch(() => {}), 150);
     });
-    watcher.on('error', () => {});
+    await revisionNow();
   }
-  if (path !== null) follow();
+  if (path !== null) await follow();
   const url = `http://127.0.0.1:${server.address().port}`;
   if (open) openBrowser(url);
   waitForWindows();
@@ -480,7 +477,8 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
     },
     // Lets what is under way finish, says goodbye to the windows, and frees the port.
     close: async () => {
-      watcher?.close();
+      watching?.close();
+      watching = null;
       clearTimeout(lookTimer);
       await drain();
       await Promise.all([...windows].map((window) => window.close()));

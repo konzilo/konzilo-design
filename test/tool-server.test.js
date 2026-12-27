@@ -1,15 +1,19 @@
 // What the tool's server gives a window, asked for as a window asks, with no browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { access, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { once } from 'node:events';
+import { access, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { checkDesign } from '../node_modules/@konzilo/core/src/design/index.js';
 import { unzip } from '../node_modules/@konzilo/core/src/design/zip.js';
 import standard from '../node_modules/@konzilo/core/src/design/default/design.json' with { type: 'json' };
 import { backupPath } from '../src/cli/backup.js';
+import { keep, typefaceFrom } from '../src/fonts/own.js';
 import { newDocument, saveFile } from '../tool/design.js';
 import { startTool } from '../tool/server.js';
+import { fontFile } from './helpers/font.js';
 
 const SVG = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>').toString('base64')}`;
 const withTool = (name, options, work) => test(name, async () => {
@@ -105,6 +109,54 @@ withTool('values that no choice gives are given to a window, drawn, and held thr
   file.values['--kz-page-fill-light'] = '#fff';
   await writeFile(path, JSON.stringify(file));
   assert.deepEqual((await get('/api/state')).kept, { values: { '--kz-page-fill-light': '#fff' } });
+});
+
+const DOTS = GRAIN.replace('<circle', '<circle fill="#c00"');
+// A design with a logo, a typeface of its own and a picture in a value that no choice gives.
+const withFiles = async (folder) => {
+  const path = join(folder, 'mine.design.json');
+  const document = newDocument();
+  const typeface = typefaceFrom({ family: 'Own', licence: 'Free to use.', fonts: [{ id: keep(fontFile({})), name: 'Own.woff2' }] });
+  document.inputs.typefaces.heading = typeface.value;
+  document.project = { ...document.project, logo: SVG, typefaces: [typeface] };
+  await saveFile(path, document);
+  const design = JSON.parse(await readFile(path, 'utf8'));
+  design.values['--kz-page-fill-light'] = 'url("pictures/grain.svg") #fff';
+  await mkdir(join(folder, 'pictures'));
+  await writeFile(join(folder, 'pictures/grain.svg'), GRAIN);
+  await writeFile(path, JSON.stringify(design));
+  return { designFile: path };
+};
+const filesIn = async (folder) => (await readdir(folder, { recursive: true, withFileTypes: true })).filter((one) => one.isFile() && !one.name.includes('.bak.')).map((one) => join(one.parentPath, one.name).slice(folder.length + 1)).sort();
+withTool('a file beside the design, changed while the tool has it open, is a change of the design: the windows hear of it, and no save puts the old one back', withFiles, async ({ folder, tool, get, post, state }) => {
+  const path = join(folder, 'mine.design.json');
+  const there = await filesIn(folder);
+  const news = [];
+  const line = new WebSocket(`${tool.url.replace('http', 'ws')}/api/live?window=b&path=${encodeURIComponent(path)}`);
+  line.addEventListener('message', ({ data }) => news.push(JSON.parse(data)));
+  await once(line, 'open');
+  const documentOf = ({ inputs, project, kept }, name) => ({ inputs, kept, project: { ...project, name } });
+  let seen = state;
+  for (const [name, bytes] of [['pictures/grain.svg', Buffer.from(DOTS)], ['logo.svg', Buffer.from(GRAIN)], ['typefaces/Own.woff2', fontFile({ weight: 700 })], ['typefaces/LICENSE-own.txt', Buffer.from('Ask first.')]]) {
+    const before = news.length;
+    await writeFile(join(folder, name), bytes);
+    for (let tries = 0; news.length === before && tries < 100; tries += 1) await setTimeout(50);
+    assert.equal(news[before]?.type, 'changed', name);
+    const late = await post('/api/save', documentOf(seen, 'Late'), { token: state.token, base: seen.revision });
+    assert.deepEqual([late.status, late.body.conflict], [409, news[before].revision], name);
+    seen = await get('/api/state');
+    assert.equal(seen.revision, news[before].revision, name);
+    const saved = await post('/api/save', documentOf(seen, name), { token: state.token, base: seen.revision });
+    assert.equal(saved.status, 200, name);
+    seen = { ...await get('/api/state') };
+    assert.ok((await readFile(join(folder, name))).equals(bytes), name);
+  }
+  line.close();
+  // Each lies where it lay, under its own name, and the design leads to it there.
+  assert.deepEqual(await filesIn(folder), there);
+  const { values, assets, tool: { project } } = JSON.parse(await readFile(path, 'utf8'));
+  assert.deepEqual([values['--kz-page-fill-light'], assets.logo, project.name], ['url("pictures/grain.svg") #fff', 'logo.svg', 'typefaces/LICENSE-own.txt']);
+  assert.deepEqual(assets.typefaces.map(({ family, weight, upright }) => [family, weight, upright]).filter(([family]) => family === 'Own'), [['Own', '700', 'typefaces/Own.woff2']]);
 });
 
 withTool('a place that cannot be is told in plain words', () => ({}), async ({ folder, post, state }) => {
