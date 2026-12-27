@@ -7,6 +7,8 @@ import { unzip } from '../core/src/design/zip.js';
 import { drawnDesign, exportZip, fileOfDesign, openDesign, savedDesign } from '../src/design-file/index.js';
 import { withDefaults } from '../src/generator/defaults.js';
 import { defaultInputs } from '../src/generator/index.js';
+import { keep, typefaceFrom } from '../src/fonts/own.js';
+import { fontFile } from './helpers/font.js';
 
 const svg = (fill) => `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="${fill}"/></svg>`;
 const uri = (text, type = 'image/svg+xml') => `data:${type};base64,${Buffer.from(text).toString('base64')}`;
@@ -122,20 +124,90 @@ test('choices changed in a file that the tool wrote give their values, and what 
   assert.equal(savedDesign(opened).design.values['--kz-radius-card'], savedDesign({ ...opened, kept: undefined }).design.values['--kz-radius-card']);
 });
 
+// What is told of a design, by whether a save loses it.
+const told = ({ notes }, lost = false) => notes.filter((note) => Boolean(note.lost) === lost).map(({ words }) => words);
+
 test('what Konzilo cannot take in is told and left out, and the rest is kept', async () => {
+  const drawing = `data:image/svg+xml;base64,${'A'.repeat(3000)}`;
   const opened = await opening(byHand((design) => {
     Object.assign(design.values, {
       '--kz-easing-standard': 'ease-out', '--kz-page-fill-dark': 'red; color: blue', '--kz-duration-feedback': 90, '--kz-nothing': '1px',
-      '--kz-page-fill-light': 'url("pictures/gone.png") #fff', '--kz-raised-background-light': 'url("notes.txt")',
+      '--kz-raised-background-light': `url("${drawing}")`, '--kz-raised-background-dark': 'url("https://example.com/a.png")',
     });
     design.settings.header.search = 'sideways';
     design.settings.header.nothing = true;
-  }), { 'notes.txt': Buffer.from('No picture.') });
+    design.settings.tabs = 'none';
+    design.mine = { colour: 'red' };
+    design.assets = { hero: 'hero.png', icon: '../icon.png' };
+  }));
   assert.deepEqual(opened.kept, { values: { '--kz-easing-standard': 'ease-out' } });
-  for (const named of ['--kz-page-fill-dark', '--kz-duration-feedback', '--kz-nothing', 'pictures/gone.png', 'notes.txt', 'header.search', 'header.nothing']) {
-    assert.equal(opened.notes.filter((note) => note.includes(named) && note.includes('saved without it at the next change')).length, 1, named);
+  const lost = told(opened, true);
+  for (const named of ['--kz-page-fill-dark', '--kz-duration-feedback', '--kz-nothing', '--kz-raised-background-light', '--kz-raised-background-dark', 'header.search', 'header.nothing', '‘settings.tabs’', '‘mine’', '‘hero’', '../icon.png']) {
+    assert.equal(lost.filter((note) => note.includes(named)).length, 1, `${named}: ${lost.join('\n')}`);
   }
+  assert.deepEqual([lost.length, told(opened)], [11, []]);
+  // An address that is no path is not said to be away, and none is told of at any length.
+  assert.ok(lost.every((note) => !note.includes('beside the design.') && note.length < 500 && !note.includes('native code')), lost.join('\n'));
   savedDesign(opened);
+
+  for (const values of [[], 'none']) assert.match(told(await opening(byHand((design) => { design.values = values; })), true).join(), /‘values’ must be a JSON object/);
+});
+
+test('what is not beside the design is told, shown and exported without, and named by its file as before', async () => {
+  const typeface = typefaceFrom({ family: 'Mine', licence: 'Free to use.', fonts: [{ id: keep(fontFile({})), name: 'mine.woff2' }] });
+  const document = { ...chosen(), inputs: { ...inputs({ heading: typeface.value }) }, project: { ...chosen().project, typefaces: [typeface] } };
+  const design = byHand(({ values }) => { Object.assign(values, { '--kz-page-fill-light': GROUND, '--kz-page-fill-dark': 'url("ground.png")', '--kz-easing-standard': 'ease-out' }); }, document);
+  design.$schema = 'https://example.com/design.json';
+  design.tool.author = 'Somebody';
+  const { files } = savedDesign(document);
+  const all = { ...Object.fromEntries(files), 'pictures/grain.svg': grain, 'ground.png': Buffer.from('No picture.') };
+  // The logo for dark ground is no picture either, and the typeface lacks its licence alone.
+  const { 'logo.svg': logo, 'typefaces/LICENSE-mine.txt': licence, 'pictures/grain.svg': picture, ...there } = { ...all, 'logo-dark.svg': Buffer.from('Nor this.') };
+  const opened = await opening(design, there);
+  assert.deepEqual([opened.project.logo, opened.project['logo-dark'], opened.project.typefaces, Boolean(opened.project.icon)], [undefined, undefined, undefined, true]);
+  assert.deepEqual(told(opened, true), []);
+  const notes = told(opened);
+  assert.equal(notes.length, 5, notes.join('\n'));
+  for (const [named, why] of [['logo.svg', /is not beside/], ['typefaces/LICENSE-mine.txt', /is not beside/], ['pictures/grain.svg', /is not beside/], ['logo-dark.svg', /is no picture/], ['ground.png', /is no picture/]]) {
+    assert.match(notes.find((note) => note.includes(named)), why);
+  }
+
+  // Shown and exported without them, with what can be.
+  const drawn = drawnDesign(opened);
+  assert.deepEqual([drawn.values['--kz-page-fill-light'], drawn.values['--kz-easing-standard']], [drawnDesign({ ...opened, kept: undefined }).values['--kz-page-fill-light'], 'ease-out']);
+  const exported = await read(exportZip(opened));
+  assert.deepEqual([Object.keys(exported.design.assets).sort(), exported.design.values['--kz-easing-standard']], [['icon', 'typefaces'], 'ease-out']);
+
+  // Saved, whatever else is changed, they stand as they stood, and put back they are the design's again.
+  const saved = savedDesign({ ...opened, project: { ...opened.project, name: 'Another' } }, opened.placed);
+  assert.deepEqual([saved.design.$schema, saved.design.assets, saved.design.values, saved.design.tool.author], [design.$schema, design.assets, design.values, 'Somebody']);
+  assert.deepEqual([...saved.files.keys()], ['icon.svg']);
+  const again = await opening(saved.design, { ...all, 'ground.png': undefined });
+  assert.deepEqual(again.project, { ...document.project, name: 'Another' });
+  assert.deepEqual(again.kept.away, ['--kz-page-fill-dark']);
+
+  // A new logo takes the place of the one away. Any other file leaves its name to it.
+  const other = savedDesign({ ...opened, project: { ...opened.project, logo: uri(svg('#aabbcc')) } }, opened.placed);
+  assert.deepEqual([other.design.assets.logo, other.design.assets['logo-dark'], other.files.get('logo.svg').toString()], ['logo.svg', 'logo-dark.svg', svg('#aabbcc')]);
+  const named = byHand(({ values }) => { values['--kz-page-fill-light'] = 'url("logo.svg")'; });
+  const taken = savedDesign({ ...await opening(named), project: { logo: uri(svg('#aabbcc')) } });
+  assert.deepEqual([taken.design.values['--kz-page-fill-light'], taken.design.assets.logo], ['url("logo.svg")', 'logo-2.svg']);
+  const face = typefaceFrom({ family: 'Else', licence: 'Free to use.', fonts: [{ id: keep(fontFile({ weight: 700 })), name: 'mine.woff2' }] });
+  const both = savedDesign({ ...opened, project: { ...opened.project, typefaces: [face] } }, opened.placed).design.assets.typefaces;
+  assert.deepEqual(both.filter(({ family }) => ['Mine', 'Else'].includes(family)).map(({ family, upright }) => [family, upright]).sort(), [['Else', 'typefaces/mine-2.woff2'], ['Mine', 'typefaces/mine.woff2']]);
+});
+
+test('a value of the file that does not go with a setting is named where Konzilo refuses the two together', async () => {
+  const opened = await opening(byHand((design) => { Object.assign(design.values, { '--kz-typeface-main': 'var(--kz-typeface-heading)', '--kz-easing-standard': 'ease-out' }); }, { inputs: inputs({ heading: 'Georgia, serif' }), project: {} }));
+  assert.deepEqual(told(opened, true), []);
+  const { heading, ...typefaces } = opened.inputs.typefaces;
+  assert.throws(() => savedDesign({ ...opened, inputs: { ...opened.inputs, typefaces } }), /^Error: --kz-typeface-main, which is set in the design’s file, does not go with the settings\. Reset it on the page Start, or take it out of the file\. .*in a circle/);
+});
+
+test('an export too large says what weighs the most', async () => {
+  const picture = Buffer.concat([grain, Buffer.alloc(50_000_000, ' ')]);
+  const opened = await opening(byHand((design) => { design.values['--kz-page-fill-light'] = GROUND; }), { 'pictures/grain.svg': picture });
+  assert.throws(() => exportZip(opened), /The largest is pictures\/grain\.svg, of 5\d MB\. Make it smaller, or leave it out/);
 });
 
 test('a kept picture whose place is taken goes by another name, which its value follows', async () => {
@@ -145,14 +217,6 @@ test('a kept picture whose place is taken goes by another name, which its value 
   const [, path] = /^url\("([^"]+)"\) repeat, #fff$/.exec(design.values['--kz-page-fill-light']);
   assert.notEqual(path, design.assets.logo);
   assert.ok(files.get(path).equals(grain));
-});
-
-test('a logo gone from beside the design is told, and the design opens without it', async () => {
-  const { text, files } = savedDesign(chosen());
-  const { project, notes } = await openDesign(Buffer.from(text), (path) => (path === 'logo.svg' ? null : files.get(path)));
-  assert.equal(project.logo, undefined);
-  assert.ok(project['logo-dark']);
-  assert.deepEqual(notes, ['The design’s logo, logo.svg, is not beside it, so the design is shown without one.']);
 });
 
 test('a design from an older version of the tool is brought forward', async () => {

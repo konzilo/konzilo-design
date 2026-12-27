@@ -68,11 +68,11 @@ inFolder('values that no choice gives are kept by resolve and by an export, and 
 
   const told = run(folder, 'check', 'mine.design.json');
   assert.deepEqual([told.status, told.stderr], [0, '']);
-  assert.match(told.stdout, /but for 2 of its own.*\n- --kz-page-fill-light: url\("grain\.svg"\) #fff\n- header\.search-blur: (?:true|false)\n/);
+  assert.match(told.stdout, /^mine\.design\.json is a design for Konzilo \d+\.\d+\. 2 values are its own, and not made from its choices:\n- --kz-page-fill-light: url\("grain\.svg"\) #fff\n- header\.search-blur: (?:true|false)\nTo have one made from the choices, take it out of the file and run: konzilo-design resolve mine\.design\.json\n$/);
 
   const resolved = run(folder, 'resolve', 'mine.design.json');
   assert.equal(resolved.status, 0);
-  assert.match(resolved.stdout, /kept.*\n- --kz-page-fill-light: url\("grain\.svg"\) #fff\n- header\.search-blur/);
+  assert.match(resolved.stdout, /^2 values are the design’s own, and not made from its choices:\n- --kz-page-fill-light: url\("grain\.svg"\) #fff\n- header\.search-blur/);
   const { values, settings, tool } = JSON.parse(await readFile(path, 'utf8'));
   assert.deepEqual({ values, settings }, { values: design.values, settings: design.settings });
 
@@ -89,6 +89,41 @@ inFolder('values that no choice gives are kept by resolve and by an export, and 
   const again = JSON.parse(await readFile(path, 'utf8')).values;
   assert.equal(again['--kz-page-fill-light'], 'url("grain.svg") #fff');
   assert.notEqual(again['--kz-radius-card'], values['--kz-radius-card']);
+});
+
+inFolder('each command says what it has left out of a design, and no word of a design reaches a terminal as more than words', async (folder) => {
+  const path = join(folder, 'mine.design.json');
+  const design = JSON.parse(await readFile(here('../examples/example.design.json'), 'utf8'));
+  // A picture that is not there, and a name with what makes a terminal write in red.
+  design.values['--kz-page-fill-light'] = 'url("grain.svg") #fff';
+  design.assets = { ...design.assets, icon: 'icon.png' };
+  await writeFile(join(folder, 'icon.png'), 'No picture.');
+  await writeFile(path, JSON.stringify(design));
+  const away = 'The picture grain.svg, in the design’s value --kz-page-fill-light, is not beside the design.\nThe design’s icon, icon.png, is no picture by its name and its contents. Konzilo takes an SVG, a PNG, a JPEG or a WebP, each with the ending of its kind.\n';
+  const checked = run(folder, 'check', 'mine.design.json');
+  assert.deepEqual([checked.status, checked.stderr, checked.stdout], [1, away, '']);
+  for (const [args, out, end] of [
+    [['export', 'mine.design.json', '-o', 'mine.zip'], /^mine\.zip\nGive it/, 'They are not in the export.\n'],
+    [['design-md', 'mine.design.json', '-o', 'mine.md'], /^\S+mine\.md\n$/, 'They are not in DESIGN.md.\n'],
+    [['presentation', 'mine.design.json', '-o', 'presentation.zip'], /^\S+presentation\.zip\n$/, 'They are not in the presentation.\n'],
+    [['resolve', 'mine.design.json'], /^1 value is the design’s own/, 'The file still names them.\n'],
+  ]) {
+    const { status, stdout, stderr } = run(folder, ...args);
+    assert.deepEqual([status, stderr], [0, away + end], args.join(' '));
+    assert.match(stdout, out);
+  }
+  const file = JSON.parse(await readFile(path, 'utf8'));
+  assert.deepEqual([file.values['--kz-page-fill-light'], file.assets.icon], ['url("grain.svg") #fff', 'icon.png']);
+
+  file['\u001b[31mmine'] = true;
+  delete file.assets.icon;
+  file.values['--kz-page-fill-light'] = '#fff';
+  await writeFile(path, JSON.stringify(file));
+  const red = run(folder, 'export', 'mine.design.json', '-o', 'mine.zip');
+  assert.equal(red.stderr, 'The design has a part ‘ [31mmine’, which Konzilo does not know.\nIt is not in the export.\n');
+  const { stderr } = run(folder, 'resolve', 'mine.design.json');
+  assert.equal(stderr, 'The design has a part ‘ [31mmine’, which Konzilo does not know.\nIt is no longer in the file; the file as it was is in mine.design.bak.json.\n');
+  assert.ok((await readFile(join(folder, 'mine.design.bak.json'), 'utf8')).includes('[31mmine'));
 });
 
 inFolder('check takes an exported zip as it takes a design’s file, and resolve leaves a zip alone', async (folder) => {

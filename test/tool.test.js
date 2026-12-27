@@ -146,7 +146,7 @@ test('the export for AI goes beside the design file as a ZIP, or as DESIGN.md al
     const path = join(dir, 'name.design.json');
     await saveFile(path, newDocument());
     const zip = join(dir, 'name-design-md.zip');
-    assert.equal(await writeDesignMd(path), zip);
+    assert.deepEqual(await writeDesignMd(path), { path: zip, notes: [] });
     const archive = await readFile(zip);
     assert.equal(archive.readUInt32LE(0), 0x04034b50);
     assert.ok(archive.includes(MARKER), 'its mark is in the archive\'s comment');
@@ -154,13 +154,13 @@ test('the export for AI goes beside the design file as a ZIP, or as DESIGN.md al
     await writeFile(zip, 'not ours');
     await assert.rejects(writeDesignMd(path), /not written by/);
     assert.equal(await readFile(zip, 'utf8'), 'not ours');
-    assert.equal(await writeDesignMd(path, join(dir, 'DESIGN.md')), join(dir, 'DESIGN.md'));
+    assert.equal((await writeDesignMd(path, join(dir, 'DESIGN.md'))).path, join(dir, 'DESIGN.md'));
     assert.match(await readFile(join(dir, 'DESIGN.md'), 'utf8'), /^---\nversion: "alpha"/);
     await writeFile(join(dir, 'DESIGN.md'), '# My own notes\n');
     await assert.rejects(writeDesignMd(path, join(dir, 'DESIGN.md')), /not written by/);
     assert.equal(await readFile(join(dir, 'DESIGN.md'), 'utf8'), '# My own notes\n');
     await assert.rejects(writeDesignMd(path, join(dir, 'design.txt')), /Name a \.zip file/);
-    assert.equal(await writeDesignMd(path, join(dir, 'other.zip')), join(dir, 'other.zip'));
+    assert.equal((await writeDesignMd(path, join(dir, 'other.zip'))).path, join(dir, 'other.zip'));
   }));
 
 test('presentation names stay beside the input', () => {

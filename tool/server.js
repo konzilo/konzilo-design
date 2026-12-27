@@ -7,6 +7,7 @@ import { userInfo } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { backUp } from '../src/cli/backup.js';
 import { exportZip, fileOfDesign, savedDesign } from '../src/design-file/index.js';
+import { IN_WINDOW, toldOf } from '../src/design-file/notes.js';
 import { fontFacts } from '../src/fonts/font-file.js';
 import { keep, typefaceFrom } from '../src/fonts/own.js';
 import { PICTURE_SLOTS } from '../src/samples/pictures.js';
@@ -74,7 +75,7 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
   let model = documentIn(opened);
   let placed = opened.placed ?? {};
   // What whoever opened the design should know, told once: the images missing beside it, and a format it leaves.
-  let news = { notes: opened.notes ?? [], brought: opened.brought };
+  let news = { notes: toldOf(opened.notes ?? [], IN_WINDOW), brought: opened.brought };
   // What the windows hold is known by the design's file and the files it leads to, which are followed from the first save
   // on. A design with no file yet has its document in their place.
   let watching = null;
@@ -209,7 +210,7 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
           const read = await openFile(path);
           model = documentIn(read);
           placed = read.placed;
-          news = { notes: read.notes, brought: read.brought };
+          news = { notes: toldOf(read.notes, IN_WINDOW), brought: read.brought };
           known = revision;
         }
         json(200, { ...model, ...news, token, copy, controls, path, revision, pictures, suggested: { folder, name: suggestedName(model.project) } });
@@ -375,12 +376,12 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
           return;
         }
         if (url.pathname === '/api/design-md') {
-          json(200, { path: await writeDesignMd(path), revision });
+          json(200, { path: (await writeDesignMd(path)).path, revision });
           return;
         }
         busy = true;
         try {
-          const { html, ...report } = await createPresentation(path, undefined, { includeHtml: true });
+          const { html, notes, ...report } = await createPresentation(path, undefined, { includeHtml: true });
           lastPresentation = html;
           json(200, { ...report, revision });
         } finally {

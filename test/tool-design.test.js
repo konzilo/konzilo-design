@@ -76,7 +76,7 @@ inFolder('a design names no file outside its own folder', async (folder) => {
   await writeFile(path, JSON.stringify({ ...standard, assets: { logo: '../secret.svg' } }));
   const { project, notes } = await openFile(path);
   assert.equal(project.logo, undefined);
-  assert.match(notes[0], /logo, \.\.\/secret\.svg, is not beside it/);
+  assert.match(notes[0].words, /‘logo’ cannot be ‘\.\.\/secret\.svg’/);
 });
 
 inFolder('the first save goes where the dialog says, and says what is wrong with it otherwise', async (folder) => {

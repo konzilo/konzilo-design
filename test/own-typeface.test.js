@@ -99,7 +99,7 @@ test('its files gone, the design opens and says so', () => inFolder(async (folde
   await rm(join(folder, 'typefaces/OwnGrotesk.woff2'));
   const { project, notes } = await openFile(path);
   assert.equal(project.typefaces, undefined);
-  assert.match(notes.join('\n'), /The typeface Own Grotesk cannot be shown: its file typefaces\/OwnGrotesk\.woff2 is not beside the design/);
+  assert.match(notes.map(({ words }) => words).join('\n'), /The typeface Own Grotesk cannot be shown: its file typefaces\/OwnGrotesk\.woff2 is not beside the design/);
 }));
 
 test('an export holds it with its licence where the design uses it, and nothing of it where it does not', async () => {
@@ -171,5 +171,5 @@ test('files whose names differ in their case alone are kept apart, as a computer
 test('an export larger than Konzilo takes is refused before it is carried to a site', () => {
   const face = typefaceFrom({ family: 'Own', licence: LICENCE, fonts: statics([400]) });
   face.fonts[0].upright.id = keep(Buffer.alloc(50_000_000));
-  assert.throws(() => exportZip(withFace(face)), /come to 51 MB, and Konzilo takes at most 50 MB\. Use fewer typefaces/);
+  assert.throws(() => exportZip(withFace(face)), /come to 51 MB, and Konzilo takes at most 50 MB\. The largest is typefaces\/Own-400\.woff2, of 50 MB/);
 });
