@@ -29,11 +29,19 @@ const { inputs: again, project } = choicesOf(design);
   `easing` and `contrast-check`, with `inputs`, the choices with their defaults filled in. It is
   synchronous and does not mutate its argument. No file holds the object: the text below calls it
   `resolved`, as it was named where a design's file held it, and calls what writes its values, which
-  is `design.js`, the *emitter*. The live tool checks the returned
+  is `made.js`, the *emitter*. The live tool checks the returned
   `contrast-check` before replacing its preview.
-- `designOf({ inputs, project }, { konzilo, assets })` returns a design in Konzilo's format, made
-  for the release `konzilo` names: `values` by custom property, `settings` by component, `assets`
-  as given, and the choices under `tool`. It refuses choices whose colours fail the contrast check.
+- `madeOf(derived)`, in `made.js`, returns what the choices give in Konzilo's format: `values` by
+  custom property and `settings` by component.
+- `designOf({ inputs, project, kept }, { konzilo, assets })` returns a design in Konzilo's format,
+  made for the release `konzilo` names: what `madeOf` gives, with what the design keeps of its own in
+  its place, `assets` as given, and the choices under `tool`. It refuses choices whose colours fail
+  the contrast check.
+- `kept`, in `kept.js`, is what a design has that no choice gives: `values` by custom property,
+  `settings` by path, such as `header.search`, and `files`, the pictures those values lead to.
+  `stillKept(kept, before, after)` returns what is left of it when the choices give `after` where
+  they gave `before`, and `settingsBehind(name)`, in `behind.js`, the inputs that a value or a
+  setting follows (docs/spec/konzilo.md, What a design has of its own).
 - `choicesOf(design)` returns the choices and the sample content of a design, checked, or throws
   where the design has none.
 - `validateInputs(inputs)` and `validateProject(project)` return their argument or throw. Their

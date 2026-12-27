@@ -37,11 +37,25 @@ The format is the core's: its `src/design/schema.json`, carried here in `core/`,
 | `values` | Every colour, size and space, by the custom property it sets: a length, a colour, or a formula where a value follows the window or another value |
 | `settings` | How each component is drawn, by component |
 | `assets` | The typefaces, the logos and the icon it brings, each a file by its path from the design |
-| `tool` | What this package keeps in it: `inputs`, the choices, and `project`, the sample content |
+| `tool` | What this package keeps in it: `inputs`, the choices; `project`, the sample content; and `written` and `kept`, by which it knows what it made from what was put there by hand |
 
 The tool writes every value and every setting, not only those that differ from the default design's, so that a design does not change with the default. Konzilo gives `tool` back unread, so a design exported from a site opens here with its choices.
 
-**The choices are the source.** `values` and `settings` are made from `tool.inputs` each time a design is saved or exported, so a value changed by hand is lost at the next save. `konzilo-design check` tells of one. `schema/choices.schema.json` is the schema of `inputs` and `project`; it is this package's, and Konzilo never reads it. A design without `tool`, written by hand or by another program, cannot be opened: values do not tell which choices gave them, and the tool says so.
+**The choices are the source.** `values` and `settings` are made from `tool.inputs` each time a design is saved or exported, save those that the design has of its own (below). `schema/choices.schema.json` is the schema of what `tool` holds; it is this package's, and Konzilo never reads it. A design without `tool`, written by hand or by another program, cannot be opened: values do not tell which choices gave them, and the tool says so.
+
+### What a design has of its own
+
+A design may hold a value or a setting that its choices do not give: a picture in the page's ground, a shadow in two layers, a corner of its own. Someone wrote it in the file, or another program did, and Konzilo draws it. The tool has no control that makes it, and keeps it (***decided* 2026-12-27**, issue #86; before that a save made every value anew, and it was gone).
+
+- **What is kept** is every value and every setting that differs from what the choices give, as it stands, to the character. The tool draws with it, so that what is seen is what is saved, and an export has it too. The pictures its values lead to come along: they lie beside the design where they lay, and in the zip.
+- **When it goes.** A kept value stands in the place of what a choice gives, so it goes when the choices give something else there than they did. Another choice leaves it alone. A value that no choice reaches, such as a duration, stays until someone lets it go. The tool says all this before (tool.md), and a step back brings the value back with the choice.
+- **How the tool knows its own work.** Beside the choices it writes `written`, a hash of the values and the settings as it wrote them, and `kept`, the names of those the design has of its own. Where the hash still holds, nobody has touched them, so only what `kept` names is kept and the rest is made anew: choices changed in the file by a program give their values, and so does a later version of the tool that makes a value in another way. Where the hash does not hold, or there is none, nothing tells what was made from what was put there, and all that differs is kept, since what a person has made must not go without a word. That holds for a file from a version of the tool without the hash too: choices changed in such a file by hand change nothing until its old values are let go of.
+- **What cannot be kept** is told when the design is opened, with the reason, and left out: a value that Konzilo refuses, a name it does not have, and a value whose picture is not beside the design.
+- **A typeface of the design's own that is taken out** takes along the kept values that name it.
+- **The contrast check** is of the choices. A kept colour is not checked, which the tool says where it lists what it keeps.
+- **To let one go** outside the tool, take it out of the file: what a design lacks is made from its choices.
+
+`src/generator/kept.js` has what is kept and when it goes, and `src/generator/behind.js` which settings each value follows. `test/kept.test.js` changes every setting and holds the second to the first.
 
 **The default design has choices too,** in the core's own file, and the generator gives its values and its settings from them byte for byte (`test/design.test.js`). So the tool starts from the core's file and holds no copy of its choices.
 
@@ -64,9 +78,9 @@ A design may bring a typeface as WOFF2 files with a licence, and the core names 
 
 ## The files of a design
 
-**As saved,** a design is `name.design.json` with its images beside it, `logo.svg`, `logo-dark.svg` and `icon.svg` or their like, and its own typefaces in `typefaces/`, whether it uses them or not. A file that is there already is never written over: one with other bytes takes the next free name. A typeface of the library is named under `assets` as an export brings it, and not written beside the file, since the tool has it. Such a file alone is not enough for a site, which would find no typeface at the path; the export is.
+**As saved,** a design is `name.design.json` with its images beside it, `logo.svg`, `logo-dark.svg` and `icon.svg` or their like, and its own typefaces in `typefaces/`, whether it uses them or not. The pictures that its kept values lead to lie beside it too. A file that is there already is never written over: one with other bytes takes the next free name. A typeface of the library is named under `assets` as an export brings it, and not written beside the file, since the tool has it. Such a file alone is not enough for a site, which would find no typeface at the path; the export is.
 
-**As exported,** it is a zip with `design.json`, `typefaces/` with the files of the typefaces the design uses and their licences, the library's and its own alike, and its logo, logo for dark ground and icon where it has them. The typefaces that Konzilo's default design brings are in it too, so that the zip holds all that the design needs. The one typeface it leaves out is the formulas', STIX Two Math, which Konzilo adds to every design by itself.
+**As exported,** it is a zip with `design.json`, `typefaces/` with the files of the typefaces the design uses and their licences, the library's and its own alike, and its logo, logo for dark ground and icon where it has them, with the pictures that its kept values lead to. The typefaces that Konzilo's default design brings are in it too, so that the zip holds all that the design needs. The one typeface it leaves out is the formulas', STIX Two Math, which Konzilo adds to every design by itself.
 
 **The sample content** that the preview shows, a menu, a call to action, footer words, stands in `project` and draws nothing on a site, which has its own. A client's own photos lie in a folder beside the saved design, and are in no export to a site.
 
