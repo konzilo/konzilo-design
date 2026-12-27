@@ -3,21 +3,19 @@
 // the header and the footer, cell by cell. None of it is design. The content here is made up.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { inflateRawSync } from 'node:zlib';
 import { chromium, firefox } from 'playwright-core';
-import { parseMenu, menuText, parseList, parseText, parseNetworks, parseOwn, ownText, setOwn, ownValue, outlineText, OWN_FOOTER_CELLS } from '../tool/logic.js';
-import { footerProps, headerProps, menuOf } from '../presentation/src/frame.js';
-import { menu as sampleMenu, footer as sampleFooter } from '../presentation/src/samples.js';
-import { LINK, linkMarkdown } from '../presentation/src/links.js';
-import { resolve, validateDesignFile, fingerprint } from '../src/generator/index.js';
+import { drawnDesign } from '../src/design-file/index.js';
 import { withDefaults } from '../src/generator/defaults.js';
-import { coreCss } from '../src/css/index.js';
-import { loadDesign, saveDesign, startTool } from '../tool/server.js';
-import { createPresentation } from '../tool/presentation.js';
+import { validateProject } from '../src/generator/index.js';
+import { frameOf } from '../src/samples/frame.js';
+import { LINK, linkMarkdown } from '../src/samples/links.js';
+import { SAMPLE_FOOTER, SAMPLE_MENU } from '../src/samples/words.js';
+import { newDocument } from '../tool/design.js';
+import { parseMenu, menuText, parseList, parseText, parseNetworks, parseOwn, ownText, setOwn, ownValue, outlineText, OWN_FOOTER_CELLS } from '../tool/logic.js';
+import { startTool } from '../tool/server.js';
 
 const EXAMPLE = 'examples/example.design.json';
 const OWN_MENU = [
@@ -30,6 +28,8 @@ const OWN_FOOTER = {
   lower: { a1: '1 Lantern Row\n999 99 Nowhere', a2: ['Lamp care'] },
 };
 const OWN_CTA = { label: 'Book a lamp', href: '/visit' };
+const design = drawnDesign(newDocument());
+const frame = (project) => frameOf(design, project);
 
 test('the menu reads an outline indented by spaces or tabs, with descriptions after a dash, and skips blank lines', () => {
   assert.deepEqual(parseMenu('Lamps\n  Desk lamps - For the late hours\n  Floor lamps\n\n\nWorkshop\n\tRepairs – Old lamps made new\n\t\tRewiring\nÖppettider\r\n'), OWN_MENU);
@@ -101,14 +101,15 @@ test('what is emptied leaves the project, with any group it leaves empty, so an 
   assert.deepEqual(project, { name: 'Lantern Row' });
 });
 
-test('the design file keeps the content structured beside the other project text, and it is no part of the design', async () => {
-  const file = JSON.parse(await readFile(EXAMPLE, 'utf8'));
-  assert.equal(file.project.menu, undefined);
-  assert.equal(file.project.footer, undefined);
-  validateDesignFile(file);
-  const resolved = await resolve(file.inputs);
-  const own = { ...file, project: { ...file.project, menu: OWN_MENU, footer: OWN_FOOTER }, resolved };
-  validateDesignFile(own);
+test('a design keeps the content beside its other sample content, and it is no part of the design', () => {
+  const plain = newDocument();
+  const drawn = (project) => {
+    const { values, settings } = drawnDesign({ ...plain, project });
+    return { values, settings };
+  };
+  assert.deepEqual(drawn({ name: 'Lantern Row', menu: OWN_MENU, footer: OWN_FOOTER, cta: OWN_CTA }), drawn({ name: 'Lantern Row' }));
+  const check = (project) => validateProject({ name: 'Lantern Row', ...project });
+  check({ menu: OWN_MENU, footer: OWN_FOOTER });
   for (const project of [
     { menu: [{ title: 'Lamps' }] },
     { menu: [{ label: '' }] },
@@ -120,17 +121,8 @@ test('the design file keeps the content structured beside the other project text
     { footer: { lower: { a1: ['1 Lantern Row'] } } },
     { footer: { lower: { b2: [''] } } },
     { footer: { middle: {} } },
-  ]) assert.throws(() => validateDesignFile({ ...file, project: { ...file.project, ...project }, resolved }), JSON.stringify(project));
-  // The resolved values, the fingerprint and the CSS come from the inputs alone.
-  assert.equal(await fingerprint(own.inputs), await fingerprint(file.inputs));
-  assert.equal(coreCss(own.resolved), coreCss(await resolve(file.inputs)));
-});
-
-test('the design file keeps the client\'s call to action, its words and where it leads, each optional, and it is no part of the design', async () => {
-  const file = JSON.parse(await readFile(EXAMPLE, 'utf8'));
-  assert.equal(file.project.cta, undefined);
-  const resolved = await resolve(file.inputs);
-  for (const cta of [OWN_CTA, { label: 'Book a lamp' }, { href: '/visit' }, {}]) validateDesignFile({ ...file, project: { ...file.project, cta }, resolved });
+  ]) assert.throws(() => check(project), JSON.stringify(project));
+  for (const cta of [OWN_CTA, { label: 'Book a lamp' }, { href: '/visit' }, {}]) check({ cta });
   for (const cta of [
     'Book a lamp',
     { label: '' },
@@ -138,116 +130,57 @@ test('the design file keeps the client\'s call to action, its words and where it
     { label: 'Book a lamp', url: '/visit' },
     { label: 'Book a lamp', dialog: 'booking' },
     { label: ['Book a lamp'] },
-  ]) assert.throws(() => validateDesignFile({ ...file, project: { ...file.project, cta }, resolved }), JSON.stringify(cta));
-  const own = { ...file, project: { ...file.project, cta: OWN_CTA }, resolved };
-  assert.equal(await fingerprint(own.inputs), await fingerprint(file.inputs));
-  assert.equal(coreCss(own.resolved), coreCss(await resolve(file.inputs)));
-});
-
-test('an old design file loads and saves as it was, and one with content keeps it', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'kn-own-'));
-  try {
-    const old = join(directory, 'old.design.json');
-    await copyFile(EXAMPLE, old);
-    const model = await loadDesign(old);
-    assert.equal(model.project.menu, undefined);
-    assert.equal(model.project.footer, undefined);
-    const saved = await saveDesign(old, model);
-    assert.deepEqual(Object.keys(saved.project).sort(), Object.keys({ version: '1.0', ...JSON.parse(await readFile(EXAMPLE, 'utf8')).project }).sort());
-    const own = join(directory, 'own.design.json');
-    await saveDesign(own, { ...model, project: { ...model.project, menu: OWN_MENU, footer: OWN_FOOTER } });
-    const again = await loadDesign(own);
-    assert.deepEqual([again.project.menu, again.project.footer], [OWN_MENU, OWN_FOOTER]);
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
+  ]) assert.throws(() => check({ cta }), JSON.stringify(cta));
 });
 
 test('the frame shows the design\'s own menu and footer where it has them, and the sample cell by cell where it has not', () => {
-  const settings = withDefaults({ 'brand-colors': { primary: '#168b83' } });
   // Without content, the sample, exactly.
-  assert.equal(menuOf({ name: 'A' }), sampleMenu);
-  assert.equal(headerProps(settings.header, { name: 'A' }).menu, sampleMenu);
-  // The design's own: every top item in the link menu, a third level among the second in order, and the descriptions.
-  const menu = headerProps(settings.header, { name: 'A', menu: OWN_MENU }).menu;
-  assert.deepEqual(menu, [
-    { label: 'Lamps', href: '#lamps', children: [{ label: 'Desk lamps', href: '#desk-lamps', description: 'For the late hours' }, { label: 'Floor lamps', href: '#floor-lamps' }] },
-    { label: 'Workshop', href: '#workshop', children: [{ label: 'Repairs', href: '#repairs', description: 'Old lamps made new' }, { label: 'Rewiring', href: '#rewiring' }] },
-    { label: 'Öppettider', href: '#öppettider' },
+  const sample = frame({ name: 'A' });
+  assert.equal(sample.menu, SAMPLE_MENU);
+  // The design's own, whole: every top item in the bar, and the descriptions.
+  const own = frame({ name: 'A', menu: OWN_MENU, footer: OWN_FOOTER });
+  assert.deepEqual(own.menu, [
+    { title: 'Lamps', url: '#lamps', items: [{ title: 'Desk lamps', url: '#desk-lamps', description: 'For the late hours' }, { title: 'Floor lamps', url: '#floor-lamps' }] },
+    { title: 'Workshop', url: '#workshop', items: [{ title: 'Repairs', url: '#repairs', description: 'Old lamps made new', items: [{ title: 'Rewiring', url: '#rewiring' }] }] },
+    { title: 'Öppettider', url: '#öppettider' },
   ]);
-
-  const sample = footerProps(settings.footer, { name: 'A' }, settings.header);
-  const own = footerProps(settings.footer, { name: 'A', menu: OWN_MENU, footer: OWN_FOOTER }, settings.header);
-  // Upper B1: a network the library has is its icon, any other its name, escaped.
-  assert.deepEqual([...own.upper.cells.b1.content.matchAll(/aria-label="([^"]+)"/g)].map((match) => match[1]), ['Instagram']);
-  assert.match(own.upper.cells.b1.content, /<a href="#mastodon">Mastodon<\/a>/);
-  assert.equal(own.upper.cells.a2.content, '<p class="kn-footer-muted">Lamps for reading &amp; &lt;rest&gt;. <a href="/hours/">Our hours</a></p>');
+  assert.equal(own.linkMenu, undefined);
+  // Upper B1: a network the core has an icon for is that icon, any other the icon of a link, each named.
+  assert.deepEqual([...own.footer.upper.b1.content.matchAll(/aria-label="([^"]+)"/g)].map((match) => match[1]), ['Instagram', 'Mastodon']);
+  assert.equal(own.footer.upper.a2.content, '<p class="kz-footer-muted">Lamps for reading &amp; &lt;rest&gt;. <a href="/hours/">Our hours</a></p>');
   // Upper B2 has no links of its own here, so it is the top level of the menu shown, the design's own.
-  assert.deepEqual(own.upper.cells.b2.links.map((link) => link.label), ['Lamps', 'Workshop', 'Öppettider']);
-  assert.deepEqual(sample.upper.cells.b2.links.map((link) => link.label), sampleMenu.map((item) => item.label));
+  assert.deepEqual(own.footer.upper.b2.links.map((link) => link.label), ['Lamps', 'Workshop', 'Öppettider']);
+  assert.deepEqual(sample.footer.upper.b2.links.map((link) => link.label), SAMPLE_MENU.map((item) => item.title));
   // A text of several lines keeps them, escaped.
-  assert.equal(own.lower.cells.a1.content, '<p class="kn-footer-muted">1 Lantern Row<br>999 99 Nowhere</p>');
-  assert.deepEqual(own.lower.cells.a2.links, [{ label: 'Lamp care', href: '#lamp-care' }]);
+  assert.equal(own.footer.lower.a1.content, '<p class="kz-footer-muted">1 Lantern Row<br>999 99 Nowhere</p>');
+  assert.deepEqual(own.footer.lower.a2.links, [{ label: 'Lamp care', href: '#lamp-care' }]);
   // The cells it leaves empty keep the sample's.
-  assert.equal(own.lower.cells.b1.content, sample.lower.cells.b1.content);
-  assert.deepEqual(own.lower.cells.b2, sample.lower.cells.b2);
-  assert.ok(own.lower.cells.b2.links.every((link) => link.consentOpen));
+  assert.deepEqual([own.footer.lower.b1, own.footer.lower.b2], [sample.footer.lower.b1, sample.footer.lower.b2]);
+  assert.ok(own.footer.lower.b2.links.every((link) => link.consentOpen));
   // Links of its own for navigation take the menu's place, and an empty list is as none.
-  const links = footerProps(settings.footer, { name: 'A', menu: OWN_MENU, footer: { upper: { b2: ['Shop', 'Visit'] }, lower: { a2: [] } } }, settings.header);
-  assert.deepEqual(links.upper.cells.b2.links.map((link) => link.label), ['Shop', 'Visit']);
-  assert.deepEqual(links.lower.cells.a2, sample.lower.cells.a2);
-  // A cell turned off stays off, whatever the design has for it.
-  const off = footerProps({ ...settings.footer, lower: { ...settings.footer.lower, cells: { ...settings.footer.lower.cells, a1: false } } }, { name: 'A', footer: OWN_FOOTER }, settings.header);
-  assert.equal(off.lower.cells.a1, false);
+  const links = frame({ name: 'A', menu: OWN_MENU, footer: { upper: { b2: ['Shop', 'Visit'] }, lower: { a2: [] } } }).footer;
+  assert.deepEqual(links.upper.b2.links.map((link) => link.label), ['Shop', 'Visit']);
+  assert.deepEqual(links.lower.a2, sample.footer.lower.a2);
 });
 
-test('a text cell\'s words carry a link written [words](address) to an accepted address, and show all else as typed', () => {
-  const settings = withDefaults({ 'brand-colors': { primary: '#168b83' } });
-  const shown = (words, band = 'upper', cell = 'a2') => footerProps(settings.footer, { name: 'A', footer: { [band]: { [cell]: words } } }, settings.header)[band].cells[cell].content;
-  const paragraph = (html) => `<p class="kn-footer-muted">${html}</p>`;
-  assert.equal(shown('Read our [privacy policy](/privacy/).'), paragraph('Read our <a href="/privacy/">privacy policy</a>.'));
-  // Each kind of address accepted: the web's, mail, a phone, a relative path and a fragment.
-  for (const [address, href] of [
-    ['https://lantern.invalid/a?b=1&c=2', 'https://lantern.invalid/a?b=1&amp;c=2'],
-    ['HTTP://lantern.invalid/', 'HTTP://lantern.invalid/'],
-    ['mailto:lamps@lantern.invalid', 'mailto:lamps@lantern.invalid'],
-    ['tel:+46000000000', 'tel:+46000000000'],
-    ['/privacy/', '/privacy/'],
-    ['privacy/', 'privacy/'],
-    ['../terms', '../terms'],
-    ['?page=2', '?page=2'],
-    ['#hours', '#hours'],
-  ]) assert.equal(shown(`[Lamps](${address})`), paragraph(`<a href="${href}">Lamps</a>`), address);
-  // Any other scheme, brackets that make no link, and every other Markdown are shown as typed, escaped.
-  for (const words of [
-    '[x](javascript:alert(1))',
-    '[x](JavaScript:alert)',
-    '[x](data:text/html,hi)',
-    '[x](//lantern.invalid/)',
-    // A backslash is a slash to a browser in a web address, so each of these leaves the page's host too.
-    '[x](/\\lantern.invalid/)',
-    '[x](\\\\lantern.invalid/)',
-    '[x](\\/lantern.invalid/)',
-    '[x](\u0001javascript:alert)',
-    '[unclosed](',
-    '[no address]()',
-    '[](/empty-words)',
-    '[x] (/apart)',
-    '[x](/a space)',
-    '**bold**, _italic_ and `code`',
-  ]) assert.equal(shown(words), paragraph(words.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')), words);
-  // The words and the address are escaped, and a line break still breaks the line, beside a link or not.
-  assert.equal(shown('<b>[Lamps & "shades"](/a?b=1&c=2)</b>'), paragraph('&lt;b&gt;<a href="/a?b=1&amp;c=2">Lamps &amp; &quot;shades&quot;</a>&lt;/b&gt;'));
+test('a text cell\'s words carry a link written [words](address) to an address Konzilo takes, and show all else as typed', () => {
+  const shown = (words, band = 'upper', cell = 'a2') => frame({ name: 'A', footer: { [band]: { [cell]: words } } }).footer[band][cell].content;
+  const paragraph = (html) => `<p class="kz-footer-muted">${html}</p>`;
+  // Each kind of address the tool writes a link to is one the core draws a link to, and what the one refuses the other
+  // shows as typed.
+  for (const address of ['https://lantern.invalid/a?b=1', 'HTTP://lantern.invalid/', 'mailto:lamps@lantern.invalid', 'tel:+46000000000', '/privacy/', '#hours']) {
+    assert.equal(linkMarkdown('Lamps', address), `[Lamps](${address})`);
+    assert.equal(shown(`[Lamps](${address})`), paragraph(`<a href="${address}">Lamps</a>`), address);
+  }
+  for (const address of ['javascript:alert', 'JavaScript:alert', 'data:text/html,hi', '//lantern.invalid/', '\\\\lantern.invalid/', '\\/lantern.invalid/', 'privacy/', '../terms', '?page=2']) {
+    assert.equal(linkMarkdown('Lamps', address), null, address);
+    assert.equal(shown(`[Lamps](${address})`), paragraph(`[Lamps](${address})`), address);
+  }
+  // A line break still breaks the line, beside a link or not, and each text cell takes links.
   assert.equal(shown('[One](/one) and [two](#two)\nThree'), paragraph('<a href="/one">One</a> and <a href="#two">two</a><br>Three'));
-  // Each text cell takes links: the upper band's A2 and the lower band's A1 and B1.
   for (const [band, cell] of [['upper', 'a2'], ['lower', 'a1'], ['lower', 'b1']]) assert.equal(shown('[x](/y)', band, cell), paragraph('<a href="/y">x</a>'), `${band} ${cell}`);
-  // A Links cell is links by their words, each with its sample address, an item written as a Markdown link included.
-  const lists = footerProps(settings.footer, { name: 'A', footer: { upper: { b2: ['[Shop](/shop/)'] }, lower: { a2: ['[Care](/care/)'], b2: ['Revoke'] } } }, settings.header);
-  assert.deepEqual(lists.upper.cells.b2.links, [{ label: '[Shop](/shop/)', href: '#[shop](/shop/)' }]);
-  assert.deepEqual(lists.lower.cells.a2.links, [{ label: '[Care](/care/)', href: '#[care](/care/)' }]);
   // The sample's words for each text cell hold a link, so the field's grey text shows how one is written.
-  for (const words of [sampleFooter.upper.a2, sampleFooter.lower.a1, sampleFooter.lower.b1]) assert.match(words, /\[[^\]]+\]\([^)]+\)/);
-  assert.match(footerProps(settings.footer, { name: 'A' }, settings.header).upper.cells.a2.content, /<a href="[^"]+">[^<]+<\/a>/);
+  for (const words of [SAMPLE_FOOTER.upper.a2, SAMPLE_FOOTER.lower.a1, SAMPLE_FOOTER.lower.b1]) assert.match(words, /\[[^\]]+\]\([^)]+\)/);
 });
 
 test('a link is written [words](address) by the module that reads it, its words without brackets and its address encoded as UTF-8', () => {
@@ -269,15 +202,13 @@ test('a link is written [words](address) by the module that reads it, its words 
   assert.deepEqual([...written.matchAll(LINK)].map((match) => [match[1], match[2]]), [['terms', '/our%C2%A0terms/']]);
 });
 
-test('the header\'s call to action is the design\'s own where it has one, its words and its address each, and none where the design shows none', () => {
-  const settings = withDefaults({ 'brand-colors': { primary: '#168b83' } });
-  assert.equal(settings.header.cta, true, 'a new design shows a call to action');
-  assert.deepEqual(headerProps(settings.header, { name: 'A' }).cta, { label: 'Contact', href: '#contact' });
-  assert.deepEqual(headerProps(settings.header, { name: 'A', cta: OWN_CTA }).cta, { label: 'Book a lamp', href: '/visit' });
+test('the header\'s call to action is the design\'s own where it has one, its words and its address each', () => {
+  const cta = (own) => frame({ name: 'A', cta: own }).cta;
+  assert.deepEqual(cta(), { label: 'Contact', href: '#contact' });
+  assert.deepEqual(cta(OWN_CTA), { label: 'Book a lamp', href: '/visit' });
   // Words without an address lead to a fragment named for them, as the menu's do; an address alone keeps the sample's words.
-  assert.deepEqual(headerProps(settings.header, { name: 'A', cta: { label: 'Visit the Workshop' } }).cta, { label: 'Visit the Workshop', href: '#visit-the-workshop' });
-  assert.deepEqual(headerProps(settings.header, { name: 'A', cta: { href: 'https://lantern.invalid/visit' } }).cta, { label: 'Contact', href: 'https://lantern.invalid/visit' });
-  assert.equal(headerProps({ ...settings.header, cta: false }, { name: 'A', cta: OWN_CTA }).cta, undefined);
+  assert.deepEqual(cta({ label: 'Visit the Workshop' }), { label: 'Visit the Workshop', href: '#visit-the-workshop' });
+  assert.deepEqual(cta({ href: 'https://lantern.invalid/visit' }), { label: 'Contact', href: 'https://lantern.invalid/visit' });
 });
 
 // The preview's frames, the wide end's first: the page at each end, and the large menu held open under it. The tests
@@ -293,14 +224,14 @@ const framesSaid = async (page, frames) => (await Promise.race([
   page.evaluate((selectors) => selectors.map((selector) => {
     const shown = document.querySelector(selector)?.contentDocument;
     if (!shown) return { error: 'no document' };
-    const header = shown.querySelector('.kn-page > .kn-header');
-    const dialog = header?.querySelector('dialog[data-kn-panel="menu"]');
+    const header = shown.querySelector('.kz-page > .kz-header');
+    const dialog = header?.querySelector('dialog[data-konzilo-panel="menu"]');
     const words = (within) => [...(header?.querySelectorAll(within) ?? [])].map((node) => node.textContent.replace(/^\d+ \//, '').trim());
     return {
       address: shown.location.href,
       ready: shown.readyState,
       header: Boolean(header),
-      menu: [...words('.kn-megamenu-heading'), ...words('.kn-megamenu-links a')].join(', '),
+      menu: [...words('.kz-megamenu-heading'), ...words('.kz-megamenu-links a')].join(', '),
       dialog: dialog ? { open: dialog.open, modal: dialog.matches(':modal') } : 'none',
     };
   }), frames),
@@ -327,7 +258,7 @@ const inAll = (page, frames, check, arg, { what, timeout = 60000 } = {}) => Prom
 }));
 
 test('the Start page takes the client\'s own menu and footer, saves them with undo, and the preview follows as they are typed', { timeout: 240000 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'kn-own-tool-'));
+  const directory = await mkdtemp(join(tmpdir(), 'konzilo-own-tool-'));
   const path = join(directory, 'lantern.design.json');
   await copyFile(EXAMPLE, path);
   const tool = await startTool({ designFile: path, port: 0, open: false });
@@ -338,7 +269,7 @@ test('the Start page takes the client\'s own menu and footer, saves them with un
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(tool.url);
     await page.waitForFunction(() => document.getElementById('status-text').textContent === 'Saved');
-    const onDisk = async () => JSON.parse(await readFile(path, 'utf8'));
+    const onDisk = async () => JSON.parse(await readFile(path, 'utf8')).tool;
     const settled = async () => {
       await page.waitForFunction(() => document.getElementById('status').dataset.state === 'saved');
       return onDisk();
@@ -351,29 +282,29 @@ test('the Start page takes the client\'s own menu and footer, saves them with un
     assert.match(await field('menu').getAttribute('placeholder'), /^Products\n {2}Compact series - For where space is short\n/);
     assert.match(await state('menu').textContent(), /sample/i);
     assert.equal(await state('footer.lower.a1').textContent(), 'Sample');
-    assert.equal(await field('footer.lower.a1').getAttribute('placeholder'), sampleFooter.lower.a1);
-    assert.equal(await field('footer.upper.b2').getAttribute('placeholder'), sampleMenu.map((item) => item.label).join('\n'));
+    assert.equal(await field('footer.lower.a1').getAttribute('placeholder'), SAMPLE_FOOTER.lower.a1);
+    assert.equal(await field('footer.upper.b2').getAttribute('placeholder'), SAMPLE_MENU.map((item) => item.title).join('\n'));
     assert.equal(await page.locator('[data-own="footer.upper.a1"]').count(), 0, 'the brand has no field');
     // Every field says what it takes.
     for (const own of await page.locator('[data-own]').all()) assert.ok((await page.locator(`#${await own.getAttribute('data-g-tooltip')}`).textContent()).length > 40);
 
-    await inAll(page, MENUS, () => document.querySelector('.kn-page > .kn-header dialog[data-kn-panel="menu"]')?.matches(':modal'));
+    await inAll(page, MENUS, () => document.querySelector('.kz-page > .kz-header dialog[data-konzilo-panel="menu"]')?.matches(':modal'));
 
     // The menu, with a tab and pasted bullets, takes effect as it is typed: in the link menu and the large menu.
     await field('menu').click();
     await page.keyboard.type('Lamps\n\t- Desk lamps - For the late hours\n\t- Floor lamps\nWorkshop\n  Repairs');
-    await inAll(page, PAGES, () => [...document.querySelectorAll('.kn-page > .kn-header .kn-header-link-menu a')].map((link) => link.textContent).join() === 'Lamps,Workshop');
+    await inAll(page, PAGES, () => [...document.querySelectorAll('.kz-page > .kz-header .kz-header-link-menu a')].map((link) => link.textContent).join() === 'Lamps,Workshop');
     await inAll(page, MENUS, () => {
-      const columns = [...document.querySelectorAll('.kn-page > .kn-header .kn-megamenu-column')];
-      return columns.map((column) => column.querySelector('.kn-megamenu-heading').textContent.replace(/^\d+ \//, '')).join() === 'Lamps,Workshop'
-        && columns[0].querySelector('.kn-megamenu-description')?.textContent === 'For the late hours'
+      const columns = [...document.querySelectorAll('.kz-page > .kz-header .kz-megamenu-column')];
+      return columns.map((column) => column.querySelector('.kz-megamenu-heading').textContent.replace(/^\d+ \//, '')).join() === 'Lamps,Workshop'
+        && columns[0].querySelector('.kz-megamenu-description')?.textContent === 'For the late hours'
         && columns[0].querySelectorAll('li').length === 2 && columns[1].querySelectorAll('li').length === 1
-        && !document.querySelector('.kn-page > .kn-header .kn-megamenu-links')
-        && document.querySelector('dialog[data-kn-panel="menu"]').matches(':modal');
+        && !document.querySelector('.kz-page > .kz-header .kz-megamenu-links')
+        && document.querySelector('dialog[data-konzilo-panel="menu"]').matches(':modal');
     });
     assert.equal(await page.evaluate(() => document.activeElement.dataset.own), 'menu', 'the large menu opening took no focus');
     // The footer's links for navigation follow the menu where the design has none of its own.
-    await inAll(page, PAGES, () => [...document.querySelectorAll('.kn-footer [data-kn-band="upper"] [data-kn-cell="b2"] a')].map((link) => link.textContent).join() === 'Lamps,Workshop');
+    await inAll(page, PAGES, () => [...document.querySelectorAll('.kz-footer [data-konzilo-band="upper"] [data-konzilo-cell="b2"] a')].map((link) => link.textContent).join() === 'Lamps,Workshop');
     assert.equal(await state('footer.upper.b2').textContent(), 'From the menu');
     assert.equal(await field('footer.upper.b2').getAttribute('placeholder'), 'Lamps\nWorkshop');
 
@@ -386,11 +317,10 @@ test('the Start page takes the client\'s own menu and footer, saves them with un
     let saved = await settled();
     assert.deepEqual(saved.project.menu, [{ label: 'Lamps', items: [{ label: 'Desk lamps', description: 'For the late hours' }, { label: 'Floor lamps' }] }, { label: 'Workshop', items: [{ label: 'Repairs' }] }]);
     assert.deepEqual(saved.project.footer, { lower: { a1: '1 Lantern Row\n999 99 Nowhere' }, upper: { b1: ['Instagram', 'Mastodon'] } });
-    // The inputs are the example's, as the tool writes any design's, with its defaults, and the fingerprint theirs.
-    assert.deepEqual(saved.inputs, withDefaults(JSON.parse(await readFile(EXAMPLE, 'utf8')).inputs));
-    assert.equal(saved.resolved['inputs-fingerprint'], await fingerprint(saved.inputs));
+    // The choices are the example's, as the tool writes any design's, with its defaults.
+    assert.deepEqual(saved.inputs, withDefaults(JSON.parse(await readFile(EXAMPLE, 'utf8')).tool.inputs));
     await inAll(page, PAGES, () => {
-      const cell = (band, name) => document.querySelector(`.kn-footer [data-kn-band="${band}"] [data-kn-cell="${name}"]`);
+      const cell = (band, name) => document.querySelector(`.kz-footer [data-konzilo-band="${band}"] [data-konzilo-cell="${name}"]`);
       return cell('lower', 'a1')?.innerHTML.includes('1 Lantern Row<br>999 99 Nowhere')
         && cell('lower', 'b1')?.textContent.includes('Registration no.')
         && cell('upper', 'b1')?.querySelector('a[aria-label="Instagram"] svg') && cell('upper', 'b1')?.textContent.includes('Mastodon')
@@ -410,12 +340,12 @@ test('the Start page takes the client\'s own menu and footer, saves them with un
     await page.locator('#undo').click();
     saved = await settled();
     assert.equal(saved.project.footer, undefined);
-    await inAll(page, PAGES, () => document.querySelector('.kn-footer [data-kn-band="lower"] [data-kn-cell="a1"]')?.textContent.includes('Example Street'));
+    await inAll(page, PAGES, () => document.querySelector('.kz-footer [data-konzilo-band="lower"] [data-konzilo-cell="a1"]')?.textContent.includes('Example Street'));
     await page.locator('#undo').click();
     saved = await settled();
     assert.equal(saved.project.menu, undefined);
     assert.equal(await field('menu').inputValue(), '');
-    await inAll(page, PAGES, () => [...document.querySelectorAll('.kn-page > .kn-header .kn-header-link-menu a')].map((link) => link.textContent).join() === 'Products,Services,Markets');
+    await inAll(page, PAGES, () => [...document.querySelectorAll('.kz-page > .kz-header .kz-header-link-menu a')].map((link) => link.textContent).join() === 'Products,Services,Markets');
     await page.locator('#redo').click();
     saved = await settled();
     assert.equal(saved.project.menu.length, 2);
@@ -453,9 +383,9 @@ test('the Start page takes the client\'s own menu and footer, saves them with un
       data.setData('text/html', '<p>Just words</p>');
       const event = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
       document.querySelector('[data-own="menu"]').dispatchEvent(event);
-      window.knPasteTaken = event.defaultPrevented;
+      window.konziloTestPasteTaken = event.defaultPrevented;
     });
-    assert.equal(await page.evaluate(() => window.knPasteTaken), false);
+    assert.equal(await page.evaluate(() => window.konziloTestPasteTaken), false);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
@@ -465,7 +395,7 @@ test('the Start page takes the client\'s own menu and footer, saves them with un
 });
 
 test('a footer text field tells how a link is written, takes a pasted link in that form, and the preview shows it without following it', { timeout: 240000 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'kn-own-links-'));
+  const directory = await mkdtemp(join(tmpdir(), 'konzilo-own-links-'));
   const path = join(directory, 'lantern.design.json');
   await copyFile(EXAMPLE, path);
   const tool = await startTool({ designFile: path, port: 0, open: false });
@@ -479,7 +409,7 @@ test('a footer text field tells how a link is written, takes a pasted link in th
     const field = (path) => page.locator(`[data-own="${path}"]`);
     const settled = async () => {
       await page.waitForFunction(() => document.getElementById('status').dataset.state === 'saved');
-      return JSON.parse(await readFile(path, 'utf8'));
+      return JSON.parse(await readFile(path, 'utf8')).tool;
     };
     // Each text cell's tooltip says the syntax, and its grey text, the sample's words, holds a link.
     for (const own of ['footer.upper.a2', 'footer.lower.a1', 'footer.lower.b1']) {
@@ -493,13 +423,13 @@ test('a footer text field tells how a link is written, takes a pasted link in th
     await page.locator('[data-page="start"] h1').click();
     assert.equal((await settled()).project.footer.upper.a2, 'Read our [privacy policy](/privacy/).');
     await inAll(page, PAGES, () => {
-      const links = [...document.querySelectorAll('.kn-footer [data-kn-band="upper"] [data-kn-cell="a2"] a')];
+      const links = [...document.querySelectorAll('.kz-footer [data-konzilo-band="upper"] [data-konzilo-cell="a2"] a')];
       return links.length === 1 && links[0].getAttribute('href') === '/privacy/' && links[0].textContent === 'privacy policy';
     });
     // Clicked, it does not take the preview away from the sample page.
     const clicked = await page.evaluate(() => {
       const shown = document.querySelector('#preview').contentWindow;
-      const link = shown.document.querySelector('.kn-footer [data-kn-band="upper"] [data-kn-cell="a2"] a');
+      const link = shown.document.querySelector('.kz-footer [data-konzilo-band="upper"] [data-konzilo-cell="a2"] a');
       const event = new shown.MouseEvent('click', { bubbles: true, cancelable: true });
       link.dispatchEvent(event);
       return event.defaultPrevented;
@@ -546,7 +476,7 @@ test('a footer text field tells how a link is written, takes a pasted link in th
 });
 
 test('the Start page takes the client\'s call to action, its words and where it leads, and the preview\'s header shows it as it is typed', { timeout: 240000 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'kn-own-cta-'));
+  const directory = await mkdtemp(join(tmpdir(), 'konzilo-own-cta-'));
   const path = join(directory, 'lantern.design.json');
   await copyFile(EXAMPLE, path);
   const tool = await startTool({ designFile: path, port: 0, open: false });
@@ -559,7 +489,7 @@ test('the Start page takes the client\'s call to action, its words and where it 
     await page.waitForFunction(() => document.getElementById('status-text').textContent === 'Saved');
     const settled = async () => {
       await page.waitForFunction(() => document.getElementById('status').dataset.state === 'saved');
-      return JSON.parse(await readFile(path, 'utf8'));
+      return JSON.parse(await readFile(path, 'utf8')).tool;
     };
     const field = (path) => page.locator(`[data-own="${path}"]`);
     const state = page.locator('[data-own-state="cta"]');
@@ -572,8 +502,8 @@ test('the Start page takes the client\'s call to action, its words and where it 
 
     // The button in the bar and the one the large menu takes when it gives way, at both ends of the preview.
     const shows = (wanted) => inAll(page, PAGES, ([label, href]) => {
-      const buttons = [...document.querySelectorAll('.kn-page > .kn-header .kn-header-cta')];
-      return buttons.length === 2 && buttons.some((button) => button.dataset.knMoved === 'cta')
+      const buttons = [...document.querySelectorAll('.kz-page > .kz-header .kz-header-cta')];
+      return buttons.length === 2 && buttons.some((button) => button.dataset.konziloMoved === 'cta')
         && buttons.every((button) => button.textContent.trim() === label && button.getAttribute('href') === href);
     }, wanted);
     await shows(['Contact', '#contact']);
@@ -594,7 +524,7 @@ test('the Start page takes the client\'s call to action, its words and where it 
     assert.equal(await state.textContent(), 'The client’s own, in the header');
     // The preview does not follow the client's address away from the sample page.
     // A click the preview refuses is cancelled as it is made, so whether it is followed is known at once.
-    const followed = await page.evaluate(() => document.getElementById('preview').contentDocument.querySelector('.kn-header-bar .kn-header-cta').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })));
+    const followed = await page.evaluate(() => document.getElementById('preview').contentDocument.querySelector('.kz-header-bar .kz-header-cta').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })));
     assert.equal(followed, false, 'the click on the call to action is cancelled');
     assert.equal(await page.evaluate(() => document.getElementById('preview').contentWindow.location.pathname), '/preview.html');
 
@@ -604,7 +534,7 @@ test('the Start page takes the client\'s call to action, its words and where it 
     await page.locator('[data-flag="inputs.header.cta"]').click();
     await page.locator('.chapter[data-chapter="start"]').click();
     await page.waitForFunction(() => /CTA button/.test(document.querySelector('[data-own-state="cta"]').textContent));
-    await inAll(page, PAGES, () => !document.querySelector('.kn-page > .kn-header .kn-header-cta'));
+    await inAll(page, PAGES, () => !document.querySelector('.kz-page > .kz-header .kz-header-cta'));
 
     // Undo brings it back, on the page where it was turned off; emptied, the call to action leaves the file, and the
     // sample's shows again.
@@ -630,7 +560,7 @@ test('the Start page takes the client\'s call to action, its words and where it 
 // Opening the large menu in its frame took the focus from the tool in Firefox, a moment later, and what was typed
 // meanwhile was lost; the Start page opens it as it arrives, where a field may already be in use.
 test('keys typed on the Start page as the large menu opens under it all arrive, in Firefox too', { timeout: 300000 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'kn-own-focus-'));
+  const directory = await mkdtemp(join(tmpdir(), 'konzilo-own-focus-'));
   const path = join(directory, 'lantern.design.json');
   await copyFile(EXAMPLE, path);
   const tool = await startTool({ designFile: path, port: 0, open: false });
@@ -656,10 +586,10 @@ test('keys typed on the Start page as the large menu opens under it all arrive, 
         // seconds. It opens the large menu with the first design it takes, so once it shows the menu typed last, the large
         // menu must be open.
         await inAll(page, MENUS, () => {
-          const header = document.querySelector('.kn-page > .kn-header');
+          const header = document.querySelector('.kz-page > .kz-header');
           const words = (selector) => [...(header?.querySelectorAll(selector) ?? [])].map((node) => node.textContent.replace(/^\d+ \//, '').trim()).join();
-          return words('.kn-megamenu-heading') === 'Round 3' && words('.kn-megamenu-links a') === 'Another'
-            && header.querySelector('dialog[data-kn-panel="menu"]')?.matches(':modal');
+          return words('.kz-megamenu-heading') === 'Round 3' && words('.kz-megamenu-links a') === 'Another'
+            && header.querySelector('dialog[data-konzilo-panel="menu"]')?.matches(':modal');
         }, undefined, { what: `${engine.name()}, the menu typed last, with the large menu open`, timeout: 90000 });
       } finally {
         await browser.close();
@@ -671,96 +601,3 @@ test('keys typed on the Start page as the large menu opens under it all arrive, 
   }
 });
 
-function extractZip(bytes) {
-  const length = bytes.readUInt16LE(26);
-  const offset = 30 + length + bytes.readUInt16LE(28);
-  return inflateRawSync(bytes.subarray(offset, offset + bytes.readUInt32LE(18))).toString('utf8');
-}
-
-test('the presentation shows the client\'s menu, call to action and footer in the header, the footer, the page, the sample page and the shadow scenes', { timeout: 300000 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'kn-own-presentation-'));
-  const browser = await chromium.launch();
-  try {
-    const model = JSON.parse(await readFile(EXAMPLE, 'utf8'));
-    model.project = { ...model.project, name: 'Lantern Row', menu: OWN_MENU, cta: OWN_CTA, footer: OWN_FOOTER };
-    // The sample page is in the page's flow, so its frame shows the footer once scrolled; the scenes are short.
-    model.inputs.shadow = { ...model.inputs.shadow, strength: 50 };
-    const design = join(directory, 'lantern.design.json');
-    await writeFile(design, JSON.stringify(model));
-    const zip = join(directory, 'lantern.zip');
-    await createPresentation(design, zip, { date: '2026-11-11' });
-    const html = join(directory, 'lantern.html');
-    await writeFile(html, extractZip(await readFile(zip)));
-    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-    const errors = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(pathToFileURL(html).href);
-    const specimen = async (pageId, id) => {
-      await page.evaluate((target) => { location.hash = target; }, pageId);
-      const frame = page.locator(`[data-specimen-frame="${id}"]`);
-      await frame.waitFor({ state: 'visible' });
-      await page.waitForFunction((name) => document.querySelector(`[data-specimen-frame="${name}"]`)?.contentDocument?.querySelector('.sample-root'), id);
-      return (await frame.elementHandle()).contentFrame();
-    };
-    const read = (frame) => frame.evaluate(() => {
-      const words = (selector) => [...document.querySelectorAll(selector)].map((node) => node.textContent.replace(/^\d+ \//, '').trim());
-      const cell = (band, name) => document.querySelector(`.kn-footer [data-kn-band="${band}"] [data-kn-cell="${name}"]`);
-      return {
-        links: words('.kn-header-link-menu a'),
-        headings: words('.kn-megamenu-heading'),
-        row: words('.kn-megamenu-links a > span:first-child'),
-        items: words('.kn-megamenu-column li > a > span:first-child'),
-        descriptions: words('.kn-megamenu-description'),
-        // The button in the bar and the one the large menu takes when it gives way.
-        cta: [...document.querySelectorAll('.kn-header .kn-header-cta')].map((button) => `${button.textContent.trim()} ${button.getAttribute('href')}`),
-        footer: cell('lower', 'a1') && {
-          address: cell('lower', 'a1').querySelector('.kn-footer-box').innerHTML,
-          registration: cell('lower', 'b1')?.textContent,
-          networks: [...cell('upper', 'b1').querySelectorAll('a')].map((link) => link.getAttribute('aria-label') ?? link.textContent),
-          statement: cell('upper', 'a2').textContent,
-          statementLinks: [...cell('upper', 'a2').querySelectorAll('a')].map((link) => link.getAttribute('href')),
-          navigation: words('.kn-footer [data-kn-band="upper"] [data-kn-cell="b2"] a'),
-          policies: words('.kn-footer [data-kn-band="lower"] [data-kn-cell="a2"] a'),
-          consent: words('.kn-footer [data-kn-band="lower"] [data-kn-cell="b2"] a'),
-        },
-      };
-    });
-    const ownFooter = {
-      address: '<p class="kn-footer-muted">1 Lantern Row<br>999 99 Nowhere</p>',
-      registration: 'Registration no. 000000-0000. Registered office: Sampleton. Company details',
-      networks: ['Instagram', 'Mastodon'],
-      statement: 'Lamps for reading & <rest>. Our hours',
-      statementLinks: ['/hours/'],
-      navigation: ['Lamps', 'Workshop', 'Öppettider'],
-      policies: ['Lamp care'],
-      consent: sampleFooter.lower.b2,
-    };
-    const ownMenu = { links: ['Lamps', 'Workshop', 'Öppettider'], headings: ['Lamps', 'Workshop'], row: ['Öppettider'], items: ['Desk lamps', 'Floor lamps', 'Repairs', 'Rewiring'], descriptions: ['For the late hours', 'Old lamps made new'], cta: ['Book a lamp /visit', 'Book a lamp /visit'] };
-
-    const header = await read(await specimen('header', 'header-a-menu'));
-    assert.deepEqual({ ...header, footer: undefined }, { ...ownMenu, footer: undefined });
-    const footer = await specimen('footer', 'footer');
-    assert.deepEqual((await read(footer)).footer, ownFooter);
-    // A link in the client's words is shown, not followed.
-    assert.equal(await footer.evaluate(() => {
-      const event = new MouseEvent('click', { bubbles: true, cancelable: true });
-      document.querySelector('.kn-footer [data-kn-band="upper"] [data-kn-cell="a2"] a').dispatchEvent(event);
-      return event.defaultPrevented;
-    }), true);
-    for (const id of ['page-layout', 'preview']) {
-      const shown = await read(await specimen('page', id));
-      assert.deepEqual(shown.links, ownMenu.links, id);
-      assert.deepEqual(shown.cta, ownMenu.cta, id);
-      assert.deepEqual(shown.footer, ownFooter, id);
-    }
-    // The shadow scenes' short menu is the first three of the client's, two links to a column and no descriptions; an
-    // entry with none under it stands in the row after the columns.
-    const scene = await read(await specimen('shadow', 'shadow-panel'));
-    assert.deepEqual([scene.links, scene.headings, scene.row, scene.items, scene.descriptions, scene.cta], [ownMenu.links, ownMenu.headings, ownMenu.row, ownMenu.items, [], ownMenu.cta]);
-    assert.deepEqual((await read(await specimen('shadow', 'shadow-page'))).footer, ownFooter);
-    assert.deepEqual(errors, []);
-  } finally {
-    await browser.close();
-    await rm(directory, { recursive: true, force: true });
-  }
-});

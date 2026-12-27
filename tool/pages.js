@@ -3,9 +3,8 @@
 import { SYSTEM_SANS, SYSTEM_MONOSPACE, SYSTEM_SERIF, PICTURE_SIDES, LOGO_COLORS } from '/src/generator/defaults.js';
 import { TYPEFACES, CATEGORIES } from '/src/fonts/catalog.js';
 import { scales, LINE, COMMON_WIDTHS, lineShare, menuText, ownText } from './logic.js';
-import { menu as sampleMenu, footer as sampleFooter, cta as sampleCta } from '/presentation/src/samples.js';
-import { COMPONENT_GROUPS } from '/src/design-md/components.js';
-import { CATALOGUE, sectionName } from '/presentation/src/catalogue.js';
+import { SAMPLE_CTA, SAMPLE_FOOTER, SAMPLE_MENU } from '/src/samples/words.js';
+import { CATALOGUE } from '/src/samples/groups.js';
 
 export const CHAPTERS = [
   ['start', ['start']],
@@ -115,9 +114,9 @@ const PICTURE_TILES = [
 // The client's own menu, call to action and footer, which the preview and the presentation show in place of the samples.
 // Each field takes words, which the design file keeps as what they come to (logic.js), and its grey text is what shows
 // while it is empty: the sample, which also shows how to write it.
-const sampleTree = (items) => items.map(({ label, description, children }) => ({ label, ...(description && { description }), ...(children && { items: sampleTree(children) }) }));
+const sampleTree = (entries) => entries.map(({ title, description, items }) => ({ label: title, ...(description && { description }), ...(items && { items: sampleTree(items) }) }));
 const MENU_HELP = 'The client’s menu, one item a line. A line set in under another, by spaces or a tab, is its child: the top level is the link menu and the large menu’s headings, and the next level the links under each. A dash with a space on each side begins an item’s short description, as in Compact series - For where space is short. Bullets and numbers count as setting in, so an outline or a site map pasted from a document or a site keeps its levels. Left empty, the sample menu shows, as in grey here.';
-// A text cell's words may hold links, in the one piece of Markdown they take (presentation/src/links.js).
+// A text cell's words may hold links, in the one piece of Markdown they take (src/samples/links.js).
 const LINK_HELP = 'A link is written [words](address), such as [privacy policy](/privacy/), to an address beginning https:, http:, mailto: or tel:, a path on the site or a fragment; anything else stays as typed. A link pasted from a site comes in this form. The preview and the presentation do not follow it, but a browser shows its address where the pointer rests.';
 const OWN_CELLS = {
   upper: {
@@ -141,7 +140,7 @@ function ownCell(band, bandName, cell) {
   const path = `footer.${band}.${cell}`;
   const empty = path === 'footer.upper.b2' ? '' : ' Left empty, the sample shows, as in grey here.';
   return `<label class="own-cell ui"><span class="own-head"><span><b>${cell.toUpperCase()}</b> ${escapeHtml(name)}</span><span class="own-state" data-own-state="${path}"></span></span>
-    <textarea class="own-field" data-own="${path}" data-own-kind="${kind}" aria-label="${escapeHtml(`${bandName}, ${cell.toUpperCase()}: ${name}`)}" placeholder="${escapeHtml(ownText(kind, sampleFooter[band][cell]))}" ${tip(`${help}${empty}`)}></textarea></label>`;
+    <textarea class="own-field" data-own="${path}" data-own-kind="${kind}" aria-label="${escapeHtml(`${bandName}, ${cell.toUpperCase()}: ${name}`)}" placeholder="${escapeHtml(ownText(kind, SAMPLE_FOOTER[band][cell]))}" ${tip(`${help}${empty}`)}></textarea></label>`;
 }
 // The call to action the header ends with, where the design has one: its words and where it leads, a line each. The
 // address's grey text follows the words, as the address the preview gives the button does (app.js).
@@ -149,21 +148,21 @@ const OWN_CTA = [
   ['label', 'Words', 'The words on the button the header ends with, such as Book a visit. It shows where the Header page has the CTA button on. Left empty, the sample’s show, as in grey here.'],
   ['href', 'Address', 'Where the button leads, such as /contact or a full address. The preview and the presentation do not go there, but a browser shows it where the pointer rests on the button. Left empty, a fragment named for the words, as in grey here.'],
 ];
-const ownLine = ([key, name, help]) => `<label class="field ui">${escapeHtml(name)}<input class="input own-line" type="text" data-own="cta.${key}" data-own-kind="text" spellcheck="${key === 'label'}" aria-label="${escapeHtml(`Call to action: ${name}`)}" placeholder="${escapeHtml(sampleCta[key])}" ${tip(help)}></label>`;
+const ownLine = ([key, name, help]) => `<label class="field ui">${escapeHtml(name)}<input class="input own-line" type="text" data-own="cta.${key}" data-own-kind="text" spellcheck="${key === 'label'}" aria-label="${escapeHtml(`Call to action: ${name}`)}" placeholder="${escapeHtml(SAMPLE_CTA[key])}" ${tip(help)}></label>`;
 const ownContent = () => `<section class="setting"><h2 class="why-head ui"><b>Menu</b><span data-own-state="menu"></span></h2>
-      <textarea class="own-field own-menu" data-own="menu" data-own-kind="menu" aria-label="Menu" placeholder="${escapeHtml(menuText(sampleTree(sampleMenu)))}" ${tip(MENU_HELP)}></textarea></section>
+      <textarea class="own-field own-menu" data-own="menu" data-own-kind="menu" aria-label="Menu" placeholder="${escapeHtml(menuText(sampleTree(SAMPLE_MENU)))}" ${tip(MENU_HELP)}></textarea></section>
     <section class="setting"><h2 class="why-head ui"><b>Call to action</b><span data-own-state="cta"></span></h2>
       <div class="fields">${OWN_CTA.map(ownLine).join('')}</div></section>
     <section class="setting"><h2 class="why-head ui"><b>Footer</b><span>The client’s words, cell by cell, as on the Footer page</span></h2>
       ${FOOTER_BANDS.map(([band, bandName]) => `<div class="own-band"><h3 class="own-band-name ui">${bandName}</h3>
         <div class="own-cells">${['a1', 'b1', 'a2', 'b2'].map((cell) => ownCell(band, bandName, cell)).join('')}</div></div>`).join('')}</section>`;
 function start(copy) {
-  const tile = (key, label, background) => `<div class="logo-tile" ${background}>
+  const tile = (key, label, background, help = 'A symbol, as the name has its own setting on the Header page.', gone = 'The client name takes its place.') => `<div class="logo-tile" ${background}>
     <input type="file" hidden data-logo="${key}" accept="image/svg+xml,image/png" aria-label="${escapeHtml(label)}">
-    <button class="logo-pick ui" type="button" data-choose-logo="${key}" ${tip(`${label}: click to choose an SVG or PNG. A symbol, as the name has its own setting on the Header page. It is embedded in the design file.`)}>
+    <button class="logo-pick ui" type="button" data-choose-logo="${key}" ${tip(`${label}: click to choose an SVG or PNG. ${help} It is kept as a file of its own beside the design's.`)}>
       <img data-logo-image="${key}" alt="" hidden><span data-logo-word="${key}"></span>
     </button>
-    <button class="logo-remove ui" type="button" data-remove-logo="${key}" hidden ${tip('Remove this logo. The client name takes its place.')}>Remove</button>
+    <button class="logo-remove ui" type="button" data-remove-logo="${key}" hidden ${tip(`Remove this picture. ${gone}`)}>Remove</button>
   </div>`;
   return `${head('start', copy)}
     <div class="fields">
@@ -173,8 +172,9 @@ function start(copy) {
       ${textField('Comments go to', 'project.contact.email', 'The address the client’s comments are mailed to. Without it they can still be saved or copied.', 'email')}
     </div>
     <div class="logos">
-      ${tile('logo', 'Logo', 'data-kn-mode="light" data-kn-surface="page" style="box-shadow: inset 0 0 0 1px var(--kn-border); border-radius: var(--kn-radius-control)"')}
-      ${tile('logo-dark', 'Logo for dark backgrounds', 'data-kn-surface="brand" style="border-radius: var(--kn-radius-control)"')}
+      ${tile('logo', 'Logo', 'data-konzilo-mode="light" data-konzilo-surface="page" style="box-shadow: inset 0 0 0 1px var(--kz-border); border-radius: var(--kz-radius-control)"')}
+      ${tile('logo-dark', 'Logo for dark backgrounds', 'data-konzilo-surface="brand" style="border-radius: var(--kz-radius-control)"')}
+      ${tile('icon', 'Icon', 'data-konzilo-mode="light" data-konzilo-surface="page" style="box-shadow: inset 0 0 0 1px var(--kz-border); border-radius: var(--kz-radius-control)"', 'The site’s mark in a browser’s tab and on a phone’s home screen: square, and a PNG at least 512 pixels wide.', 'The site keeps the icon it has.')}
     </div>
     <section class="setting"><h2 class="why-head ui"><b>Pictures</b><span>Sample photos until the client’s own are added</span></h2>
     <div class="picture-tiles">${PICTURE_TILES.map(([slot, name, help]) => `<div class="picture-tile">
@@ -224,10 +224,10 @@ function surfaceCases(copy) {
   // Each figure has a fixed width, so a ratio with another number of digits never wraps the line differently.
   const ratio = (role, word) => `<span>${word} <span data-ratio="${role}"></span></span>`;
   const tile = ([surface, name]) => `<div class="surface-case" data-surface-case="${surface}">
-    <div class="surface-tile" data-kn-surface="${surface}">
+    <div class="surface-tile" data-konzilo-surface="${surface}">
       <h3>${escapeHtml(copy['surface.sample'])}</h3><p>${escapeHtml(copy['surface.text'])}</p>
       <a href="#${surface}" tabindex="-1">${escapeHtml(copy['surface.link'])}</a>
-      <span><span class="kn-button">${escapeHtml(copy['surface.button'])}</span></span>
+      <span>${drawnPart('button')}</span>
     </div>
     <p class="surface-fine figures" data-surface-fine="${surface}"><b>${escapeHtml(name)}</b>${ratio('text', 'text')}${ratio('text-muted', 'muted')}${ratio('link', 'link')}</p>
   </div>`;
@@ -375,7 +375,7 @@ function lineStack(end, side) {
 }
 const lineWidthField = (key, name, help) => `<label class="line-px" data-line-label="${key}"><input class="figures" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" data-line-px="${key}" aria-label="${name}, in pixels" ${tip(help)}><span class="figures">px</span></label>`;
 const lineArrow = (key, name, help, kind) => `<span class="line-arrow" data-arrow="${key}" data-kind="${kind}" role="slider" tabindex="0" aria-label="${name}" aria-valuemin="${LINE.min}" aria-valuemax="${LINE.max}" ${tip(help)}>${kind === 'view'
-    ? '<svg width="0.875rem" height="0.75rem" viewBox="0 0 14 12" aria-hidden="true"><path d="M7 1 13 11H1Z" fill="var(--kn-background)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+    ? '<svg width="0.875rem" height="0.75rem" viewBox="0 0 14 12" aria-hidden="true"><path d="M7 1 13 11H1Z" fill="var(--kz-background)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>'
     : '<svg width="0.875rem" height="0.75rem" viewBox="0 0 14 12" aria-hidden="true"><path d="M1 1h12L7 11Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>'}</span>`;
 function scaleLine() {
   const breakpoint = (side) => `The ${side} breakpoint. Drag it anywhere on the line, as long as left is not above right. Between the two the base follows a straight line, and outside them it stays fixed. On the same width the scale changes at once. The arrow keys move it one pixel at a time.`;
@@ -405,7 +405,7 @@ function typeScale(copy) {
       <output class="figures" data-step-value="${key}"></output>
       <button type="button" data-step="${key}" data-delta="1" aria-label="${name} one step larger" ${tip('One step larger. Other styles keep their size, and neighbours cannot cross.')}>+</button>
     </span>`}
-    <span class="step-sample" data-kn-type="${key}" data-step-sample="${key}">${escapeHtml(copy['type.sample'])}</span>
+    <span class="step-sample" data-konzilo-type="${key}" data-step-sample="${key}">${escapeHtml(copy['type.sample'])}</span>
     <output class="figures step-size" data-size="${key}"></output>
   </div>`).join('');
   return `${head('type-scale', copy, { lead: false, fixed: true })}
@@ -418,13 +418,14 @@ function typeScale(copy) {
     <p id="scale-warning" class="ui" role="status"></p>
     ${why('type-scale', 'Why this scale', copy)}${next('type-scale', copy)}`;
 }
-const realCard = (copy) => `<article class="kn-card" data-kn-variant="link" data-kn-surface="raised"><h3 class="kn-card-heading" data-kn-type="heading-5">${escapeHtml(copy['shape.card'])}</h3><p class="kn-card-text" data-kn-type="small">${escapeHtml(copy['shape.card.text'])}</p></article>`;
+// The place of a component among the controls: the window puts one there that the core has drawn (app.js).
+const drawnPart = (kind) => `<span data-drawn-part="${kind}"></span>`;
 function space(copy) {
   return `${head('space', copy)}
     ${slider('Density', 'inputs.density-profile', 0, 100, 'One setting for all the space on the page: gaps, columns, padding and the rhythm of the bands.', { low: 'Very compact', high: 'Very loose' })}
-    <div class="sample-stage"><section class="sample-band" data-kn-surface="tint">
-      <h2 data-kn-type="heading-3">${escapeHtml(copy['space.title'])}</h2>
-      <div class="sample-cards">${realCard(copy).repeat(3)}</div>
+    <div class="sample-stage"><section class="sample-band" data-konzilo-surface="tint">
+      <h2 data-konzilo-type="heading-3">${escapeHtml(copy['space.title'])}</h2>
+      <div class="sample-cards">${drawnPart('card').repeat(3)}</div>
     </section></div>
     ${why('space-shape', 'Why this space and shape', copy)}${next('space', copy)}`;
 }
@@ -436,14 +437,13 @@ function corners(copy) {
       ${choice('Frame colour', 'inputs.frame.color', FRAME_COLOURS, 'The colour of the frame. Text draws it at full strength. Quiet edge gives each card its own border colour, a quiet line that follows the band it stands on and light or dark mode, and a filled button a ring in its own hover colour.')}
     </div>
     <div class="sample-cards">
-      <div class="sample-panel"><span><span class="kn-button">${escapeHtml(copy['shape.button'])}</span></span>
-        <div class="kn-field"><label class="kn-field-label" data-kn-type="small">${escapeHtml(copy['shape.field'])}</label><input class="kn-field-control" tabindex="-1" readonly></div></div>
-      ${realCard(copy)}
+      <div class="sample-panel"><span>${drawnPart('button')}</span>${drawnPart('field')}</div>
+      ${drawnPart('card')}
     </div>
     ${next('corners', copy)}`;
 }
 function shadow(copy) {
-  const object = (variable, name, text) => `<div class="sample-object" style="box-shadow: var(--kn-shadow-${variable}), inset 0 0 0 var(--kn-frame-width) var(--kn-frame-color)"><h2 data-kn-type="heading-5">${escapeHtml(name)}</h2><p>${escapeHtml(text)}</p></div>`;
+  const object = (variable, name, text) => `<div class="sample-object" style="box-shadow: var(--kz-shadow-${variable}), inset 0 0 0 var(--kz-frame-width) var(--kz-frame-color)"><h2 data-konzilo-type="heading-5">${escapeHtml(name)}</h2><p>${escapeHtml(text)}</p></div>`;
   const targets = [
     ['box', 'Cards', 'Cards cast a shadow. Without it, a hairline.'],
     ['header', 'Header', 'The header casts a shadow over the page. Without it, a hairline.'],
@@ -498,7 +498,7 @@ function headerPage(copy) {
       ${flags([
         ['header.link-menu', 'Link menu', 'A row of links, the first level of the main menu. When it does not fit, the menu button takes over.'],
         ['header.search', 'Magnifier', 'A magnifier that opens the search box.'],
-        ['header.language', 'Language globe', 'A globe that opens a list of languages.'],
+        ['header.language', 'Language globe', 'A globe that opens a list of languages. A site in more than one language has it, and a site in one never does, so this shows it in the preview alone.'],
         ['header.cta', 'CTA button', 'A button with a call to action, always last.'],
       ])}
       <div class="fields">
@@ -604,7 +604,7 @@ function breadcrumbsPage(copy) {
     ${setting('How it looks', `<div class="picks picks-two ui">${SEPARATORS.map(([id, mark]) => `<button class="pick" type="button" data-pick="inputs.breadcrumbs.separator" data-value="${id}" ${tip('The mark between the steps.')}><span class="pick-trail">Services <b>${mark}</b> Planning</span></button>`).join('')}</div>
       <div class="fields">
         ${choice('First step', 'inputs.breadcrumbs.home', [['word', 'The word Home'], ['name', 'The site\'s name'], ['icon', 'A house']], 'How the trail begins. With a house, the word stays for those who hear the page.')}
-        ${choice('On a phone', 'inputs.breadcrumbs.narrow', [['trail', 'The whole trail, on several lines'], ['parent', 'Only the way up one level'], ['fit', 'As much as fits, from the end']], 'A long trail takes room from the heading on a narrow screen. Only the way up shows as ← Planning. As much as fits keeps one line: the steps nearest the page, and … at the start where earlier steps are hidden, as … / Services / Planning.')}
+        ${choice('On a phone', 'inputs.breadcrumbs.narrow', [['whole', 'The whole trail, on several lines'], ['parent', 'Only the way up one level'], ['fit', 'As much as fits, from the end']], 'A long trail takes room from the heading on a narrow screen. Only the way up shows as ← Planning. As much as fits keeps one line: the steps nearest the page, and … at the start where earlier steps are hidden, as … / Services / Planning.')}
       </div>
       ${flags([['breadcrumbs.current', 'Current page', 'The trail ends with the page itself, as plain text. Off, it ends with the page above.']])}`)}
     <p class="component-note ui">${escapeHtml(copy['breadcrumbs.place'])} Where the H1 is, you choose under Opening a page.</p>
@@ -669,32 +669,42 @@ function heroPage(copy) {
       ${heroChoice('The hero\'s heading looks like', 'type', HERO_LOOKS)}
     </div>`)}
     <p class="component-note ui">The preview shows one screen, 16:10 on a desktop and upright on a tablet and a phone. The heading under the hero is real, and the grey bars stand for what follows it.</p>
-    ${setting('On this page', sectionList('opening'))}
+    ${setting('On this page', sectionList('opening', copy))}
     ${why('components', 'About the components', copy)}${next('opening', copy)}`;
 }
 
 /* ---- The components: they take everything from the pages before, and show in the preview. ---- */
 // The panel holds only what the design file saves. A component's variants are chosen per use by whoever builds a page,
 // so the preview shows them all, and the page lists the preview's sections, named as the preview names them.
-const DESCRIPTIONS = new Map(COMPONENT_GROUPS.flatMap(([, items]) => items));
-DESCRIPTIONS.set('Pagination', 'Moves through a long list, page by page.');
-DESCRIPTIONS.set('Link', 'A link in running text, with a look of its own for the pointer over it and the keyboard on it.');
-DESCRIPTIONS.set('Field', 'One field of a form, with its label, help and error, in each state it has a look for.');
-// The directives and the post lists' presentations, each drawn as a Konzilo site draws it from a page's content (issue #14).
-for (const [name, text] of [
-  ['Opening directive', 'The opening as a page writes it, with the trail, its actions and small print, in the settings above.'],
-  ['Section directive', 'Sections as a page writes them, each laid out by what it holds: a picture first, a head beside an accordion, in columns with a post list, centred, and a call to action.'],
-  ['Text role directives', 'The trail, an eyebrow over a heading and small print, as a page writes them.'],
-  ['Table of contents directive', 'A table of contents as a page writes it, with the menu that follows the reader.'],
-  ['Accordion directive', 'Questions as a page writes them, the first one open.'],
-  ['Fact box directive', 'A fact box in the text, with its label and heading.'],
-  ['Styled list directive', 'A list with the design\'s markers, and each type of styled list: description, values, logos, actions and figures.'],
-  ['Tabs directive', 'Tabs as a page writes them, a tab\'s text beside its values.'],
-  ['Choice directive', 'A choice of answers, each opening what follows from it.'],
-  ['Cards directive', 'The forms of cards a page writes: pictures above, pictures behind, people, cards that lead on, steps and reasons.'],
-  ['Post-list presentations', 'A list of posts in each post-list presentation a site can declare: cards, featured, filtered and rows.'],
-]) DESCRIPTIONS.set(name, text);
-const sectionList = (page) => `<dl class="component-list">${CATALOGUE[page].map((section) => `<div><dt class="ui">${escapeHtml(sectionName(section))}</dt><dd>${section.components.map((name) => escapeHtml(DESCRIPTIONS.get(name) ?? '')).join(' ')}</dd></div>`).join('')}</dl>`;
+const DESCRIPTIONS = {
+  hero: 'The opening as a page writes it, with the trail, its actions and small print, in the settings above.',
+  section: 'Sections as a page writes them, each laid out by what it holds: a picture beside the text, a head beside an accordion, columns with a list of posts, centred, and a call to action.',
+  surfaces: 'A section on each background the design has. Text, links and buttons follow it.',
+  figures: 'Large figures, each with what it counts.',
+  logos: 'A row of logos, such as those of customers.',
+  text: 'Running text: headings, a list, links, emphasis and code.',
+  'text-roles': 'The trail, an eyebrow over a heading, and small print.',
+  article: 'An article or a page of long text: its opening, and its text beside the menu that follows the reader.',
+  toc: 'The contents of a long page, as links to its headings.',
+  accordion: 'Questions or parts that open one by one, the first one open.',
+  quote: 'A quotation with who said it.',
+  callout: 'A box in the text for a fact, a tip or a warning.',
+  aside: 'A block beside the text, such as a fact box.',
+  table: 'Tables, which scroll sideways where they are wider than the text.',
+  lists: 'Lists with the design\'s markers, and lists of descriptions and of values.',
+  tabs: 'Tabs, with a tab\'s text beside its values.',
+  choice: 'A choice of answers, each opening what follows from it.',
+  actions: 'Buttons and links that lead on, the first the most important, on each kind of background.',
+  'button-states': 'A button at rest, under the pointer, with the keyboard on it, and pressed.',
+  cards: 'The forms of cards a page writes: pictures above, pictures behind, people, cards that lead on, steps and reasons.',
+  picture: 'Pictures in the text, with and without a caption.',
+  embed: 'A video from another service, which asks before it loads.',
+  'post-lists': 'A list of posts in each presentation a site can choose: cards, featured, filtered and rows.',
+  pager: 'Moves through a long list, page by page.',
+  form: 'A form, on the page and on a band in the brand\'s colour.',
+  consent: 'The banner and the settings for cookies and other services.',
+};
+const sectionList = (page, copy) => `<dl class="component-list">${CATALOGUE[page].map((id) => `<div><dt class="ui">${escapeHtml(copy[`specimen.${id}`])}</dt><dd>${escapeHtml(DESCRIPTIONS[id])}</dd></div>`).join('')}</dl>`;
 // What a component page sets in the design, besides its variants, and the note that says so: on Text, where the tabs'
 // line stands, which every tabs of the site follows (the owner, 2026-11-12); on Sections, where a section's picture
 // stands, which every section with a picture beside its text follows (issue #37, the owner, 2026-11-25).
@@ -711,7 +721,7 @@ const COMPONENT_SETTINGS = {
 const componentPage = (id) => (copy) => `${head(id, copy, id === 'buttons' ? { text: copy['buttons.tool-lead'] } : {})}
     <p class="component-note ui">The preview shows the real components, each with its variants side by side and named. A site chooses among the variants each time it uses a component, so none of them is set here.${COMPONENT_SETTINGS[id]?.[0] ?? ''}</p>
     ${COMPONENT_SETTINGS[id]?.[1]() ?? ''}
-    ${setting('On this page', sectionList(id))}
+    ${setting('On this page', sectionList(id, copy))}
     ${next(id, copy)}`;
 
 export function documentMarkup(copy) {

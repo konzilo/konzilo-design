@@ -1,0 +1,142 @@
+// What the tool's server gives a window, asked for as a window asks, with no browser.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { access, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { checkDesign } from '../node_modules/@konzilo/core/src/design/index.js';
+import { unzip } from '../node_modules/@konzilo/core/src/design/zip.js';
+import standard from '../node_modules/@konzilo/core/src/design/default/design.json' with { type: 'json' };
+import { backupPath } from '../src/cli/backup.js';
+import { newDocument, saveFile } from '../tool/design.js';
+import { startTool } from '../tool/server.js';
+
+const SVG = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>').toString('base64')}`;
+const withTool = (name, options, work) => test(name, async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'kn-server-'));
+  let tool;
+  try {
+    tool = await startTool({ port: 0, open: false, folder, ...(await options(folder)) });
+    const get = async (path) => (await fetch(`${tool.url}${path}`)).json();
+    const post = async (path, body, { token, window = 'a', base } = {}) => {
+      const answer = await fetch(`${tool.url}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token && { 'X-Konzilo-Token': token }), 'X-Konzilo-Window': window, ...(base && { 'X-Konzilo-Base': base }) }, body: JSON.stringify(body) });
+      return { status: answer.status, type: answer.headers.get('content-type'), named: answer.headers.get('content-disposition'), body: answer.headers.get('content-type').includes('json') ? await answer.json() : Buffer.from(await answer.arrayBuffer()) };
+    };
+    await work({ folder, tool, get, post, state: await get('/api/state') });
+  } finally {
+    await tool?.close();
+    await rm(folder, { recursive: true, force: true });
+  }
+});
+
+withTool('started with no design the tool shows Konzilo\'s default design, which has no file until its first save', () => ({}), async ({ folder, tool, get, post, state }) => {
+  assert.equal(state.path, null);
+  assert.deepEqual(state.inputs, newDocument().inputs);
+  assert.equal(state.project.name, standard.tool.project.name);
+  assert.deepEqual(state.suggested, { folder, name: 'ampfield-energy.design.json' });
+
+  // What is made before that is kept by the tool, for a window reloaded or another one.
+  const project = { ...state.project, name: 'Example' };
+  const kept = await post('/api/save', { inputs: state.inputs, project }, { token: state.token, base: state.revision });
+  assert.deepEqual([kept.status, kept.body.path], [200, null]);
+  assert.equal((await get('/api/state')).project.name, 'Example');
+  assert.deepEqual(await readdir(folder), []);
+  for (const asked of ['/api/presentation', '/api/design-md']) {
+    const refused = await post(asked, { inputs: state.inputs, project }, { token: state.token, base: kept.body.revision });
+    assert.deepEqual([refused.status, refused.body.error], [409, 'Save the design first.']);
+  }
+
+  // The first save says where. From then on every change is saved there.
+  const placed = await post('/api/save-as', { inputs: state.inputs, project, saveAs: { folder, name: 'mine' } }, { token: state.token });
+  const path = join(folder, 'mine.design.json');
+  assert.deepEqual([placed.status, placed.body.path, tool.path], [200, path, path]);
+  assert.deepEqual(checkDesign(JSON.parse(await readFile(path, 'utf8')), []), []);
+  const next = await post('/api/save', { inputs: state.inputs, project: { ...project, name: 'Other' } }, { token: state.token, base: placed.body.revision });
+  assert.equal(next.status, 200);
+  assert.equal(JSON.parse(await readFile(path, 'utf8')).tool.project.name, 'Other');
+  const again = await post('/api/save-as', { inputs: state.inputs, project, saveAs: { folder, name: 'other' } }, { token: state.token });
+  assert.equal(again.status, 409);
+});
+
+withTool('a file already there is replaced only when told to, and backed up first', () => ({}), async ({ folder, post, state }) => {
+  const path = join(folder, 'mine.design.json');
+  await writeFile(path, 'what was there');
+  const ask = (more) => post('/api/save-as', { inputs: state.inputs, project: state.project, saveAs: { folder, name: 'mine' }, ...more }, { token: state.token });
+  const first = await ask({});
+  assert.deepEqual([first.status, first.body.taken], [409, path]);
+  assert.equal(await readFile(path, 'utf8'), 'what was there');
+  assert.equal((await ask({ replace: true })).status, 200);
+  assert.equal(await readFile(backupPath(path), 'utf8'), 'what was there');
+  assert.equal(JSON.parse(await readFile(path, 'utf8')).tool.project.name, state.project.name);
+});
+
+withTool('a place that cannot be is told in plain words', () => ({}), async ({ folder, post, state }) => {
+  const { status, body } = await post('/api/save-as', { inputs: state.inputs, project: state.project, saveAs: { folder: join(folder, 'none'), name: 'mine' } }, { token: state.token });
+  assert.equal(status, 400);
+  assert.match(body.error, /^There is no folder /);
+});
+
+withTool('the export is a zip that Konzilo takes in, of the design as the window has it', () => ({}), async ({ post, state }) => {
+  const inputs = { ...state.inputs, typefaces: { ...state.inputs.typefaces, heading: 'Inter' } };
+  const { status, type, named, body } = await post('/api/export', { inputs, project: { ...state.project, logo: SVG } }, { token: state.token });
+  assert.deepEqual([status, type, named], [200, 'application/zip', "attachment; filename*=UTF-8''ampfield-energy.zip"]);
+  const files = unzip(body);
+  assert.deepEqual(checkDesign(JSON.parse(files.get('design.json').toString('utf8')), [...files.keys()]), []);
+  assert.deepEqual([...files.keys()].filter((name) => !name.startsWith('typefaces/')).sort(), ['design.json', 'logo.svg']);
+  assert.ok(files.has('typefaces/Inter-VF.woff2'));
+});
+
+withTool('a design is only changed or exported by a window of its own session', () => ({}), async ({ folder, post, state }) => {
+  for (const path of ['/api/save', '/api/save-as', '/api/export', '/api/design-md', '/api/presentation']) assert.equal((await post(path, { inputs: state.inputs, project: state.project, saveAs: { folder, name: 'mine' } }, { token: 'another' })).status, 403, path);
+  assert.deepEqual(await readdir(folder), []);
+});
+
+const saved = async (folder, change = () => {}) => {
+  const designFile = join(folder, 'site.design.json');
+  const document = newDocument();
+  change(document);
+  await saveFile(designFile, document);
+  return { designFile };
+};
+withTool('a window draws what it changes, with the design\'s own stylesheet, scripts, typefaces and pictures', (folder) => saved(folder), async ({ tool, post, state }) => {
+  const drawn = (await post('/api/draw', { inputs: { ...state.inputs, typefaces: { ...state.inputs.typefaces, heading: 'Inter' } }, project: state.project, pages: ['preview'] })).body;
+  assert.match(drawn.html.preview, /class="kz-page"/);
+  const sheet = await fetch(`${tool.url}/konzilo.css`);
+  assert.equal(sheet.headers.get('content-type'), 'text/css; charset=utf-8');
+  const addresses = new Set([
+    ...[...drawn.css.matchAll(/url\("([^"]+)"\)/g)].map(([, address]) => address),
+    ...[...drawn.html.preview.matchAll(/ src="(\/[^"?]+)/g)].map(([, address]) => address),
+    ...[...drawn.html.preview.matchAll(/const src = "([^"]+)"/g)].map(([, address]) => address),
+  ]);
+  assert.ok([...addresses].some((address) => address.endsWith('/Inter-VF.woff2')));
+  assert.ok([...addresses].some((address) => address.startsWith('/konzilo/')) && [...addresses].some((address) => address.startsWith('/pictures/')));
+  for (const address of addresses) assert.equal((await fetch(`${tool.url}${address}`)).status, 200, address);
+  for (const address of ['/design-files/../package.json', '/design-files/konzilo-default/design.json', '/konzilo/draw.js', '/src/design-file/index.js', '/tool/server.js']) assert.equal((await fetch(`${tool.url}${address}`)).status, 404, address);
+});
+
+withTool('a logo goes to a file beside the design, and one the window did not send again is kept', (folder) => saved(folder), async ({ folder, get, post, state }) => {
+  const project = { ...state.project, logo: SVG };
+  const first = await post('/api/save', { inputs: state.inputs, project }, { token: state.token, base: state.revision });
+  assert.equal(first.status, 200);
+  await access(join(folder, 'logo.svg'));
+  const second = await post('/api/save', { inputs: state.inputs, project: { ...project, name: 'Other', logo: 'kept' } }, { token: state.token, base: first.body.revision });
+  assert.equal(second.status, 200);
+  const now = await get('/api/state');
+  assert.deepEqual([now.project.name, now.project.logo], ['Other', SVG]);
+});
+
+withTool('an exported zip is opened as a design that has no file yet', async (folder) => {
+  const { exportZip } = await import('../src/design-file/index.js');
+  const designFile = join(folder, 'given.zip');
+  const document = newDocument();
+  document.project.name = 'From a zip';
+  await writeFile(designFile, exportZip(document));
+  return { designFile };
+}, async ({ folder, state }) => {
+  assert.deepEqual([state.path, state.project.name], [null, 'From a zip']);
+  assert.deepEqual(await readdir(folder), ['given.zip']);
+});
+
+test('a zip that is not there is said, rather than made', async () => {
+  await assert.rejects(startTool({ port: 0, open: false, designFile: '/no/such/folder/given.zip' }), /No such file: \/no\/such\/folder\/given\.zip/);
+});

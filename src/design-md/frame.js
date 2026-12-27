@@ -1,7 +1,7 @@
 // The frame in DESIGN.md: what this design chose for the header, footer, page, trail and hero, and the recipe of each,
 // written so an agent with nothing but the file can build it. The order and groups come from the components themselves.
-import { GIVING_WAY_ORDER, arrangementGroups } from '../components/header.js';
-import { brandParts } from '../components/brand.js';
+import { brandParts } from '../../core/src/design/frame/brand.js';
+import { arrangementGroups, givingWaySteps } from '../../core/src/design/frame/header.js';
 import { TRANSLUCENT_LEAST, translucentOpacity } from '../generator/surface.js';
 import { rem } from '../generator/fluid.js';
 
@@ -24,7 +24,7 @@ const SHOWS = { 'link-menu': 'a link menu', language: 'a language switcher', sea
 const PLACEHOLDERS = { none: 'nothing', word: 'the site\'s word for Search as its placeholder', icon: 'a magnifier where the words begin, which goes as the visitor types' };
 const TRAIL_MARKS = { slash: '/', chevron: '›', arrow: '→', dot: '·' };
 const TRAIL_PHONE = {
-  trail: 'On a phone the whole trail wraps.',
+  whole: 'On a phone the whole trail wraps.',
   parent: 'On a phone (a window of 40rem or less) only the link one level up shows, with ← before it.',
   fit: 'On a phone (a window of 40rem or less) it keeps to one line and to its end: as many whole steps as fit, counted from the last, stand at the start, and an ellipsis (…) at the start edge says that earlier steps are hidden before them; a trail that fits shows whole, as on a wider screen. Build it with no script: the list is a wrapping flex row, reversed, with the steps in reverse `order` so the last comes first and `justify-content: flex-end`, one line tall (`1lh`, no row gap) with its overflow hidden, so the steps that do not fit wrap out of sight; each step keeps to one line, and one longer than the line is cut at its end with an ellipsis. The row keeps 1em free at its start for the ellipsis, and the first step takes it back with a margin of -1em, so a trail that fits starts at the edge. The ellipsis is the list\'s `::after`, ordered after the first step, 1em wide with a margin of -1em, sticky with `bottom: -1lh` and moved up by 1lh: it follows the first step\'s line, so it shows exactly while that step is hidden. It is not read aloud, and the hidden steps stay in the page for screen readers. While a link in the trail has keyboard focus, the whole trail shows and wraps.',
 };
@@ -72,7 +72,7 @@ function frameWords({ header: h, footer: f, page: p, breadcrumbs: b, hero, surfa
   const button = { word: 'a menu button with the word and a chevron', icon: 'a menu button with a hamburger icon', off: 'a menu button only when items give way' }[h['menu-button']];
   const attached = h.attachment === 'flow' ? 'It scrolls away with the page.' : `It sticks to the top of the window${h.autohide ? ' and slides away while scrolling down, back at the first scroll up' : ''}.${h.start === 'under' ? ' The page starts under it, and it is transparent at the top, taking its own Surface 1.5rem (24 px) down, and while its megamenu is open.' : ''}${h.translucent ? ` It is translucent: where its bar is not clear, the bar shows its Surface's background at an opacity of ${opacityWords(surfaces, h.surface)}, and the megamenu and the language list theirs at ${opacityWords(surfaces, 'page')}, each over the page blurred by 1rem (\`backdrop-filter: blur(1rem)\`), so the page under it is sensed, not read (Header, A hint of the page).` : ''}`;
   // What the brand shows is what the design has: without a logo, the name, whatever the identity asks for.
-  const show = brandParts(h.identity, !!(project.logo || project['logo-dark']));
+  const show = brandParts(h.identity, { name: project.name || 'The name', logo: { light: project.logo, dark: project['logo-dark'] } });
   const brand = show.logo && show.name ? `the logo and the name, ${h['brand-axis'] === 'column' ? 'stacked from one start edge' : 'side by side'}, the logo ${logoHeight(h)} tall`
     : show.logo ? `the logo, ${logoHeight(h)} tall` : h.identity === 'name' ? 'the name' : 'the name, since the design has no logo';
   const slogan = h['slogan-place'] === 'below' ? 'below the name, or below the logo without one, from the same start edge' : 'beside the brand, after a hairline';
@@ -89,7 +89,7 @@ ${trailWords(b)}${heroWords(hero)}`;
 
 function headerRecipe(r) {
   const arrangements = ['A', 'B', 'C'].map((name) => `- **${name}:** ${groupWords(arrangementGroups(name, ALL_ITEMS))}.`).join('\n');
-  const steps = GIVING_WAY_ORDER.map((step, i) => `${i + 1}. ${GIVE[step]}`).join('\n');
+  const steps = givingWaySteps({ slogan: true, logo: true, name: true, links: true, word: true, language: true, cta: true, search: true }).map((step, i) => `${i + 1}. ${GIVE[step]}`).join('\n');
   return `### Header
 
 **The bar.** One line, never wrapping: a start group and an end group, every item centred on the bar's middle line, the component gap between items and at least that between the groups. Its background runs edge to edge on its Surface, \`page\` or \`brand\`, and its content stays in the content area. It is at least 4rem high, with 0.75rem above and below its tallest item, plus its 1 px hairline. That height is the design's, worked out in CSS rather than measured, counting a line of words in the identity as 0.66 of its size, from baseline to cap height; the bar keeps it when items give way, and the rest of the page reads the same value as the header's height.
@@ -165,7 +165,7 @@ function heroRecipe(r) {
 
 **What a hero can be.** The design sets the default and a page may depart from it: the picture none, behind the text under an overlay, or beside it at the inline start or end, inside the content width or bleeding to the window's edge; for no picture or one beside, the background none or a Surface; for a picture behind, a dark or a light overlay; a height of a third, half, two thirds or all of the screen; the text at the top, in the middle or at the bottom, and, with no picture beside it, at the start, centre or end of the content width; the heading in the h1 or the display style; and the page's H1 in the hero or first in the next section. This design's choices are under This design's frame.
 
-**The band.** A hero is a Band with the \`band\` space above and below its text, and it keeps its end space even where the next Band has its Surface, so the middle is the true middle. Its height is at least its share of what the header leaves of the window, \`100svh\` less the header's height, or of all \`100svh\` when the page starts under the header; taller content makes it taller. The share is the design's${share} unless the page gives its hero another of the four: a third, half, two thirds or all of it. Take the share of a custom property, \`--kn-hero-screen\`, with that screen as its fallback: a page leaves it unset, and a frame that shows the page in a box of another height, such as a preview at a phone's size, sets it to what the header leaves of the box, or all of it, so the hero takes its share of the box, not of the window. It is the one name of the design system's that this file gives, since a frame sets it from outside the page.
+**The band.** A hero is a Band with the \`band\` space above and below its text, and it keeps its end space even where the next Band has its Surface, so the middle is the true middle. Its height is at least its share of what the header leaves of the window, \`100svh\` less the header's height, or of all \`100svh\` when the page starts under the header; taller content makes it taller. The share is the design's${share} unless the page gives its hero another of the four: a third, half, two thirds or all of it. Take the share of a custom property, \`--kz-hero-screen\`, with that screen as its fallback: a page leaves it unset, and a frame that shows the page in a box of another height, such as a preview at a phone's size, sets it to what the header leaves of the box, or all of it, so the hero takes its share of the box, not of the window. It is the one name of the design system's that this file gives, since a frame sets it from outside the page.
 
 **The text.** From the top: the trail, when the H1 is here; a logo, where a picture stands before the text, at its own proportions, at most 16rem wide and 4rem tall, the column gap below it; the eyebrow in the label style, \`text-muted\`; the heading in the chosen style, and an article's subheadline under it; the deck in the lead style, \`text-muted\`; then the actions (Actions), the column gap below the deck, with fine print under them as their note, the component gap apart. The last picture a hero holds is its picture; where the design has no picture but the hero holds one, it stands beside the text at the end. Heading, subheadline and deck are at most the Narrow measure wide, a display heading at most 14em. With no picture beside it, the text block is as wide as its words and moves across the content width; its lines stay start-aligned.
 

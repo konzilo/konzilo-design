@@ -1,30 +1,34 @@
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { resolve, dirname, basename, extname, join } from 'node:path';
-import { buildPresentation } from './build.js';
-import { zipFile } from './archive.js';
-import { readCopyOverride } from '../presentation/copy-override.mjs';
+// The presentation of a design, as a zip beside its file.
+import { mkdir, writeFile } from 'node:fs/promises';
+import { basename, dirname, extname, join, resolve } from 'node:path';
+import { zipFiles } from '../core/src/design/zip.js';
+import { copyFor } from '../presentation/copy-override.js';
+import { presentationHtml } from '../presentation/html.js';
+import { openFile } from './design.js';
 
 export const defaultPresentationPath = (designFile, date = new Date().toISOString().slice(0, 10)) => join(
   dirname(resolve(designFile)),
   `${basename(designFile, extname(designFile)).replace(/\.design$/, '')}-presentation-${date}.zip`,
 );
 
-export function slug(value) {
-  return String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'example';
-}
+export const slug = (value) => String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'example';
 
-export async function createPresentation(designFile, output, options = {}) {
-  const date = options.date || new Date().toISOString().slice(0, 10);
-  const path = resolve(output || defaultPresentationPath(designFile, date));
-  // A copy file the build would refuse is named here, with its key, rather than in the build's whole log.
-  await readCopyOverride(resolve(designFile));
-  const { html } = await buildPresentation({ designFile: resolve(designFile), date });
-  const source = JSON.parse(await readFile(designFile, 'utf8'));
-  const data = JSON.parse(html.match(/<script id="kn-document-data"[^>]*>([\s\S]*?)<\/script>/)[1]);
-  const filename = `${slug(source.project?.name || 'Example')}-${slug(data.filename)}.html`;
-  const bytes = zipFile(filename, html, new Date(`${date}T12:00:00Z`));
+/**
+ * Creates the presentation of a design's file: one HTML file, which holds all it shows, in a zip.
+ * @param {string} designFile
+ * @param {string} [output] The zip's path; beside the design's file by default.
+ * @param {{ date?: string, includeHtml?: boolean }} [options]
+ */
+export async function createPresentation(designFile, output, { date = new Date().toISOString().slice(0, 10), includeHtml } = {}) {
+  const source = resolve(designFile);
+  const path = resolve(output || defaultPresentationPath(source, date));
+  const copy = await copyFor(source);
+  const { inputs, project } = await openFile(source);
+  const html = await presentationHtml({ inputs, project }, { copy, date, designFile: source });
+  const filename = `${slug(project.name || 'Example')}-${slug(copy['document.filename'])}.html`;
+  const bytes = zipFiles([{ name: filename, content: html }], { date: new Date(`${date}T12:00:00Z`) });
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, bytes);
-  return { path, filename, bytes: bytes.length, htmlBytes: Buffer.byteLength(html), ...(options.includeHtml ? { html } : {}) };
+  return { path, filename, bytes: bytes.length, htmlBytes: Buffer.byteLength(html), ...(includeHtml ? { html } : {}) };
 }

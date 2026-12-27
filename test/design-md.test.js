@@ -4,7 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { derive } from '../src/generator/index.js';
 import { defaultInputs, withDefaults, SYSTEM_SANS } from '../src/generator/defaults.js';
-import { GIVING_WAY_ORDER, arrangementGroups } from '../src/components/header.js';
+import { arrangementGroups, givingWaySteps } from '../node_modules/@konzilo/core/src/design/frame/header.js';
+
+const GIVING_WAY_ORDER = givingWaySteps({ slogan: true, logo: true, name: true, links: true, word: true, language: true, cta: true, search: true });
 import { COMPONENT_GROUPS, NOT_COMPONENTS } from '../src/design-md/components.js';
 import { designMd } from '../src/design-md/index.js';
 
@@ -31,8 +33,8 @@ test('DESIGN.md names no stylesheet of the library\'s as if it came with the fil
     const { text } = exported(inputs);
     // But one: what a Hero's height is a share of, which a frame sets from outside the page and the agent's own CSS
     // reads with the window as its fallback, so no stylesheet need define it (tool.md, point 4; issue #21).
-    assert.equal(text.split('`--kn-hero-screen`').length, 2, 'the Hero recipe names it once');
-    assert.doesNotMatch(text.replace('`--kn-hero-screen`', ''), /--kn-|data-kn-|\bkn-[a-z]/, 'an agent has no stylesheet that defines these');
+    assert.equal(text.split('`--kz-hero-screen`').length, 2, 'the Hero recipe names it once');
+    assert.doesNotMatch(text.replace('`--kz-hero-screen`', ''), /--kz-|data-konzilo-|\bkz-[a-z]/, 'an agent has no stylesheet that defines these');
     assert.doesNotMatch(text, /undefined|NaN|\[object|\bno an?\b/);
     assert.match(text, /No stylesheet, script, picture or font comes with it/);
   }
@@ -49,7 +51,6 @@ test('DESIGN.md carries the name, the slogan and the logo, or says plainly that 
   const png = exported(inputs, { name: 'Example', logo: 'data:image/png;base64,iVBORw0KGgo=' }).body;
   assert.match(png, /\*\*Logo:\*\* a PNG image[^\n]*not carried here[^\n]*never draw a logo of your own/);
   assert.doesNotMatch(png, /iVBORw0KGgo/);
-  assert.match(exported(inputs, { name: 'Example', logo: 'logos/mark.svg' }).body, /\*\*Logo:\*\* the file `logos\/mark\.svg`, beside the design file/);
   const huge = exported(inputs, { name: 'Example', logo: base64(SVG.replace('</svg>', `${'<path d="M0 0"/>'.repeat(3000)}</svg>`)) }).body;
   assert.match(huge, /too large to carry here/);
   const none = exported(inputs, { name: 'Example' }).body;
@@ -338,39 +339,29 @@ async function unzip(bytes) {
 }
 
 test('the archive holds DESIGN.md and every file it names, logos, fonts with licences and icons with licences', async () => {
-  const { mkdtemp, rm, writeFile: write } = await import('node:fs/promises');
-  const { tmpdir } = await import('node:os');
-  const { join } = await import('node:path');
-  const { designBundle } = await import('../src/design-md/bundle.js');
-  const { zipFiles } = await import('../tool/archive.js');
+  const { bundleZip, designBundle } = await import('../src/design-md/bundle.js');
   const { ICONS } = await import('../src/design-md/components.js');
   const inputs = { ...DESIGNS[1] };
-  const dir = await mkdtemp(join(tmpdir(), 'kn-design-md-'));
-  try {
-    await write(join(dir, 'mark.svg'), SVG);
-    const project = { name: 'Example', logo: base64(SVG), 'logo-dark': 'mark.svg' };
-    const design = { inputs: withDefaults(inputs), project, resolved: derive(inputs) };
-    const { files, comment } = await unzip(zipFiles(await designBundle(design, join(dir, 'example.design.json'), 'example.design.json'), { comment: 'mark' }));
-    assert.equal(comment, 'mark');
-    const text = files.get('DESIGN.md').toString('utf8');
-    assert.equal(files.get('logos/logo.svg').toString('utf8'), SVG, 'an embedded logo, as a file');
-    assert.equal(files.get('logos/logo-dark.svg').toString('utf8'), SVG, 'a logo at a path, as a file');
-    const named = [...text.matchAll(/`((?:logos|fonts|icons)\/[^`<]+)`/g)].map(([, name]) => name);
-    assert.ok(named.length > 10);
-    for (const name of named) assert.ok(files.has(name), `${name} is in the archive`);
-    for (const set of ['lucide', 'tabler']) {
-      assert.ok(files.has(`icons/${set}/LICENSE`));
-      for (const [name] of ICONS[set]) assert.match(files.get(`icons/${set}/${name}.svg`).toString('utf8'), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 24 24"[^>]*stroke="currentColor"/);
-      assert.ok(text.includes(`each as \`icons/${set}/<name>.svg\``), `the ${set} icons are found by one address pattern`);
-    }
-    for (const face of ['Source Serif 4', 'Inter', 'STIX Two Math']) assert.match(text, new RegExp(`\\*\\*${face}\\*\\*[^\\n]*free to serve, in \`fonts/[^\`]+\\.woff2\``));
-    assert.match(files.get('fonts/fonts.css').toString('utf8'), /@font-face \{ font-family: "STIX Two Math"; src: url\("\.\/STIXTwoMath-Regular\.woff2"\)/);
-    assert.match(files.get('fonts/fonts.css').toString('utf8'), /@font-face \{ font-family: "Source Serif 4"; src: url\("\.\/[^"]+\.woff2"\)/);
-    assert.doesNotMatch(text, /raw\.githubusercontent|ask for it|github\.com\/google\/fonts/, 'nothing is fetched where the archive holds it');
-    assert.match(designMd(design, 'example.design.json'), /raw\.githubusercontent\.com\/lucide-icons/, 'DESIGN.md alone still links to the downloads');
-  } finally {
-    await rm(dir, { recursive: true, force: true });
+  const project = { name: 'Example', logo: base64(SVG), 'logo-dark': base64(SVG) };
+  const design = { inputs: withDefaults(inputs), project, resolved: derive(inputs) };
+  const { files, comment } = await unzip(bundleZip(await designBundle(design, 'example.design.json'), 'mark'));
+  assert.equal(comment, 'mark');
+  const text = files.get('DESIGN.md').toString('utf8');
+  assert.equal(files.get('logos/logo.svg').toString('utf8'), SVG, 'the logo, as a file');
+  assert.equal(files.get('logos/logo-dark.svg').toString('utf8'), SVG, 'the logo for dark ground, as a file');
+  const named = [...text.matchAll(/`((?:logos|fonts|icons)\/[^`<]+)`/g)].map(([, name]) => name);
+  assert.ok(named.length > 10);
+  for (const name of named) assert.ok(files.has(name), `${name} is in the archive`);
+  for (const set of ['lucide', 'tabler']) {
+    assert.ok(files.has(`icons/${set}/LICENSE`));
+    for (const [name] of ICONS[set]) assert.match(files.get(`icons/${set}/${name}.svg`).toString('utf8'), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 24 24"[^>]*stroke="currentColor"/);
+    assert.ok(text.includes(`each as \`icons/${set}/<name>.svg\``), `the ${set} icons are found by one address pattern`);
   }
+  for (const face of ['Source Serif 4', 'Inter', 'STIX Two Math']) assert.match(text, new RegExp(`\\*\\*${face}\\*\\*[^\\n]*free to serve, in \`fonts/[^\`]+\\.woff2\``));
+  assert.match(files.get('fonts/fonts.css').toString('utf8'), /@font-face \{ font-family: "STIX Two Math"; src: url\("STIXTwoMath-Regular\.woff2"\)/);
+  assert.match(files.get('fonts/fonts.css').toString('utf8'), /@font-face \{ font-family: "Source Serif 4"; src: url\("[^"]+\.woff2"\)/);
+  assert.doesNotMatch(text, /raw\.githubusercontent|ask for it|github\.com\/google\/fonts/, 'nothing is fetched where the archive holds it');
+  assert.match(designMd(design, 'example.design.json'), /raw\.githubusercontent\.com\/lucide-icons/, 'DESIGN.md alone still links to the downloads');
 });
 
 // The icons DESIGN.md names, by set, read from its Icons section: each list follows its set's line.
@@ -381,13 +372,13 @@ function namedIcons(text) {
   return { lucide: names(lucide), tabler: names(tabler) };
 }
 
-test('DESIGN.md names every icon as the component set does, the name iconHtml() draws, and the archive holds it by that name', async () => {
-  const { iconHtml } = await import('../src/directives/icons.js');
+test('DESIGN.md names every icon as the component set does, the name Konzilo draws, and the archive holds it by that name', async () => {
+  const { icons } = await import('../node_modules/@konzilo/core/src/design/directives/icon-set.js');
   const { designBundle } = await import('../src/design-md/bundle.js');
   const { ICONS } = await import('../src/design-md/components.js');
   const inputs = DESIGNS[0];
   const design = { inputs: withDefaults(inputs), project: { name: 'Example' }, resolved: derive(inputs) };
-  const entries = await designBundle(design, 'example.design.json', 'example.design.json');
+  const entries = await designBundle(design, 'example.design.json');
   const files = new Map(entries.map(({ name, content }) => [name, content]));
   const inArchive = files.get('DESIGN.md');
   const upstream = [...ICONS.lucide, ...ICONS.tabler].filter(([name, , file = name]) => file !== name).map(([, , file]) => file);
@@ -398,7 +389,7 @@ test('DESIGN.md names every icon as the component set does, the name iconHtml() 
     assert.deepEqual(named, { lucide: ICONS.lucide.map(([name]) => name), tabler: ICONS.tabler.map(([name]) => name) });
     for (const set of ['lucide', 'tabler']) {
       for (const name of named[set]) {
-        assert.doesNotThrow(() => iconHtml(name), `iconHtml() draws ${name}`);
+        assert.ok(Object.hasOwn(icons, name), `Konzilo draws ${name}`);
         if (archived) assert.ok(files.has(`icons/${set}/${name}.svg`), `the archive holds icons/${set}/${name}.svg`);
       }
     }
@@ -410,15 +401,13 @@ test('DESIGN.md names every icon as the component set does, the name iconHtml() 
   assert.deepEqual(othersIn([...files.keys()].join('\n')), [], 'no file under the icon set\'s name');
 });
 
-test('DESIGN.md carries every role the tool shows, the accent borders too, and the CSS keeps them', async () => {
-  const { coreCss } = await import('../src/css/index.js');
+test('DESIGN.md carries every role the tool shows, the accent borders too', async () => {
   for (const inputs of DESIGNS) {
-    const { resolved: r, front } = exported(inputs);
+    const { front } = exported(inputs);
     for (const prefix of ['', 'dark-']) {
       assert.match(front, new RegExp(`^  ${prefix}accent-border-strong:`, 'm'));
       assert.match(front, new RegExp(`^  ${prefix}brand-border-strong:`, 'm'));
     }
-    assert.match(coreCss(r), /\[data-kn-surface="accent"\] \{[^}]*--kn-border: /, 'a component on an accent band keeps its own border colour');
   }
 });
 

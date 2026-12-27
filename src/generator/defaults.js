@@ -39,7 +39,7 @@ const defaults = {
     'horizontal-rules': false, 'vertical-rule': false, 'rule-extent': 'content',
   },
   page: { shadow: false, 'edge-line': false, 'band-line': false },
-  breadcrumbs: { show: true, separator: 'slash', home: 'word', current: true, narrow: 'trail' },
+  breadcrumbs: { show: true, separator: 'slash', home: 'word', current: true, narrow: 'whole' },
   hero: { picture: 'behind', surface: 'none', overlay: 'dark', height: 'half', place: 'bottom', align: 'start', type: 'heading-1', h1: 'hero' },
   tabs: { 'rule-place': 'below' },
   section: { 'picture-side': 'start' },

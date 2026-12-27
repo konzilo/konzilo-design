@@ -1,16 +1,15 @@
 <!doctype html>
-<html lang="en" data-kn-mode="light">
+<html lang="en" data-konzilo-mode="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
-    <title>Konzilo Design Tool</title>
-    <style id="kn-live-core">@layer kn-core, kn-base, kn-components;</style>
-    <link rel="stylesheet" href="/src/fonts/fonts.css" />
-    <link rel="stylesheet" href="/tool/components.css" />
-    <link rel="stylesheet" href="/presentation/src/page-sketch.css" />
+    <title>Konzilo Design</title>
+    <style id="design"></style>
+    <link rel="stylesheet" href="/konzilo.css" />
+    <link rel="stylesheet" href="/presentation/page-sketch.css" />
     <link rel="stylesheet" href="/tool/style.css" />
   </head>
-  <body data-kn-surface="page">
+  <body data-konzilo-surface="page">
     <div id="tool" data-where="pane">
       <div class="controls">
         <nav class="menu" aria-label="Pages">
@@ -29,8 +28,10 @@
             <span class="menu-pages" id="pages"></span>
             <span class="menu-end">
               <button id="bring-back" class="plain" type="button" hidden>Bring back</button>
+              <button id="save-as" class="primary" type="button" hidden>Save…</button>
               <button id="design-md" class="plain" type="button">Export for AI</button>
-              <button id="presentation" class="primary" type="button">Create presentation</button>
+              <button id="presentation" class="plain" type="button">Create presentation</button>
+              <button id="export" class="primary" type="button">Export design</button>
             </span>
           </div>
         </nav>
@@ -58,7 +59,7 @@
             </header>
             <div class="view" id="view-narrow">
               <p class="frame-caption">The page</p>
-              <div class="frame-host"><iframe id="preview-narrow" title="Live preview at mobile width" src="/preview.html"></iframe></div>
+              <div class="frame-host"><iframe id="preview-narrow" title="Live preview at mobile width" src="/tool/frame.html"></iframe></div>
               <p class="frame-caption">The large menu, open</p>
               <div class="frame-host" data-panel="menu"><iframe data-panel-frame="menu" title="The large menu, open, at mobile width" inert></iframe></div>
               <p class="frame-caption">The search box, open</p>
@@ -76,7 +77,7 @@
             </header>
             <div class="view" id="view-wide">
               <p class="frame-caption">The page</p>
-              <div class="frame-host"><iframe id="preview" title="Live preview at desktop width" src="/preview.html"></iframe></div>
+              <div class="frame-host"><iframe id="preview" title="Live preview at desktop width" src="/tool/frame.html"></iframe></div>
               <p class="frame-caption">The large menu, open</p>
               <div class="frame-host" data-panel="menu"><iframe data-panel-frame="menu" title="The large menu, open, at desktop width" inert></iframe></div>
               <p class="frame-caption">The search box, open</p>
@@ -86,6 +87,17 @@
         </div>
       </section>
     </div>
+    <dialog id="place" aria-labelledby="place-name">
+      <form method="dialog" id="place-form">
+        <h2 id="place-name">Save the design</h2>
+        <p class="place-why"></p>
+        <label class="field ui">Name<input class="input" id="place-file" type="text" autocomplete="off" spellcheck="false" required></label>
+        <label class="field ui">Folder<input class="input" id="place-folder" type="text" autocomplete="off" spellcheck="false" required></label>
+        <p class="place-note ui">From then on every change is saved there by itself.</p>
+        <p class="place-fault ui" role="alert" hidden></p>
+        <div class="place-actions"><button class="plain" type="button" id="place-cancel">Cancel</button><button class="primary" type="submit" id="place-save">Save</button></div>
+      </form>
+    </dialog>
     <script type="module" src="/tool/app.js"></script>
   </body>
 </html>

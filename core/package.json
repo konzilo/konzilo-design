@@ -1,0 +1,101 @@
+{
+  "name": "@konzilo/core",
+  "version": "0.44.1",
+  "description": "Konzilo's content format and Astro integration.",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/konzilo/konzilo.git"
+  },
+  "exports": {
+    "./astro": "./src/astro/index.js",
+    "./astro/*.astro": "./src/astro/*.astro",
+    "./article-parts": "./src/format/article-parts.js",
+    "./astro/breadcrumbs": "./src/astro/breadcrumbs.js",
+    "./astro/chosen-posts": "./src/astro/chosen-posts.js",
+    "./astro/design": "./src/astro/design-page.js",
+    "./astro/documents": "./src/astro/documents.js",
+    "./astro/helpers": "./src/astro/helpers.js",
+    "./astro/images": "./src/astro/images.js",
+    "./astro/post-lists": "./src/astro/post-lists.js",
+    "./astro/site-settings": "./src/astro/site-settings.js",
+    "./astro/languages": "./src/astro/site-languages.js",
+    "./astro/search": "./src/astro/search.js",
+    "./catalogues/*": "./src/catalogues/*",
+    "./consent/*": "./src/consent/*",
+    "./design": "./src/design/index.js",
+    "./design/schema.json": "./src/design/schema.json",
+    "./design/default/*": "./src/design/default/*",
+    "./design/surfaces.css": "./src/design/css/surfaces.css",
+    "./design/draw": "./src/design/draw.js",
+    "./design/footer-fit.js": "./src/design/frame/footer-fit.js",
+    "./design/scroll-state-polyfill.js": "./src/design/frame/scroll-state-polyfill.js",
+    "./design/scroll-timeline-polyfill.js": "./src/design/frame/scroll-timeline-polyfill.js",
+    "./migrations": "./src/migrations/testing.js",
+    "./post-lists": "./src/post-lists.js",
+    "./search": "./src/search.js"
+  },
+  "bin": {
+    "konzilo": "./bin/konzilo.js",
+    "konzilo-search": "./bin/konzilo-search.js",
+    "konzilo-intake": "./bin/konzilo-intake.js",
+    "konzilo-demo-content": "./bin/konzilo-demo-content.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "site-template/files",
+    "site-template/demo-content",
+    "content-format.md",
+    "ACKNOWLEDGEMENTS.md",
+    "SITE-EXCEPTION.md",
+    "THIRD-PARTY.md",
+    "TRADEMARKS.md"
+  ],
+  "scripts": {
+    "test": "node scripts/test.js",
+    "gate": "node scripts/gate.js",
+    "acceptance": "node scripts/acceptance.js",
+    "repeat": "node scripts/repeat.js",
+    "server": "node scripts/server.js",
+    "raise": "node scripts/raise.js",
+    "browsers": "node scripts/browsers.js"
+  },
+  "dependencies": {
+    "age-encryption": "0.3.1",
+    "lightningcss": "1.33.0",
+    "parse5": "8.1.1",
+    "satteri": "0.11.7",
+    "sax": "1.6.1",
+    "sharp": "0.35.5",
+    "svgo": "4.1.0",
+    "temml": "0.14.0",
+    "yaml": "2.9.1"
+  },
+  "peerDependencies": {
+    "astro": "7.4.13"
+  },
+  "devDependencies": {
+    "@jsquash/webp": "1.5.0",
+    "@milkdown/crepe": "7.23.0",
+    "@milkdown/kit": "7.23.0",
+    "@sveltia/cms": "0.271.2",
+    "astro": "7.4.13",
+    "css-tree": "3.2.1",
+    "jsdom": "31.0.1",
+    "pdfjs-dist": "6.5.438",
+    "playwright-core": "1.64.1",
+    "remark-math": "6.0.0",
+    "vite": "8.3.8"
+  },
+  "overrides": {
+    "katex": "0.19.1",
+    "css-select": "7.0.0",
+    "css-what": "8.1.0"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}

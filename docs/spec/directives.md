@@ -1,6 +1,8 @@
 # The directives
 
-Records the HTML contract between the directive list Konzilo defines and this design system: for every directive and variant, the HTML a site writes, the `kn-` classes and attributes it carries, what the design reads from the content, and the runtimes that give it behaviour.
+Records the HTML contract between the directive list Konzilo defines and this design system: for every directive and variant, the HTML a site writes, the `kz-` classes and attributes it carries, what the design reads from the content, and the runtimes that give it behaviour.
+
+> **Since 2026-12-27, Konzilo draws this.** Its HTML, its stylesheet and its scripts are in Konzilo's core, `@konzilo/core`, and the core's `docs/site-design.md` says which classes, attributes and properties they have; where a name or a rule here differs, the core is right. This file is kept as the record of what was decided and why, and of what the design tool lets a person choose. What it says of files under `src/`, of Astro components, of `konzilo.css` and of `fromDesign` was true before the move ([konzilo.md](konzilo.md)).
 
 ## Roles
 
@@ -8,7 +10,7 @@ Records the HTML contract between the directive list Konzilo defines and this de
 
 - **The directive list Konzilo defines** decides which parts exist and the structure and meaning of their HTML. Its examples' colours, type steps and picture shapes are illustrative only.
 - **This design system decides every look:** colour, type, space, columns and states. Everything here works for any design the tool can make, light or dark, in any colours and any typefaces.
-- **The site writes only HTML**, with this package's classes (`kn-*`), text types (`data-kn-type`) and Surfaces (`data-kn-surface`). This file names the class of every part. A site's own classes are its own CSS and no part of this contract.
+- **The site writes only HTML**, with this package's classes (`kz-*`), text types (`data-konzilo-type`) and Surfaces (`data-konzilo-surface`). This file names the class of every part. A site's own classes are its own CSS and no part of this contract.
 - **Behaviour belongs to this design system:** tab switching, choosing an answer, one-open accordions, marking the section being read in the following menu, and a head that stays as the page scrolls. It is HTML and CSS, with no script wherever that is possible (principles.md, owner, 2026-11-10): tabs, a choice and an accordion are native `<details>`, and a head or an Aside Block stays by `position: sticky`. The following menu is marked by the browser's CSS scroll markers, and where a browser lacks them by a polyfill its component loads (the owner, 2026-11-23; `toc`).
 - **The owner's decisions on look**, made with the directive list, bind this design system and override earlier specs where they clash (Superseded, below).
 
@@ -20,19 +22,19 @@ Records the HTML contract between the directive list Konzilo defines and this de
 
 ## How the design reads content
 
-***The assistant's choice, 2026-11-10***, of three options: (a) the CSS infers every layout from semantic HTML with `:has()`; (b) the package exports a pure function that a site calls at build to get a `data-kn-layout` value; (c) a mix. **The choice is (c), in three channels:**
+***The assistant's choice, 2026-11-10***, of three options: (a) the CSS infers every layout from semantic HTML with `:has()`; (b) the package exports a pure function that a site calls at build to get a `data-konzilo-layout` value; (c) a mix. **The choice is (c), in three channels:**
 
 1. **Markup.** The site writes what the content is: the elements, the classes of the parts, and a grouping by position, such as a section's head or a tab's text, by the rules in this file. `sectionParts` and `panelParts` implement those rules, so no site writes them again.
-2. **Facts.** What lies in text, which no selector can see, a pure function of `@kntnt/konzilo-design/directives` states at build, and the site writes it as a `data-kn-*` fact about the content: a deck longer than a line, headings that are all questions, a link whose text is a telephone number, a link to a known service, the numbering of a list's level. A fact never names a layout.
+2. **Facts.** What lies in text, which no selector can see, a pure function of `@kntnt/konzilo-design/directives` states at build, and the site writes it as a `data-konzilo-*` fact about the content: a deck longer than a line, headings that are all questions, a link whose text is a telephone number, a link to a known service, the numbering of a list's level. A fact never names a layout.
 3. **Readings.** Everything else the stylesheet reads from the markup with `:has()`, sibling and child-count selectors: a section's layout, a series' columns, a card that is a link as a whole, a card with an action among cards without, a lone main action after a series.
 
-**Why.** The HTML stays a description of the content, the same for every design. The decisions stay in this package's CSS, so a design or a later version changes a layout without the site changing a line or knowing a rule. A page written by hand, in the gallery, the tool or a site outside Konzilo, gets the same layout from the same HTML. Only text needs a function, and the function states a fact, so a design stays free to do something else with a long deck. Option (b) was rejected because a `data-kn-layout` value writes the design's decision into the HTML, which every page must then be rebuilt to change and every hand-written page must compute; (a) alone cannot see a deck's length or a heading's question mark.
+**Why.** The HTML stays a description of the content, the same for every design. The decisions stay in this package's CSS, so a design or a later version changes a layout without the site changing a line or knowing a rule. A page written by hand, in the gallery, the tool or a site outside Konzilo, gets the same layout from the same HTML. Only text needs a function, and the function states a fact, so a design stays free to do something else with a long deck. Option (b) was rejected because a `data-konzilo-layout` value writes the design's decision into the HTML, which every page must then be rebuilt to change and every hand-written page must compute; (a) alone cannot see a deck's length or a heading's question mark.
 
 **A Surface is an exception.** A Surface is an attribute (names.md, decision 3), and a stylesheet cannot put one on an element. Where the design puts a part on a plate of its own, the site writes the Surface that `surfaceOf` returns, so that choice too stays in this package. Where the site does not know the ground the part stands on, as when the core draws a nested part or a post list's teasers into a band, it gives `surfaceOf` none and writes what it returns: the stylesheet then finds the ground, and a part that stands on a ground of its own kind takes the Surface `surfaceOf` gives on that ground, the third column of the table below, at any depth (since 2026-11-12; plates.md, A plate finds its ground).
 
-**An explicitly paired body** (issue #22, 2026-11-13) is another exception: `body="columns"` on a section pairs a list of teasers with a quotation, and the section writes `data-kn-body="columns"`. The editor states that the two belong together; the design chooses their widths and when they stack. An ordinary body still follows the readings below.
+**An explicitly paired body** (issue #22, 2026-11-13) is another exception: `body="columns"` on a section pairs a list of teasers with a quotation, and the section writes `data-konzilo-body="columns"`. The editor states that the two belong together; the design chooses their widths and when they stack. An ordinary body still follows the readings below.
 
-**An editor's centring** (issue #32, the owner, 2026-11-25) is the last: `align="center"` on a section writes `data-kn-align="center"`, and the design centres it. What a section holds no longer centres it (`section`, A centred section).
+**An editor's centring** (issue #32, the owner, 2026-11-25) is the last: `align="center"` on a section writes `data-konzilo-align="center"`, and the design centres it. What a section holds no longer centres it (`section`, A centred section).
 
 ### The module
 
@@ -45,12 +47,12 @@ Records the HTML contract between the directive list Konzilo defines and this de
 | `panelParts(blocks)` | A tab's grouping. `blocks` is the panel's blocks in order, each `{ component }`, true for what a directive made. It returns `{ text, parts }`, arrays of indexes, where the panel is a run of text followed by a run of components, both not empty; otherwise `null`, and the panel's blocks stand in order (Tabs, below). |
 | `markerAttributes(markers, level, ordered)` | The attributes of one level of a list: `markers` is the directive's value, `level` counts from 1, `ordered` is true for an `<ol>`. It returns an object, empty where the level has no marker (List, below). |
 | `contactOf(href, text)` | `'phone'`, `'email'` or `null`: a `tel:` link whose text is a telephone number, or a `mailto:` link whose text is an address. |
-| `oneColor(src, attributes)` | The attributes of a one-colour picture round an `<img>`, a card's symbol (`symbol="item"` and `symbol="heading"`) or a logo (a hero's logo and `type="logos"`): `attributes` with `kn-one-color` added to its `class` and `--kn-one-color-shape: url("…")` to its `style`, or unchanged where `src` is missing or relative to the page. From `src/components/one-color.js`. |
+| `oneColor(src, attributes)` | The attributes of a one-colour picture round an `<img>`, a card's symbol (`symbol="item"` and `symbol="heading"`) or a logo (a hero's logo and `type="logos"`): `attributes` with `kz-one-color` added to its `class` and `--kz-one-color-shape: url("…")` to its `style`, or unchanged where `src` is missing or relative to the page. From `src/components/one-color.js`. |
 | `narrowestVersion(src, srcset, least = 0)` | The narrowest version a `srcset` of widths names that is at least `least` px wide, or its widest where none is, or `src` where it names none. A card's symbol takes the narrowest of all; a logo the narrowest that covers the widest it is drawn at, at density 2. From `src/components/one-color.js`. |
 | `serviceOf(href)` | `{ service, icon }` or `null`: a link to a service the design knows, by its host. `SERVICES` holds them. |
 | `allQuestions(texts)` | True where there is at least one text and every one, trimmed, ends in a question mark. |
 | `surfaceOf(part, ground)` | The Surface kind for a part the design puts on a plate, or `null`. `ground` is the Surface kind of the band around it, left out or `undefined` for the page or where it is not known, and the part then finds its ground by CSS. |
-| `iconHtml(name, className)` | An Icon's markup as a string, exactly as `Icon.astro` writes it: `<svg class="kn-icon …" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false">…</svg>`. |
+| `iconHtml(name, className)` | An Icon's markup as a string, exactly as `Icon.astro` writes it: `<svg class="kz-icon …" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false">…</svg>`. |
 
 `surfaceOf` today:
 
@@ -70,7 +72,7 @@ A coloured band is the tint, the brand band or the accent band of any brand colo
 ### Rules for every directive
 
 - **Items.** A form's items begin at its headings, as the directive list defines: every heading at the level of the first begins an item, and what follows, up to the next, belongs to it. What stands before the first heading is the intro. The site splits them.
-- **What stands where a label is written** (***decided* by the owner, 2026-12-15**, issue #78). Tabs, cards that lead on and a list of logos take their label from their intro, and draw the intro as it is written. Where its first block is a line of text, that block is the label: drawn in the label's look, with its marks, and naming the component. A line of text is a paragraph, an eyebrow or small print, as a table of contents has it. Every other block of the intro is drawn as what it is, in the order written, in an element of the component's own, `.kn-tabs-intro`, `.kn-cards-intro` or `.kn-logos-intro`, after the label and before the row of tabs, the cards or the logos: a second paragraph as a paragraph, a list as a list, a quotation as a quotation, and a block the core draws, a component, a post list, a form or a picture standing alone, through its slot, as an item's block (Items take blocks through slots, below). Where the first block is no line of text, the component has no label and no name taken from one, as with no intro, and every block of the intro is drawn so. Cards that lead on, whose element is a navigation landmark, are then named by a word of the site's (`type="navigation"`, What names the landmark). An intro of one line of text has no such element, and is drawn as before. The check has no reason for any of it, since all of it is drawn as written. A table of contents keeps its label to one line and refuses the rest (`toc`), since it is a narrow menu beside the text with room for one line, and a choice draws its whole intro as its question.
+- **What stands where a label is written** (***decided* by the owner, 2026-12-15**, issue #78). Tabs, cards that lead on and a list of logos take their label from their intro, and draw the intro as it is written. Where its first block is a line of text, that block is the label: drawn in the label's look, with its marks, and naming the component. A line of text is a paragraph, an eyebrow or small print, as a table of contents has it. Every other block of the intro is drawn as what it is, in the order written, in an element of the component's own, `.kz-tabs-intro`, `.kz-cards-intro` or `.kz-logos-intro`, after the label and before the row of tabs, the cards or the logos: a second paragraph as a paragraph, a list as a list, a quotation as a quotation, and a block the core draws, a component, a post list, a form or a picture standing alone, through its slot, as an item's block (Items take blocks through slots, below). Where the first block is no line of text, the component has no label and no name taken from one, as with no intro, and every block of the intro is drawn so. Cards that lead on, whose element is a navigation landmark, are then named by a word of the site's (`type="navigation"`, What names the landmark). An intro of one line of text has no such element, and is drawn as before. The check has no reason for any of it, since all of it is drawn as written. A table of contents keeps its label to one line and refuses the rest (`toc`), since it is a narrow menu beside the text with room for one line, and a choice draws its whole intro as its question.
 
   What a form's items leave an intro decides what can stand there. Tabs and cards begin an item at each heading, so their intro holds none, and an eyebrow right before a card's first heading is that card's own (`cards`). A styled list draws the first Markdown list it holds, so a list written before the logos is the list drawn, and no intro of a list of logos holds one; it may hold a heading, which keeps its level and its id. An eyebrow first there is the label, as any line of text first is, also where a heading follows it: it names the list, as it did before issue #78, and the heading is drawn as a heading under it, not in a heading group with it (2026-12-15, after the review of the issue, which has an eyebrow first as the label; the first build kept such an eyebrow as the heading's own, and left the list with no name). An eyebrow further down the intro, right before a heading, is the heading's own, in a heading group, as in every part, so of two eyebrows before a heading the first is the label and the second the heading's.
 
@@ -78,17 +80,17 @@ A coloured band is the tint, the brand band or the accent band of any brand colo
 - **Pictures** in a hero, a section's media, a card and a logo band are bare `<img>` elements with their `alt`, a card's symbol and a logo each in the span of a one-colour picture round it (`symbol="item"`, `hero` and `type="logos"`). Where the reader wraps one in a `<figure>`, the site writes the image alone, with one exception: a section's photo, its first picture, keeps the caption the editor gave it, under the picture (`section`). A hero's pictures, a section's badges, a card's picture and a logo drop a caption without a warning, since there is no room for one beside them and a warning would fire nearly every time an image from the library, which brings its caption with it, is used there (***decided* by the owner, 2026-11-25**, issue #35, replacing "a caption has no place there").
 - **Headings keep their level** as written, except under a tab or an answer, whose own heading is drawn as a button: the headings under it go up one level, never above `h2`, so the page's headings keep their order.
 - **Ids** are unique on the page. The site makes them, and the form `<directive>-<n>` used below is only an example. An anchor made from a heading is the id the reader gave the heading, or one made from its text the same way.
-- **Body text.** `.kn-body-text` stands on a section's body, an accordion's content, as Accordion writes it, and an article's flow. Everything inside it, tabs, answers and cards included, takes Body Text's typography, and a part with a class of its own takes the part's look.
-- **`data-kn-type`** is given below for every part that is a single text element. The values are this file's, and this file may change them.
-- **No inline style and no `<style>`.** A site's content security policy may refuse them, and every reading here is in the stylesheet. *(Changed 2026-11-26, issue #40: a picture behind a hero was the one exception, the band's `--kn-picture-image` in its `style`, a CSS background that loaded the picture's widest version at every window, and the address it took was refused where relative, since a browser reads one in a style from the stylesheet's folder.)* A picture behind a band's text is an `<img class="kn-band-picture">` after the band's content (`hero`, below), its address written in `src` as given, as every other picture's is, so nothing refuses a relative one: in an `<img>` a browser reads it from the page. *(Changed 2026-11-30, issue #3:)* the one exception is a one-colour picture, a card's symbol and, since issue #9, a logo, whose `style` holds only `--kn-one-color-shape`, the address of its mask, since only the page knows its picture and no CSS can make an address of an attribute (`symbol="item"` and `symbol="heading"`). The Konzilo core's policy admits it by its hash, as it admits every distinct `style` it finds in a release. Where a site's policy refuses it all the same, the picture is drawn as its file, and an address relative to the page is never written there, since a browser would read it from the stylesheet's folder: such a picture too is drawn as its file.
+- **Body text.** `.kz-body-text` stands on a section's body, an accordion's content, as Accordion writes it, and an article's flow. Everything inside it, tabs, answers and cards included, takes Body Text's typography, and a part with a class of its own takes the part's look.
+- **`data-konzilo-type`** is given below for every part that is a single text element. The values are this file's, and this file may change them.
+- **No inline style and no `<style>`.** A site's content security policy may refuse them, and every reading here is in the stylesheet. *(Changed 2026-11-26, issue #40: a picture behind a hero was the one exception, the band's `--kz-picture-image` in its `style`, a CSS background that loaded the picture's widest version at every window, and the address it took was refused where relative, since a browser reads one in a style from the stylesheet's folder.)* A picture behind a band's text is an `<img class="kz-band-picture">` after the band's content (`hero`, below), its address written in `src` as given, as every other picture's is, so nothing refuses a relative one: in an `<img>` a browser reads it from the page. *(Changed 2026-11-30, issue #3:)* the one exception is a one-colour picture, a card's symbol and, since issue #9, a logo, whose `style` holds only `--kz-one-color-shape`, the address of its mask, since only the page knows its picture and no CSS can make an address of an attribute (`symbol="item"` and `symbol="heading"`). The Konzilo core's policy admits it by its hash, as it admits every distinct `style` it finds in a release. Where a site's policy refuses it all the same, the picture is drawn as its file, and an address relative to the page is never written there, since a browser would read it from the stylesheet's folder: such a picture too is drawn as its file.
 - **No image in a stylesheet.** A site may turn the core's `data:` images off (`security.dataImages`, the core's ADR 0051), so a mark the design draws is either drawn with borders and gradients, as `konzilo.css` draws a select's arrow, or written as an Icon with `iconHtml`. *(Corrected 2026-11-12: this said the core's policy refuses an image at a `data:` address; it allows one unless the site says otherwise.)*
-- **The page's own Surface writes nothing.** `surface="page"`, the default of a section, writes no `data-kn-surface`, so the page's fill shows and adjoining bands join as page.md says.
+- **The page's own Surface writes nothing.** `surface="page"`, the default of a section, writes no `data-konzilo-surface`, so the page's fill shows and adjoining bands join as page.md says.
 
 ### Superseded
 
-- **Card Grid's columns** (components.md, How a component is built, Links and layout): in a card series from the directives, the number of cards sets the columns, three or four, whichever leaves the last row fuller, and two cards stand in two (owner, 2026-11-10, via the directive list). Card Grid's `columns` holds for other uses, and on a window too narrow for four a directive series makes the same choice between three and two, then two and one (owner's rule, applied by the assistant, 2026-11-10); Card Grid's own `data-kn-columns="4"` still falls straight to two for other uses.
-- **Accordion's FAQ** (components.md, Owner's component review): an accordion whose headings are all questions is drawn as questions and answers, a look of its own read from `data-kn-questions` (owner, 2026-11-10, via the directive list). `faq` on the Astro component still adds only structured data, its questions handed to the page's one `FAQPage` (`accordion`, *The standalone Accordion's questions*).
-- **Table of Contents' "no scroll-spy is added"** (components.md, Navigation): the following menu marked the section being read by a script (the assistant's choice, 2026-11-10, above), dropped the same day by the owner's principle. It stood again: no script was added, and only a browser's own scroll markers marked the section (`toc`), until they went too on 2026-11-11. ***Superseded* by the owner, 2026-11-23 (the remaining question settled 2026-11-25):** a following menu marks the section being read in every engine, by the browser's scroll markers and, where a browser lacks them, by a polyfill that marks the same link, loaded only there (`toc`, Behaviour), so "no scroll-spy is added" no longer holds for a following menu. A Table of Contents without `data-kn-follow` stays as it was.
+- **Card Grid's columns** (components.md, How a component is built, Links and layout): in a card series from the directives, the number of cards sets the columns, three or four, whichever leaves the last row fuller, and two cards stand in two (owner, 2026-11-10, via the directive list). Card Grid's `columns` holds for other uses, and on a window too narrow for four a directive series makes the same choice between three and two, then two and one (owner's rule, applied by the assistant, 2026-11-10); Card Grid's own `data-konzilo-columns="4"` still falls straight to two for other uses.
+- **Accordion's FAQ** (components.md, Owner's component review): an accordion whose headings are all questions is drawn as questions and answers, a look of its own read from `data-konzilo-questions` (owner, 2026-11-10, via the directive list). `faq` on the Astro component still adds only structured data, its questions handed to the page's one `FAQPage` (`accordion`, *The standalone Accordion's questions*).
+- **Table of Contents' "no scroll-spy is added"** (components.md, Navigation): the following menu marked the section being read by a script (the assistant's choice, 2026-11-10, above), dropped the same day by the owner's principle. It stood again: no script was added, and only a browser's own scroll markers marked the section (`toc`), until they went too on 2026-11-11. ***Superseded* by the owner, 2026-11-23 (the remaining question settled 2026-11-25):** a following menu marks the section being read in every engine, by the browser's scroll markers and, where a browser lacks them, by a polyfill that marks the same link, loaded only there (`toc`, Behaviour), so "no scroll-spy is added" no longer holds for a following menu. A Table of Contents without `data-konzilo-follow` stays as it was.
 
 ## The components
 
@@ -261,7 +263,7 @@ The owner's rule also says that a directive written wrong is refused, which thes
 | `Actions` | `links`, each `{ label, href, main }`, the first the main action unless one says `main`; `label` | Actions, as `:::list{type="actions"}` draws them, a known service's link as its icon; nothing for no link |
 | `SmallPrint` | its words as the slot | Small print, as `::small` draws it |
 
-**Drawn from what the core drew.** `PageBody` and `ArticleBody` take the body as the core's `Body` drew it, so a post list, a form and a picture with its lightbox stand in them as anywhere. Each reads the elements at the top of that HTML and writes them again only where the design adds to them: a class and a text type on the head of a section it makes, `kn-question` on an interview's question, and the `sizes` of a series' pictures by the place it puts the series in, a section of a page's loose blocks by its rules and an article's reading column at Narrow, an accordion there too (issue #44; konzilo.md, The place it stands in). `Section` and a `TitleBand`'s body are read as a section's, and `ReadMore` makes its teasers for a band. The live preview's marks stay on every block.
+**Drawn from what the core drew.** `PageBody` and `ArticleBody` take the body as the core's `Body` drew it, so a post list, a form and a picture with its lightbox stand in them as anywhere. Each reads the elements at the top of that HTML and writes them again only where the design adds to them: a class and a text type on the head of a section it makes, `kz-question` on an interview's question, and the `sizes` of a series' pictures by the place it puts the series in, a section of a page's loose blocks by its rules and an article's reading column at Narrow, an accordion there too (issue #44; konzilo.md, The place it stands in). `Section` and a `TitleBand`'s body are read as a section's, and `ReadMore` makes its teasers for a band. The live preview's marks stay on every block.
 
 **A run of loose blocks** at the top of a body is read by the section's rules (`section`, above) from what the core drew: a figure of one image is a picture, whose lightbox's dialog it leaves out of the media, and the first keeps its caption as a section's photo does (2026-11-25); an eyebrow's label, an `h2`, a plain paragraph, actions, a form and a choice are what they are in the tree. So a run of a heading and paragraphs, as a legal page is written, has its head beside them as rule 5 reads it, as if the editor had written `:::section` around it.
 
@@ -272,14 +274,14 @@ The owner's rule also says that a directive written wrong is refused, which thes
 **A term's portrait** (***built* 2026-12-01, issue #54**; the assistant's choices of size, shape and place, which the owner may veto). A term whose entry has an image, `data.image`, `{ src, alt, focalPoint? }` as the core hands it from the release that gives terms images (an author's portrait, or a term of a site's taxonomy that declares `"image": true`), has it drawn as a portrait in the term's opening, between the trail and the heading group, as the section head's first part after the trail:
 
 ```html
-<header class="kn-section-head">
-  <nav class="kn-breadcrumbs" …>…</nav>
-  <img class="kn-portrait" data-kn-portrait="term" src="…" srcset="…" sizes="6rem" width="…" height="…" alt="The image's alt text" loading="eager" decoding="async" data-kn-focal-y="30">
-  <hgroup class="kn-heading-group">…</hgroup>
+<header class="kz-section-head">
+  <nav class="kz-breadcrumbs" …>…</nav>
+  <img class="kz-portrait" data-konzilo-portrait="term" src="…" srcset="…" sizes="6rem" width="…" height="…" alt="The image's alt text" loading="eager" decoding="async" data-konzilo-focal-y="30">
+  <hgroup class="kz-heading-group">…</hgroup>
 </header>
 ```
 
-It is round, 6rem across, cropped to cover its square box (`object-fit: cover`), with the image's own alt text. `portraitPicture(image, ctx, place, getImage)` in `parts.js` makes it through Astro's `getImage()` in the widths and `sizes` of its box, as wide as the picture's proportions make a square crop (`portraitPictureOf()` and `PORTRAIT` in `src/konzilo/images.js`), and `TermOpening` calls it; given its address, as a public folder's picture, it is written as given. No style may say where its focal point is (No inline style, above), so it is written in steps of a tenth as `data-kn-focal-x` and `data-kn-focal-y`, `0` to `100`, which `portrait.css` reads as the crop's position, the middle, `50`, left unwritten. A term without an image draws as before, with no frame where a portrait would stand.
+It is round, 6rem across, cropped to cover its square box (`object-fit: cover`), with the image's own alt text. `portraitPicture(image, ctx, place, getImage)` in `parts.js` makes it through Astro's `getImage()` in the widths and `sizes` of its box, as wide as the picture's proportions make a square crop (`portraitPictureOf()` and `PORTRAIT` in `src/konzilo/images.js`), and `TermOpening` calls it; given its address, as a public folder's picture, it is written as given. No style may say where its focal point is (No inline style, above), so it is written in steps of a tenth as `data-konzilo-focal-x` and `data-konzilo-focal-y`, `0` to `100`, which `portrait.css` reads as the crop's position, the middle, `50`, left unwritten. A term without an image draws as before, with no frame where a portrait would stand.
 
 **A section a template writes itself** (***built* 2026-11-13**, for the bands a template adds that no post holds, such as a band that closes a case study, the other vacancies under a vacancy and a term page's newsletter): `Section` reads its eyebrows, heading, deck, actions and body together by the section's rules, as one blocks list, so that it writes what the same `:::section` in a body writes. A deck before a form, or followed by nothing but paragraphs, is no deck and stands in the body; actions right after the heading or the deck stand in the head, and after anything else in the body; a body of paragraphs alone stands beside the head. `align="center"` centres it as it does a `:::section`, unchecked, so a template's section whose parts stand side by side keeps the start edge. Its heading takes its id from its words, as a body's heading's, and the section's `anchor` wins over an id of the same name. Inside it, and wherever else a template needs them, `ValueList`, `Actions` and `SmallPrint` write what `:::list{type="values"}`, `:::list{type="actions"}` and `::small` write, from the pairs, links and words a template has; a post list goes in its body as the presentation's own component, and a form as the core's `Form`.
 
@@ -290,11 +292,11 @@ A post's body is a sequence of bands (page.md, point 3): heroes and sections. A 
 **A page without a hero** (components.md, The H1, the trail and the hero's heading) has its trail and its title as the H1 in a section's head of its own, first, which `TitleBand` writes and `PageBody` puts first:
 
 ```html
-<section class="kn-band kn-section">
-  <div class="kn-band-content">
-    <header class="kn-section-head">
-      <nav class="kn-breadcrumbs" …>…</nav>
-      <hgroup class="kn-heading-group"><h1 class="kn-heading-group-heading" data-kn-type="heading-1">The post's title</h1></hgroup>
+<section class="kz-band kz-section">
+  <div class="kz-band-content">
+    <header class="kz-section-head">
+      <nav class="kz-breadcrumbs" …>…</nav>
+      <hgroup class="kz-heading-group"><h1 class="kz-heading-group-heading" data-konzilo-type="heading-1">The post's title</h1></hgroup>
     </header>
   </div>
 </section>
@@ -314,42 +316,42 @@ No directive has a runtime (2026-11-10): a site's layout imports no script for a
 **Markup.** The Hero's markup, with its choices from the design (`heroProps(design.resolved.hero, …)` and `heroAttributes`), and the directive's `surface` in place of the design's `inputs.hero.surface` for this page. Where the design puts the picture behind the text and the hero has one, the picture's Surface takes the place of both, as `heroProps` says; a hero without a picture keeps the Surface it would have beside one, since `heroProps` gives a picture Surface only to a picture it is given (fixed after 0.6.1).
 
 ```html
-<section class="kn-band kn-hero" data-kn-surface="raised" data-kn-picture="end-bleed" data-kn-height="two-thirds">
-  <div class="kn-band-content kn-hero-content">
-    <div class="kn-hero-text">
-      <nav class="kn-breadcrumbs" …>…</nav>                       <!-- ::breadcrumbs -->
-      <span class="kn-logo kn-one-color" style="--kn-one-color-shape: url(&quot;…&quot;)"><img class="kn-hero-logo" src="…" alt="…"></span>  <!-- a picture before the text -->
-      <hgroup class="kn-heading-group">
-        <p class="kn-heading-group-eyebrow" data-kn-type="label">An eyebrow</p>
-        <h1 class="kn-heading-group-heading" data-kn-type="heading-1">The post's title</h1>
-        <p class="kn-heading-group-deck" data-kn-type="lead">The first paragraph.</p>
+<section class="kz-band kz-hero" data-konzilo-surface="raised" data-konzilo-picture="end-bleed" data-konzilo-height="two-thirds">
+  <div class="kz-band-content kz-hero-content">
+    <div class="kz-hero-text">
+      <nav class="kz-breadcrumbs" …>…</nav>                       <!-- ::breadcrumbs -->
+      <span class="kz-logo kz-one-color" style="--kz-one-color-shape: url(&quot;…&quot;)"><img class="kz-hero-logo" src="…" alt="…"></span>  <!-- a picture before the text -->
+      <hgroup class="kz-heading-group">
+        <p class="kz-heading-group-eyebrow" data-konzilo-type="label">An eyebrow</p>
+        <h1 class="kz-heading-group-heading" data-konzilo-type="heading-1">The post's title</h1>
+        <p class="kz-heading-group-deck" data-konzilo-type="lead">The first paragraph.</p>
       </hgroup>
-      <ul class="kn-actions" role="list">…</ul>                   <!-- :::list{type="actions"} -->
-      <p class="kn-fine-print" data-kn-type="small">A note.</p>   <!-- ::small -->
+      <ul class="kz-actions" role="list">…</ul>                   <!-- :::list{type="actions"} -->
+      <p class="kz-fine-print" data-konzilo-type="small">A note.</p>   <!-- ::small -->
     </div>
-    <div class="kn-hero-media"><img src="…" alt="…"></div>        <!-- the last picture -->
+    <div class="kz-hero-media"><img src="…" alt="…"></div>        <!-- the last picture -->
   </div>
 </section>
 ```
 
-- The heading is the post's title, as `h1`, or, where the design has `inputs.hero.h1` set to `below`, a paragraph in a `<div class="kn-heading-group">`, as Heading Group writes it (components.md, The H1, the trail and the hero's heading). `data-kn-type` is the design's `inputs.hero.type`.
-- The first paragraph is the deck. The last picture is the hero's picture, in `.kn-hero-media`; a picture before the text is a logo, `.kn-hero-logo`, first after the trail, at its own proportions, at most 4rem high and 16rem wide, as a section's badges are at most 4rem high and 8rem wide (the assistant's choice, 2026-11-10). ***Decided* by the owner (2026-11-11):** 4rem is a largest height, not a set one, so a small raster logo is never drawn past its own size and blurred; an SVG, whose `src` ends in `.svg` or which is an SVG data address, is drawn 4rem high, since one with only a `viewBox` has no size of its own. Everything else follows the heading group in the order written: a heading of the hero's own, under the title, a gallery, and a picture that is neither the logo nor the last, each as the core wrote it. The check has no reason for an opening.
-- **The logo's colours** are the design's, as every logo's in a page's content is, `logos.colors` (`type="logos"`, The colours of the logos): in one colour, the default, the text's of the hero's Surface, over a picture behind it the picture Surface's, by its own shape; or as its file has them. The `<img>` keeps `.kn-hero-logo` and every rule above; the span round it, `.kn-logo`, is as wide as the picture, at its start, and takes its place and the space under it, so the fill lies on the picture (`hero.css`). ***Built* 2026-11-30, issue #9.** ***Settled* by the owner, 2026-11-30, issue #52:** the editor may choose the other where the logo stands, `logoColors`, `one` or `own`, and left out the design's choice holds, the HTML exactly as before. Given, it is written as `data-kn-colors` on the `.kn-logo`, `<span class="kn-logo kn-one-color" data-kn-colors="own" style="…">`, which `logos.css` reads beside the design's `--kn-logos-colors` (`type="logos"`, The colours of the logos). A value the core refuses, which reaches the renderer all the same, writes nothing, and a hero with no logo writes nothing. ***Built* 2026-11-30, issue #52.**
+- The heading is the post's title, as `h1`, or, where the design has `inputs.hero.h1` set to `below`, a paragraph in a `<div class="kz-heading-group">`, as Heading Group writes it (components.md, The H1, the trail and the hero's heading). `data-konzilo-type` is the design's `inputs.hero.type`.
+- The first paragraph is the deck. The last picture is the hero's picture, in `.kz-hero-media`; a picture before the text is a logo, `.kz-hero-logo`, first after the trail, at its own proportions, at most 4rem high and 16rem wide, as a section's badges are at most 4rem high and 8rem wide (the assistant's choice, 2026-11-10). ***Decided* by the owner (2026-11-11):** 4rem is a largest height, not a set one, so a small raster logo is never drawn past its own size and blurred; an SVG, whose `src` ends in `.svg` or which is an SVG data address, is drawn 4rem high, since one with only a `viewBox` has no size of its own. Everything else follows the heading group in the order written: a heading of the hero's own, under the title, a gallery, and a picture that is neither the logo nor the last, each as the core wrote it. The check has no reason for an opening.
+- **The logo's colours** are the design's, as every logo's in a page's content is, `logos.colors` (`type="logos"`, The colours of the logos): in one colour, the default, the text's of the hero's Surface, over a picture behind it the picture Surface's, by its own shape; or as its file has them. The `<img>` keeps `.kz-hero-logo` and every rule above; the span round it, `.kz-logo`, is as wide as the picture, at its start, and takes its place and the space under it, so the fill lies on the picture (`hero.css`). ***Built* 2026-11-30, issue #9.** ***Settled* by the owner, 2026-11-30, issue #52:** the editor may choose the other where the logo stands, `logoColors`, `one` or `own`, and left out the design's choice holds, the HTML exactly as before. Given, it is written as `data-konzilo-colors` on the `.kz-logo`, `<span class="kz-logo kz-one-color" data-konzilo-colors="own" style="…">`, which `logos.css` reads beside the design's `--kz-logos-colors` (`type="logos"`, The colours of the logos). A value the core refuses, which reaches the renderer all the same, writes nothing, and a hero with no logo writes nothing. ***Built* 2026-11-30, issue #52.**
 - Where the design's `inputs.hero.picture` is `none` and the hero holds a picture, it stands at `end`, Hero's default side, since content the editor chose is never dropped.
-- **A picture behind** (***decided* by the owner, 2026-11-26**, issue #40, replacing a CSS background on the band): where the design puts it behind the text, the last picture is an `<img class="kn-band-picture">` after `.kn-band-content`, the band's last child, so a screen reader meets the heading first, as with a picture beside the text, and the band has no `.kn-hero-media` and no `data-kn-picture`:
+- **A picture behind** (***decided* by the owner, 2026-11-26**, issue #40, replacing a CSS background on the band): where the design puts it behind the text, the last picture is an `<img class="kz-band-picture">` after `.kz-band-content`, the band's last child, so a screen reader meets the heading first, as with a picture beside the text, and the band has no `.kz-hero-media` and no `data-konzilo-picture`:
 
   ```html
-  <section class="kn-band kn-hero" data-kn-surface="picture-dark" data-kn-height="half" data-kn-place="bottom">
-    <div class="kn-band-content kn-hero-content">
-      <div class="kn-hero-text">…</div>
+  <section class="kz-band kz-hero" data-konzilo-surface="picture-dark" data-konzilo-height="half" data-konzilo-place="bottom">
+    <div class="kz-band-content kz-hero-content">
+      <div class="kz-hero-text">…</div>
     </div>
-    <img class="kn-band-picture" src="…" srcset="…" sizes="max(100vw, 75vh)" alt="Raised beds in the spring" width="2400" height="1600" loading="eager">
+    <img class="kz-band-picture" src="…" srcset="…" sizes="max(100vw, 75vh)" alt="Raised beds in the spring" width="2400" height="1600" loading="eager">
   </section>
   ```
 
   It keeps what the core wrote, its `src`, `srcset`, `width`, `height` and `decoding`, the alt text the image came with and its block's mark, and loads eagerly, as a picture beside the text does. Its `sizes` is the band's, in place of the body's, which the core gives every image in a body: the window's width, or, by the hero's height and the picture's proportions, as wide as that share of the window's height makes it, `max(100vw, 75vh)` for a photo of 3:2 in a hero half the window high (konzilo.md, Images, A picture cropped to cover its box), so a phone loads a version near the width the picture is drawn at, not the master's widest. The alt text is the picture's own: the core refuses a body's image without one, and the design, not the editor, puts the picture behind the text or beside it, so a screen reader hears the same wherever the design puts it (the owner, 2026-11-26). *(CSS)* It covers the band from its centre, `object-fit: cover`, as the background it replaces did, under the picture Surface's scrim, which the band lays on its `::after`, and under the text, in a band that isolates them, by the rules a card's picture behind its text shares (`band.css`); in print it is an ordinary picture above all the band's text, the trail too, whole and at most half the page high, with no scrim or fade, and the text in the page's colours (***decided* by the owner, 2026-11-26**, issue #43, where the band printed its colours as they are; konzilo.md, A band's picture).
 - `surface` takes `page` (no attribute), `raised`, `inverse`, `tint`, `brand` or `accent`, or a further colour's tint, brand band or accent band, such as `brand-secondary` (since 2026-11-24; plates.md, Every brand colour's plates). The core checks a directive without the design, so one in a colour the design does not have passes its check; it stands on the primary's kind it repeats, `brand` for `brand-secondary`, and the build warns. The same holds for a section. Left out, the hero stands on the design's own, `inputs.hero.surface`, as `resolved.hero.surface` holds it, which `none` leaves without a Surface. *(Changed 2026-11-12, the assistant's choice: the directive's default was `raised`, which overrode the design's choice on every page; with no default, a page departs from the design only where its editor writes a Surface.)*
-- `height` takes `third`, `half`, `two-thirds` or `full`, written as `data-kn-height` as the design's height is, and meaning the same: a share of what a covering header leaves of the window, or of the whole window where the page starts under a sticky header, which taller content grows past. Left out, the hero takes the design's height, `inputs.hero.height`, as `resolved.hero.height` holds it. The core refuses any other value by the declaration, and the renderer writes the design's height for one that reaches it all the same. ***Decided* by the owner (2026-11-25, issue #31):** a hero chooses its height among the four and no others, the design's height stays the standard for a hero without the attribute, and a new design's height is `half`, where it was `two-thirds`. A hero with its picture behind gets a height of its own from this attribute too, so a design has no separate height for one, and its overlay keeps the least strength at which the text passes its check, with no input to raise it. ***Built* 2026-11-25.** ***The assistant's choices, 2026-11-25:*** the new default is the generator's, in `src/generator/defaults.js`, not only what a new design starts with, so a design file whose `inputs.hero` has no `height`, as the example's and a file written by hand may, takes `half` once it is resolved or saved again, where it had `two-thirds`; until then it keeps the height it was resolved with, since a site reads `resolved.hero`, and the CHANGELOG says so, as the owner asked for a file that lacks the key. A value outside the four that reaches the renderer all the same takes the design's height with no warning, unlike a Surface the design lacks, since the core's check has already refused it in the editor's words. The refusal reads "An opening's height is third, half, two-thirds or full, its share of the screen, not {value}. Leave it out for the design's own.", in the words of the `surface` refusal. The Presentation's Opening a page says the design's height and the three a page may choose instead, by one of four texts, one per height (`opening.height.<height>` in `presentation/copy.json`), such as "An opening takes half of the screen. A page may give its own opening a third, two thirds or all of the screen instead."
+- `height` takes `third`, `half`, `two-thirds` or `full`, written as `data-konzilo-height` as the design's height is, and meaning the same: a share of what a covering header leaves of the window, or of the whole window where the page starts under a sticky header, which taller content grows past. Left out, the hero takes the design's height, `inputs.hero.height`, as `resolved.hero.height` holds it. The core refuses any other value by the declaration, and the renderer writes the design's height for one that reaches it all the same. ***Decided* by the owner (2026-11-25, issue #31):** a hero chooses its height among the four and no others, the design's height stays the standard for a hero without the attribute, and a new design's height is `half`, where it was `two-thirds`. A hero with its picture behind gets a height of its own from this attribute too, so a design has no separate height for one, and its overlay keeps the least strength at which the text passes its check, with no input to raise it. ***Built* 2026-11-25.** ***The assistant's choices, 2026-11-25:*** the new default is the generator's, in `src/generator/defaults.js`, not only what a new design starts with, so a design file whose `inputs.hero` has no `height`, as the example's and a file written by hand may, takes `half` once it is resolved or saved again, where it had `two-thirds`; until then it keeps the height it was resolved with, since a site reads `resolved.hero`, and the CHANGELOG says so, as the owner asked for a file that lacks the key. A value outside the four that reaches the renderer all the same takes the design's height with no warning, unlike a Surface the design lacks, since the core's check has already refused it in the editor's words. The refusal reads "An opening's height is third, half, two-thirds or full, its share of the screen, not {value}. Leave it out for the design's own.", in the words of the `surface` refusal. The Presentation's Opening a page says the design's height and the three a page may choose instead, by one of four texts, one per height (`opening.height.<height>` in `presentation/copy.json`), such as "An opening takes half of the screen. A page may give its own opening a third, two thirds or all of the screen instead."
 - The page's title comes from the page's context: the post's title is its H1, since a body's headings are at levels 2 to 6 (the core's content format), and a heading the hero's body holds stands under it. A hero whose page gives no title stops the build. Where the design puts the H1 below the hero, the hero draws no trail, and `PageBody` gives the band after it the trail and the H1 (The page parts).
 
 **Markdown.**
@@ -407,44 +409,44 @@ Start small, and let the beds widen year by year.
 ::::
 ```
 
-**Read from content.** *(CSS)* Fine print right after the actions is a note under them. Over a picture behind with the text at the bottom, the overlay holds its checked strength from the top of the heading down, and the trail and an eyebrow above the heading stand in its fade, where their contrast over a bright picture is not checked (***decided* by the owner, 2026-11-25**, issue #28; components.md, Band compositions): the checks hold from the heading down. Where the design puts the H1 under the hero, the paragraph with the heading's look counts as the heading (the assistant's choice, the same day). A hero without a picture has no `.kn-hero-media`, and its text takes the content width as Hero's choices say. It keeps its height, the design's or its own `height`, as a hero with a picture does (***decided*** by the owner, 2026-11-13, after a site built with the components asked whether such an opening should be only as tall as its text). *(Changed 2026-11-25: the design's height was two thirds of the window by default; a new design's is half, and a hero may choose its own.)*
+**Read from content.** *(CSS)* Fine print right after the actions is a note under them. Over a picture behind with the text at the bottom, the overlay holds its checked strength from the top of the heading down, and the trail and an eyebrow above the heading stand in its fade, where their contrast over a bright picture is not checked (***decided* by the owner, 2026-11-25**, issue #28; components.md, Band compositions): the checks hold from the heading down. Where the design puts the H1 under the hero, the paragraph with the heading's look counts as the heading (the assistant's choice, the same day). A hero without a picture has no `.kz-hero-media`, and its text takes the content width as Hero's choices say. It keeps its height, the design's or its own `height`, as a hero with a picture does (***decided*** by the owner, 2026-11-13, after a site built with the components asked whether such an opening should be only as tall as its text). *(Changed 2026-11-25: the design's height was two thirds of the window by default; a new design's is half, and a hero may choose its own.)*
 
 **Behaviour.** None.
 
-**Component.** Hero, with Heading Group, Breadcrumb Navigation, Actions and Fine Print. New: the part `.kn-hero-logo`, in `.kn-logo` (issue #9).
+**Component.** Hero, with Heading Group, Breadcrumb Navigation, Actions and Fine Print. New: the part `.kz-hero-logo`, in `.kz-logo` (issue #9).
 
 ## `section`
 
-**Markup.** A Band with the class `kn-section`, its `surface`, its `anchor` as `id`, and `data-kn-align="center"` where the editor centres it (A centred section, below). A section of the type `cta` is CTA Band instead, and none of what follows holds for it (A call to action, below). Its content is up to three groups, in this order, as `sectionParts` gives them; a group with nothing in it is not written.
+**Markup.** A Band with the class `kz-section`, its `surface`, its `anchor` as `id`, and `data-konzilo-align="center"` where the editor centres it (A centred section, below). A section of the type `cta` is CTA Band instead, and none of what follows holds for it (A call to action, below). Its content is up to three groups, in this order, as `sectionParts` gives them; a group with nothing in it is not written.
 
 ```html
-<section class="kn-band kn-section" id="plans" data-kn-surface="tint">
-  <div class="kn-band-content">
-    <div class="kn-section-media">
-      <figure class="kn-section-figure">
-        <img class="kn-section-picture" src="…" alt="…">
-        <figcaption class="kn-section-caption" data-kn-type="small">The caption.</figcaption>
+<section class="kz-band kz-section" id="plans" data-konzilo-surface="tint">
+  <div class="kz-band-content">
+    <div class="kz-section-media">
+      <figure class="kz-section-figure">
+        <img class="kz-section-picture" src="…" alt="…">
+        <figcaption class="kz-section-caption" data-konzilo-type="small">The caption.</figcaption>
       </figure>
-      <ul class="kn-section-badges" role="list"><li><img src="…" alt="…"></li></ul>
+      <ul class="kz-section-badges" role="list"><li><img src="…" alt="…"></li></ul>
     </div>
-    <header class="kn-section-head">
-      <hgroup class="kn-heading-group">
-        <p class="kn-heading-group-eyebrow" data-kn-type="label">An eyebrow</p>
-        <h2 class="kn-heading-group-heading" data-kn-type="heading-2">The heading</h2>
-        <p class="kn-heading-group-deck" data-kn-type="lead" data-kn-deck="long">The deck.</p>
+    <header class="kz-section-head">
+      <hgroup class="kz-heading-group">
+        <p class="kz-heading-group-eyebrow" data-konzilo-type="label">An eyebrow</p>
+        <h2 class="kz-heading-group-heading" data-konzilo-type="heading-2">The heading</h2>
+        <p class="kz-heading-group-deck" data-konzilo-type="lead" data-konzilo-deck="long">The deck.</p>
       </hgroup>
-      <ul class="kn-actions" role="list">…</ul>
+      <ul class="kz-actions" role="list">…</ul>
     </header>
-    <div class="kn-section-body kn-body-text">…the rest, in the order written…</div>
+    <div class="kz-section-body kz-body-text">…the rest, in the order written…</div>
   </div>
 </section>
 ```
 
 `sectionParts` groups the blocks so:
 
-1. **Media** is the run of pictures the section begins with: the first is its photo, `.kn-section-picture`, and the ones after it are its badges, each an item of `.kn-section-badges`. Where the editor gave the photo a caption, the photo is `.kn-section-figure`, the picture and its caption under it, `.kn-section-caption`, small, as a Figure's; without one it is the bare picture, as above, and the HTML is what it was before captions were kept. A badge drops its caption.
-2. **The head** begins after the media with any eyebrows and the `h2` right after them; without that `h2` there is no head, and eyebrows not followed by a heading are plain labels, `<p data-kn-type="label">`, in the body. The head holds the eyebrows, the heading and its deck in an `hgroup`, and after it any actions that follow the heading or the deck at once.
-3. **The deck** is the paragraph right after the heading. It is no deck where nothing but paragraphs follow the heading, or where a form or a choice stands among the section's own blocks, not nested in another part. A deck longer than `DECK_LINE` carries `data-kn-deck="long"`.
+1. **Media** is the run of pictures the section begins with: the first is its photo, `.kz-section-picture`, and the ones after it are its badges, each an item of `.kz-section-badges`. Where the editor gave the photo a caption, the photo is `.kz-section-figure`, the picture and its caption under it, `.kz-section-caption`, small, as a Figure's; without one it is the bare picture, as above, and the HTML is what it was before captions were kept. A badge drops its caption.
+2. **The head** begins after the media with any eyebrows and the `h2` right after them; without that `h2` there is no head, and eyebrows not followed by a heading are plain labels, `<p data-konzilo-type="label">`, in the body. The head holds the eyebrows, the heading and its deck in an `hgroup`, and after it any actions that follow the heading or the deck at once.
+3. **The deck** is the paragraph right after the heading. It is no deck where nothing but paragraphs follow the heading, or where a form or a choice stands among the section's own blocks, not nested in another part. A deck longer than `DECK_LINE` carries `data-konzilo-deck="long"`.
 4. **The body** is everything else, in the order written: other paragraphs, lists, forms, series, accordions, fine print. A form stands directly in the body, as the core writes it, so that a selector can find it.
 
 **Markdown.**
@@ -488,25 +490,25 @@ For an acre.
 
 The section's pictures first, each a paragraph of its own: the first is its picture, the others its badges. A caption is the line right after a picture, after a hard line break, a backslash or two spaces at the end of the picture's line, as the core reads a caption anywhere; the image library gives it when the image is chosen. Then any eyebrows, the `##` heading, the deck and the actions; everything after them is its body.
 
-**Space in the body** *(the assistant's choice, 2026-11-10; the directive list is silent)*: a part with a class of its own stands a column gap from what is next to it, whatever space it gives itself in other flows, so a description list, a value list and actions are spaced as cards are. A label written as a list's intro, `<p data-kn-type="label">`, stands at the component gap over its part, as the labels of Logos and of cards that lead on do. A heading group in the body, as a panel's eyebrow and heading, is spaced as a heading: room above it and a little under it, close to what it heads. Fine print stands at the component gap after a form or a choice, as their terms.
+**Space in the body** *(the assistant's choice, 2026-11-10; the directive list is silent)*: a part with a class of its own stands a column gap from what is next to it, whatever space it gives itself in other flows, so a description list, a value list and actions are spaced as cards are. A label written as a list's intro, `<p data-konzilo-type="label">`, stands at the component gap over its part, as the labels of Logos and of cards that lead on do. A heading group in the body, as a panel's eyebrow and heading, is spaced as a heading: room above it and a little under it, close to what it heads. Fine print stands at the component gap after a form or a choice, as their terms.
 
-**Read from content.** *(CSS, with the deck fact.)* The stylesheet reads the six rules of the directive list from the groups, the first that matches deciding. `C` below is `.kn-section > .kn-band-content`, and a series is `:is(.kn-cards, .kn-cards-nav, .kn-timeline, .kn-reasons, .kn-post-list)`: cards that lead on stand in their `<nav>`, so the nav stands for them in the body. *(Corrected 2026-11-10: the list lacked `.kn-cards-nav`, which `section.css` and `cards.css` already read.)*
+**Read from content.** *(CSS, with the deck fact.)* The stylesheet reads the six rules of the directive list from the groups, the first that matches deciding. `C` below is `.kz-section > .kz-band-content`, and a series is `:is(.kz-cards, .kz-cards-nav, .kz-timeline, .kz-reasons, .kz-post-list)`: cards that lead on stand in their `<nav>`, so the nav stands for them in the body. *(Corrected 2026-11-10: the list lacked `.kz-cards-nav`, which `section.css` and `cards.css` already read.)*
 
 | | The section holds | Read by | The design draws |
 |---|---|---|---|
-| 1 | A picture first | `C:has(> .kn-section-media)` | The picture beside the head and body, its badges with it. A head and body shorter than the picture stand in the middle of its height; where they are taller, the picture grows to their height and is cropped to fill it (`object-fit: cover`), never short of its own proportions, up to a square and `85svh`; beside text longer still it keeps that size and stays at the top of the window as the text scrolls by, as a following menu does. With badges, the picture and its badges stay together at their own size and follow together (***decided*** by the owner, 2026-11-11). With a form in the body, `C:has(> .kn-section-body > form)`, the picture is what the form offers. A caption stands under the picture, the component gap below it, in `text-muted` on the section's Surface, and above the head on a narrow window; the picture with its caption grows, is cropped and follows as the picture alone does, the two together a square at the most and within `85svh`, so the caption stays in the window (the owner, 2026-11-25; the measure of the two together is the assistant's choice). With badges, the caption stands between the picture and its badges; under the picture a form offers it is no wider than the room the picture has. Which side the picture stands on, and whether it meets the next section's picture corner to corner, is the design's (The side of the picture, below; issue #37). |
-| 2 | A heading with a form right after it | A head with neither deck nor actions, and `.kn-section-body > form:first-child` | The form beside the heading, with any fine print under the form. |
-| 3 | Another form or a choice | `C:has(> .kn-section-body > :is(form, .kn-choice))` | The head and body in a column of Narrow's width at the start edge (***decided*** by the owner, 2026-11-25: what a section holds centres it no more; this rule centred the whole section, as a page's end, and the editor now centres one with `align="center"`, A centred section, below). |
-| 4 | A head, its actions and an accordion | A head, and `.kn-section-body > .kn-accordion:only-child` | The head beside the accordion, staying in view as the page scrolls. |
+| 1 | A picture first | `C:has(> .kz-section-media)` | The picture beside the head and body, its badges with it. A head and body shorter than the picture stand in the middle of its height; where they are taller, the picture grows to their height and is cropped to fill it (`object-fit: cover`), never short of its own proportions, up to a square and `85svh`; beside text longer still it keeps that size and stays at the top of the window as the text scrolls by, as a following menu does. With badges, the picture and its badges stay together at their own size and follow together (***decided*** by the owner, 2026-11-11). With a form in the body, `C:has(> .kz-section-body > form)`, the picture is what the form offers. A caption stands under the picture, the component gap below it, in `text-muted` on the section's Surface, and above the head on a narrow window; the picture with its caption grows, is cropped and follows as the picture alone does, the two together a square at the most and within `85svh`, so the caption stays in the window (the owner, 2026-11-25; the measure of the two together is the assistant's choice). With badges, the caption stands between the picture and its badges; under the picture a form offers it is no wider than the room the picture has. Which side the picture stands on, and whether it meets the next section's picture corner to corner, is the design's (The side of the picture, below; issue #37). |
+| 2 | A heading with a form right after it | A head with neither deck nor actions, and `.kz-section-body > form:first-child` | The form beside the heading, with any fine print under the form. |
+| 3 | Another form or a choice | `C:has(> .kz-section-body > :is(form, .kz-choice))` | The head and body in a column of Narrow's width at the start edge (***decided*** by the owner, 2026-11-25: what a section holds centres it no more; this rule centred the whole section, as a page's end, and the editor now centres one with `align="center"`, A centred section, below). |
+| 4 | A head, its actions and an accordion | A head, and `.kz-section-body > .kz-accordion:only-child` | The head beside the accordion, staying in view as the page scrolls. |
 | 5 | A head and paragraphs only | A head, and a body of `p` elements only | The paragraphs beside the head. |
-| 6 | A head and a series | A head, and a series in the body; the first series decides | The head at the start edge, as every other head (***decided*** by the owner, 2026-11-13: a section's head over a series always keeps the start edge; it was centred over `.kn-reasons`, over cards without a `.kn-card-picture` or `.kn-card-symbol`, and over exactly two cards). The heading beside its deck where the deck has `data-kn-deck="long"`, and the series has pictures and five cards or more, which is more than one row at three or four columns, unless the section is centred. Otherwise the head above. |
+| 6 | A head and a series | A head, and a series in the body; the first series decides | The head at the start edge, as every other head (***decided*** by the owner, 2026-11-13: a section's head over a series always keeps the start edge; it was centred over `.kz-reasons`, over cards without a `.kz-card-picture` or `.kz-card-symbol`, and over exactly two cards). The heading beside its deck where the deck has `data-konzilo-deck="long"`, and the series has pictures and five cards or more, which is more than one row at three or four columns, unless the section is centred. Otherwise the head above. |
 | – | Anything else | | The head above the body. |
 
 On a narrow window everything beside stands above and below in document order, a picture that meets its neighbours corner to corner first at its band's edge (The side of the picture, below). The editor's `align="center"` centres a section whose parts stack, and the check refuses it where rules 1, 2, 4 and 5 or `body="columns"` set them side by side (A centred section, below). Rule 2 lets eyebrows stand over the heading, which the directive list's wording allows; rule 4 also holds with no actions, which is how the directive list's own build reads it.
 
-**Behaviour.** *(CSS)* Rule 4's head stays in view under the header as the page scrolls, by `position: sticky` at `--kn-reading-sticky-inset`. It is at most as tall as the window below that inset less the component gap, and a head taller than that scrolls inside itself, so it never hides its own end (the assistant's choice, 2026-11-10, replacing `section.js`, which let a head too tall for the window scroll with the page).
+**Behaviour.** *(CSS)* Rule 4's head stays in view under the header as the page scrolls, by `position: sticky` at `--kz-reading-sticky-inset`. It is at most as tall as the window below that inset less the component gap, and a head taller than that scrolls inside itself, so it never hides its own end (the assistant's choice, 2026-11-10, replacing `section.js`, which let a head too tall for the window scroll with the page).
 
-**Component.** New: Section, a composition of Band, Heading Group and Actions. Its parts are `.kn-section-media`, `.kn-section-picture`, `.kn-section-figure` and `.kn-section-caption` (2026-11-25), `.kn-section-badges`, `.kn-section-head` and `.kn-section-body`.
+**Component.** New: Section, a composition of Band, Heading Group and Actions. Its parts are `.kz-section-media`, `.kz-section-picture`, `.kz-section-figure` and `.kz-section-caption` (2026-11-25), `.kz-section-badges`, `.kz-section-head` and `.kz-section-body`.
 
 ### A quotation beside its teasers
 
@@ -528,7 +530,7 @@ On a narrow window everything beside stands above and below in document order, a
 
 The post list's type and selection are the site's own. A deck and actions may stand in the head as usual. The check refuses extra body blocks, a missing partner and a list in another presentation, at the setting, `columns-blocks`, with the act that takes the setting out; other content belongs in another section or in an ordinary stacked body. It refuses more than would be drawn wrong, since a body of fewer than the pair is drawn in one column and some other bodies, such as two paragraphs, would stand in two columns well enough, and it stays so until a columns container is built (Why this choice, below; The checks, Reasons that stay against the letter of the rule, above).
 
-**Markup and layout.** The section adds `data-kn-body="columns"` to its band; its head and body have the same markup as above. The body is a grid of two equal columns with the column gap between them, each at least 18rem wide where that fits; otherwise the two stack in document order, at the same gap. The blocks stand in the middle of each other's height. A lone teaser fills its own column here; a series elsewhere keeps its existing columns. A list that asked for one post stacks its teaser in its column unless the column is 40rem or wider, where its picture stands beside its words (issue #17, `presentation="cards"`). A quotation keeps Body Text's own look and source, with no new plate, type recipe or script.
+**Markup and layout.** The section adds `data-konzilo-body="columns"` to its band; its head and body have the same markup as above. The body is a grid of two equal columns with the column gap between them, each at least 18rem wide where that fits; otherwise the two stack in document order, at the same gap. The blocks stand in the middle of each other's height. A lone teaser fills its own column here; a series elsewhere keeps its existing columns. A list that asked for one post stacks its teaser in its column unless the column is 40rem or wider, where its picture stands beside its words (issue #17, `presentation="cards"`). A quotation keeps Body Text's own look and source, with no new plate, type recipe or script.
 
 **Why this choice.** The editor explicitly pairs two related blocks under one head, so an ordinary list followed by an independent quotation keeps stacking. A body arrangement leaves the list's presentation responsible for its own posts, and lets the core keep rendering it as it does every other list. Text and Image gives its picture a media role, with cropping, badges and sticky behaviour that a quotation should not take. A post-list presentation that leaves room for its next sibling would make a list responsible for content outside it. A general columns container with arbitrary content would need to group the core's multiple-root blocks into columns; this option supports only the pair this issue needs, whose blocks each have one root.
 
@@ -553,7 +555,7 @@ Tell us where you live, and we will send what grows there.
 ::::
 ```
 
-**Markup and layout.** The section adds `data-kn-align="center"` to its band; `start` writes nothing, so a section without the attribute keeps its markup. Its head and body have the same markup as above. The head stands in the middle, its eyebrows, heading, deck and actions centred, and the body stands in a column of Narrow's width in the middle, its running text centred, as rule 3 drew a section with a form until 2026-11-25. A form, its button and its terms after it, and what a chosen answer shows, keep the start edge inside that column, so labels, fields and the button read down one edge (the assistant's choice, 2026-11-10, moved here from rule 3). A fact box stands in the middle of the column, as the text does (`aside`). On a window narrower than Narrow the column is the content's width.
+**Markup and layout.** The section adds `data-konzilo-align="center"` to its band; `start` writes nothing, so a section without the attribute keeps its markup. Its head and body have the same markup as above. The head stands in the middle, its eyebrows, heading, deck and actions centred, and the body stands in a column of Narrow's width in the middle, its running text centred, as rule 3 drew a section with a form until 2026-11-25. A form, its button and its terms after it, and what a chosen answer shows, keep the start edge inside that column, so labels, fields and the button read down one edge (the assistant's choice, 2026-11-10, moved here from rule 3). A fact box stands in the middle of the column, as the text does (`aside`). On a window narrower than Narrow the column is the content's width.
 
 What that means for what a section holds:
 
@@ -570,10 +572,10 @@ What that means for what a section holds:
 
 ### The side of the picture
 
-***Built* 2026-11-25, for issue #37 (decided by the owner in triage, 2026-11-25, after he saw the four drawn at full scale; what the brief left open, the assistant's choices of the same day, which the owner may veto):** the design's `section.picture-side` says where the picture stands in every section with a picture beside its text, rule 1. It is the design's, not the editor's: no attribute sets one section's side. The core writes it as `--kn-section-picture-side`, and `section.css` reads it by a style query, so a section's HTML is the same for all four values. The owner's reason, from #30: every change from one band to the next needs a cue a reader sees, and a picture on the other side than in the band before is one, beside space, a hairline and a new layout.
+***Built* 2026-11-25, for issue #37 (decided by the owner in triage, 2026-11-25, after he saw the four drawn at full scale; what the brief left open, the assistant's choices of the same day, which the owner may veto):** the design's `section.picture-side` says where the picture stands in every section with a picture beside its text, rule 1. It is the design's, not the editor's: no attribute sets one section's side. The core writes it as `--kz-section-picture-side`, and `section.css` reads it by a style query, so a section's HTML is the same for all four values. The owner's reason, from #30: every change from one band to the next needs a cue a reader sees, and a picture on the other side than in the band before is one, beside space, a hairline and a new layout.
 
 - **`start`** (the default): the picture at the start, as rule 1 drew it before. A design without the key, and a file resolved before it, draws every section as before.
-- **`alternate`**: the picture at the start in the first section with a picture beside its text, at the end in the next, and so on; otherwise as rule 1 draws it. The count runs in page order over every such section, by `:nth-child(even of .kn-section:has(> .kn-band-content > .kn-section-media))` on the sections that stand together, so a band without a picture between two of them does not restart it.
+- **`alternate`**: the picture at the start in the first section with a picture beside its text, at the end in the next, and so on; otherwise as rule 1 draws it. The count runs in page order over every such section, by `:nth-child(even of .kz-section:has(> .kz-band-content > .kz-section-media))` on the sections that stand together, so a band without a picture between two of them does not restart it.
 - **`corners`**: the sides alternate as with `alternate`, and the picture fills its band's full height, with no band space above or below it, and exactly half the content area, from the content area's edge to its middle, with square corners, so the pictures of two adjacent sections meet corner to corner. The text keeps the band's space above and below, so it never comes close to a picture over or under it, and the column gap towards its own picture. Beside short text the band is as tall as the picture's own proportions make it at that width, up to `85svh`; beside taller text the picture grows with it, cropped to fill (`object-fit: cover`). It neither stays in view nor stops at a square, as rule 1's picture does, since it must reach both its band's edges.
 - **`corners-bleed`**: as `corners`, but each picture runs from the middle of the content area to the window's edge on its side. The text stays within the content area.
 
@@ -594,16 +596,16 @@ What that means for what a section holds:
 **Markup.** CTA Band's, with the section's `anchor` as `id` and its `surface`, which writes nothing for `page`, as a section's does. The eyebrow and the heading stand in a heading group, the heading as the element of the level it is written at, `h2` to `h6`, and in the `heading-3` look at every level, as CTA Band's Heading Group draws it, and the paragraph under it; the actions stand after the text, as `:::list{type="actions"}` draws them. Every element drawn for a block keeps the block's mark in the live preview, and the band the section's own.
 
 ```html
-<section class="kn-band kn-cta-band" id="visit" data-kn-surface="accent">
-  <div class="kn-band-content kn-cta-band-content">
-    <div class="kn-cta-band-text">
-      <hgroup class="kn-heading-group">
-        <p class="kn-heading-group-eyebrow" data-kn-type="label">No cost</p>   <!-- ::eyebrow -->
-        <h2 class="kn-heading-group-heading" data-kn-type="heading-3" id="ready-for-the-first-bed">Ready for the first bed?</h2>
+<section class="kz-band kz-cta-band" id="visit" data-konzilo-surface="accent">
+  <div class="kz-band-content kz-cta-band-content">
+    <div class="kz-cta-band-text">
+      <hgroup class="kz-heading-group">
+        <p class="kz-heading-group-eyebrow" data-konzilo-type="label">No cost</p>   <!-- ::eyebrow -->
+        <h2 class="kz-heading-group-heading" data-konzilo-type="heading-3" id="ready-for-the-first-bed">Ready for the first bed?</h2>
       </hgroup>
       <p>We visit your garden at no cost.</p>
     </div>
-    <div class="kn-cta-band-actions"><ul class="kn-actions" role="list">…</ul></div>   <!-- :::list{type="actions"} -->
+    <div class="kz-cta-band-actions"><ul class="kz-actions" role="list">…</ul></div>   <!-- :::list{type="actions"} -->
   </div>
 </section>
 ```
@@ -652,9 +654,9 @@ An eyebrow where it has one, its heading, a short paragraph, and the actions las
 **Markup.** A fact box, on the Surface `surfaceOf('fact-box', ground)` gives, with its `anchor` as `id`.
 
 ```html
-<aside class="kn-fact-box" id="in-short" data-kn-surface="tint">
-  <p class="kn-fact-box-label" data-kn-type="label">In short</p>   <!-- ::eyebrow -->
-  <h2 class="kn-fact-box-heading" data-kn-type="heading-5">The heading</h2>
+<aside class="kz-fact-box" id="in-short" data-konzilo-surface="tint">
+  <p class="kz-fact-box-label" data-konzilo-type="label">In short</p>   <!-- ::eyebrow -->
+  <h2 class="kz-fact-box-heading" data-konzilo-type="heading-5">The heading</h2>
   <p>…</p>
   <ul>…</ul>
 </aside>
@@ -692,18 +694,18 @@ Each `:::list` holds one Markdown list. The intro and outro paragraphs stand bef
 **Markup.** The list as written, `<ul>` or `<ol>`, its `start` kept, with `markerAttributes(markers, level, ordered)` on each level's list element. A level with no marker carries nothing and has the design's bullets or numbers.
 
 ```html
-<ol data-kn-numbering="decimal" data-kn-punctuation="period">
+<ol data-konzilo-numbering="decimal" data-konzilo-punctuation="period">
   <li>First
-    <ol data-kn-numbering="lower-latin" data-kn-punctuation="parenthesis"><li>a sub-item</li></ol>
+    <ol data-konzilo-numbering="lower-latin" data-konzilo-punctuation="parenthesis"><li>a sub-item</li></ol>
   </li>
 </ol>
-<ul data-kn-sign="check"><li>Included</li></ul>
+<ul data-konzilo-sign="check"><li>Included</li></ul>
 ```
 
 `markers` holds a value per level, the levels apart by `/`. `markerAttributes` reads it so:
 
-- **A sign**, `v` or `✓` a check and `x` or `✗` a cross, on a level of bullets: `data-kn-sign="check|cross"`.
-- **A numbering** on a numbered level: `data-kn-numbering`, from the value's last part: `1` `decimal`, `a` `lower-latin`, `A` `upper-latin`, `i` `lower-roman`, `I` `upper-roman`, `α` `lower-greek`, `aa` `double-latin`. `data-kn-punctuation` is `period` for a trailing `.`, `parenthesis` for a trailing `)` and `brackets` for `(…)`, and absent for none. A dotted value, such as `1.1` or `A.1`, below the first level, adds `data-kn-dotted`: the number of the item above stands before the level's own, with a full stop between.
+- **A sign**, `v` or `✓` a check and `x` or `✗` a cross, on a level of bullets: `data-konzilo-sign="check|cross"`.
+- **A numbering** on a numbered level: `data-konzilo-numbering`, from the value's last part: `1` `decimal`, `a` `lower-latin`, `A` `upper-latin`, `i` `lower-roman`, `I` `upper-roman`, `α` `lower-greek`, `aa` `double-latin`. `data-konzilo-punctuation` is `period` for a trailing `.`, `parenthesis` for a trailing `)` and `brackets` for `(…)`, and absent for none. A dotted value, such as `1.1` or `A.1`, below the first level, adds `data-konzilo-dotted`: the number of the item above stands before the level's own, with a full stop between.
 - **A level without a value of its own** takes the nearest level above of its kind, a numbering for a numbered level and a sign for bullets, so `1/1.1` numbers a third level 2.1.1. A value of the other kind gives the level none, and an empty value gives it none of its own.
 
 **Markdown.**
@@ -721,17 +723,17 @@ Each `:::list` holds one Markdown list. The intro and outro paragraphs stand bef
 
 **Behaviour.** None.
 
-**Component.** Body Text, with new list markers. A single level is numbered by an `@counter-style` of this package, `kn-<numbering>` with its punctuation, so the list stays a real `<ol>`; a dotted level needs the number above, which a counter style cannot hold, so it is drawn before the item from counters of each level. Safari draws no `content` on `::marker`, which is why the dotted form is not a `::marker`.
+**Component.** Body Text, with new list markers. A single level is numbered by an `@counter-style` of this package, `kz-<numbering>` with its punctuation, so the list stays a real `<ol>`; a dotted level needs the number above, which a counter style cannot hold, so it is drawn before the item from counters of each level. Safari draws no `content` on `::marker`, which is why the dotted form is not a `::marker`.
 
 ### `type="description"`
 
 **Markup.** Terms and their descriptions: each item's text is a term, its sub-items its descriptions. The intro is a label.
 
 ```html
-<p data-kn-type="label">Words we use</p>
-<dl class="kn-description-list">
-  <div class="kn-description-list-item">
-    <dt data-kn-type="heading-6">A term</dt>
+<p data-konzilo-type="label">Words we use</p>
+<dl class="kz-description-list">
+  <div class="kz-description-list-item">
+    <dt data-konzilo-type="heading-6">A term</dt>
     <dd>What it means.</dd>
     <dd>What else it means.</dd>
   </div>
@@ -768,10 +770,10 @@ Words we use
 **Markup.** Values with their labels: each item's text is the label, its sub-item the value. The intro is a label. An item with no sub-item is drawn as its label alone, here and in a list of descriptions.
 
 ```html
-<dl class="kn-value-list">
-  <div class="kn-value-list-item">
-    <dt data-kn-type="small">Opening hours</dt>
-    <dd class="kn-value-list-value">8–17</dd>
+<dl class="kz-value-list">
+  <div class="kz-value-list-item">
+    <dt data-konzilo-type="small">Opening hours</dt>
+    <dd class="kz-value-list-value">8–17</dd>
   </div>
 </dl>
 ```
@@ -781,7 +783,7 @@ A value may be a link, such as `tel:`, kept as written. An address alone in a va
 A list written under a value is drawn inside that value's `<dd>`, after its own words, as a list under a description is, above; the value's own words are drawn as with no list under them, a link alone and an address that may break too. The check has no reason for it, where the same under a figure's note is `note-list`, since a note is one line of text (***built* 2026-12-15**, issue #77).
 
 ```html
-<dd class="kn-value-list-value">8–17
+<dd class="kz-value-list-value">8–17
   <ul><li>Weekdays</li><li>Saturdays until 14</li></ul>
 </dd>
 ```
@@ -807,14 +809,14 @@ A list written under a value is drawn inside that value's `<dd>`, after its own 
 
 ### `type="logos"`
 
-**Markup.** Each item an image, or an image that is a link, whose `alt` names it. The intro's first block is the band's label where it is a line of text, and names the list; what else the intro holds stands in `.kn-logos-intro` between the label and the logos, drawn as written, a heading at its level (Rules for every directive, What stands where a label is written). An item with no image is drawn as its words; what an item holds beside its image would be left out, which the check refuses on the item, `logo-more-than-picture`.
+**Markup.** Each item an image, or an image that is a link, whose `alt` names it. The intro's first block is the band's label where it is a line of text, and names the list; what else the intro holds stands in `.kz-logos-intro` between the label and the logos, drawn as written, a heading at its level (Rules for every directive, What stands where a label is written). An item with no image is drawn as its words; what an item holds beside its image would be left out, which the check refuses on the item, `logo-more-than-picture`.
 
 ```html
-<div class="kn-logos">
-  <p class="kn-logos-label" id="logos-1" data-kn-type="label">Trusted by</p>
-  <ul class="kn-logos-list" role="list" aria-labelledby="logos-1">
-    <li><span class="kn-logo kn-one-color" style="--kn-one-color-shape: url(&quot;…&quot;)"><img src="…" alt="A name"></span></li>
-    <li><a href="…"><span class="kn-logo kn-one-color" style="--kn-one-color-shape: url(&quot;…&quot;)"><img src="…" alt="Another name"></span></a></li>
+<div class="kz-logos">
+  <p class="kz-logos-label" id="logos-1" data-konzilo-type="label">Trusted by</p>
+  <ul class="kz-logos-list" role="list" aria-labelledby="logos-1">
+    <li><span class="kz-logo kz-one-color" style="--kz-one-color-shape: url(&quot;…&quot;)"><img src="…" alt="A name"></span></li>
+    <li><a href="…"><span class="kz-logo kz-one-color" style="--kz-one-color-shape: url(&quot;…&quot;)"><img src="…" alt="Another name"></span></a></li>
   </ul>
 </div>
 ```
@@ -822,19 +824,19 @@ A list written under a value is drawn inside that value's `<dd>`, after its own 
 With more in the intro than its label, a paragraph or an eyebrow first and a heading after it, and with a heading first, which is no label:
 
 ```html
-<div class="kn-logos">
-  <p class="kn-logos-label" id="logos-1" data-kn-type="label">Trusted by</p>
-  <div class="kn-logos-intro"><h3 id="those-who-plant">Those who plant</h3><p>…</p></div>
-  <ul class="kn-logos-list" role="list" aria-labelledby="logos-1">…</ul>
+<div class="kz-logos">
+  <p class="kz-logos-label" id="logos-1" data-konzilo-type="label">Trusted by</p>
+  <div class="kz-logos-intro"><h3 id="those-who-plant">Those who plant</h3><p>…</p></div>
+  <ul class="kz-logos-list" role="list" aria-labelledby="logos-1">…</ul>
 </div>
 
-<div class="kn-logos">
-  <div class="kn-logos-intro"><h3 id="trusted-by">Trusted by</h3></div>
-  <ul class="kn-logos-list" role="list">…</ul>
+<div class="kz-logos">
+  <div class="kz-logos-intro"><h3 id="trusted-by">Trusted by</h3></div>
+  <ul class="kz-logos-list" role="list">…</ul>
 </div>
 ```
 
-Each logo is its `<img>` as the core writes it, in the span of a one-colour picture, `oneColor(source, { class: 'kn-logo' })` (`symbol="item"`, which brought it), whose shape is `narrowestVersion(src, srcset, least)`: the narrowest of the core's versions that covers the widest the design draws the logo at, at density 2, 576 px in a list (four times 4.5rem) and 512 px in a hero (16rem), or the widest where none does, or the `src` where there are no versions, as for an SVG (the assistant's choice, 2026-11-30, for the owner to veto: a card's symbol takes the narrowest of all, which a logo, drawn up to four times as wide, would blur on a screen of density 2, and the widest would fetch a large file for a photo only to tell it apart). Without an address, or with one relative to the page, the span is a plain `.kn-logo`, and the picture is drawn as its file. The span is written whatever the design's choice, so the HTML is the same for both and only the stylesheet reads it.
+Each logo is its `<img>` as the core writes it, in the span of a one-colour picture, `oneColor(source, { class: 'kz-logo' })` (`symbol="item"`, which brought it), whose shape is `narrowestVersion(src, srcset, least)`: the narrowest of the core's versions that covers the widest the design draws the logo at, at density 2, 576 px in a list (four times 4.5rem) and 512 px in a hero (16rem), or the widest where none does, or the `src` where there are no versions, as for an SVG (the assistant's choice, 2026-11-30, for the owner to veto: a card's symbol takes the narrowest of all, which a logo, drawn up to four times as wide, would blur on a screen of density 2, and the widest would fetch a large file for a photo only to tell it apart). Without an address, or with one relative to the page, the span is a plain `.kz-logo`, and the picture is drawn as its file. The span is written whatever the design's choice, so the HTML is the same for both and only the stylesheet reads it.
 
 **Markdown.**
 
@@ -851,9 +853,9 @@ Trusted by
 
 **Read from content.** *(CSS)* The logos stand in a band under their label (owner, 2026-11-10). At the top level, the list stands in a section of its own (The body of a page). A logo is almost twice as high on a wide screen as it was, 4.5rem, and 2.5rem in the narrowest window, between them following the window as space does, at most four times as wide as high (the owner's wish, 2026-11-12; the measures are the assistant's). A section that holds nothing but a logos list stands as far from the band before it as from the band after it (the owner, 2026-11-12): beside a band of its own colour it takes the band space on that side, where a run of bands would leave only its smaller space, `:is(X + L)` and `L:has(+ X)` for each Surface X, since a strip of logos under its small label does not read as a section's start; after a Hero of its colour, which keeps its end space, it adds none of its own. ***Subsumed* 2026-11-25 (issue #30):** two bands on one background now share one band's space, or each keeps its own round the design's hairline (page.md, point 3), which gives a band of logos the same space on both sides, so `logos.css` no longer has rules of its own for it (the assistant's choice).
 
-**The colours of the logos** *(design)*. ***Settled* by the owner, 2026-11-29, issue #9, for a list's logos and a hero's logo alike (issue #2 folded in):** the design chooses, in the design tool and the design file, between logos in one colour and logos as their files have them, and one colour is the default, for a design file that does not say, since a dark logo is lost on a dark band. The design's `logos.colors` is `one` or `own`, which the core CSS writes as `--kn-logos-colors` and `logos.css` reads by a style query, so no site writes it, as the tabs' line and the picture's side are read. In one colour each logo is drawn by its own shape, the mechanism of a card's symbol (`one-color.css`), filled with `text` of the Surface it stands on, `.kn-logo`'s `color`, in both Modes, over a hero's picture behind it too; a picture with no transparency, such as a photo, is drawn as it is. In its own colours the fill and the masks are put away (`content: none` on the fill, `mask-image: none` on the `<img>`), and the page is drawn as it was before the span, byte for byte, which `test/logos.test.js` holds. Each logo keeps its alternative text, its link and its box: the span is as wide and as high as the `<img>`, whose rules stand as they were, in a list as wide as at most four times the logos' height. In forced colours the fill is the system's text colour, and in print it prints, as a symbol's does. Not taken (the owner, 2026-11-29): drawing the design's own light and dark logos in a hero, which holds only where the logo is the site's own, and a dark variant an editor uploads, which the core's image model would have to hold. ***Built* 2026-11-30, issue #9;** the assistant's choices, for the owner to veto: the key and its values, `logos.colors` with `one` and `own`, spelt `color` as every identifier is (names.md); the control's label, Logos, with In one colour and In their own colours, on the tool's Sections page; and `text` rather than `text-muted`, so a logo reads as the name it is and not as a footnote, and the hero's logo as strong as its heading.
+**The colours of the logos** *(design)*. ***Settled* by the owner, 2026-11-29, issue #9, for a list's logos and a hero's logo alike (issue #2 folded in):** the design chooses, in the design tool and the design file, between logos in one colour and logos as their files have them, and one colour is the default, for a design file that does not say, since a dark logo is lost on a dark band. The design's `logos.colors` is `one` or `own`, which the core CSS writes as `--kz-logos-colors` and `logos.css` reads by a style query, so no site writes it, as the tabs' line and the picture's side are read. In one colour each logo is drawn by its own shape, the mechanism of a card's symbol (`one-color.css`), filled with `text` of the Surface it stands on, `.kz-logo`'s `color`, in both Modes, over a hero's picture behind it too; a picture with no transparency, such as a photo, is drawn as it is. In its own colours the fill and the masks are put away (`content: none` on the fill, `mask-image: none` on the `<img>`), and the page is drawn as it was before the span, byte for byte, which `test/logos.test.js` holds. Each logo keeps its alternative text, its link and its box: the span is as wide and as high as the `<img>`, whose rules stand as they were, in a list as wide as at most four times the logos' height. In forced colours the fill is the system's text colour, and in print it prints, as a symbol's does. Not taken (the owner, 2026-11-29): drawing the design's own light and dark logos in a hero, which holds only where the logo is the site's own, and a dark variant an editor uploads, which the core's image model would have to hold. ***Built* 2026-11-30, issue #9;** the assistant's choices, for the owner to veto: the key and its values, `logos.colors` with `one` and `own`, spelt `color` as every identifier is (names.md); the control's label, Logos, with In one colour and In their own colours, on the tool's Sections page; and `text` rather than `text-muted`, so a logo reads as the name it is and not as a footnote, and the hero's logo as strong as its heading.
 
-**The colours where a logo stands** *(Markdown)*. ***Settled* by the owner, 2026-11-30, issue #52:** the default stays the design's `logos.colors`, as long as an editor can easily keep a logo's colours where it stands, since a campaign page whose hero holds the site's own logo would otherwise show it white over the hero's picture, unless every list of logos on the site took its colours too. A list of logos takes `colors`, and a hero `logoColors` (`hero`), each `one` or `own`, and left out the design's choice holds, the HTML exactly as before, byte for byte. Given, the list is `<div class="kn-logos" data-kn-colors="own">`, and `logos.css` sets `--kn-logos-colors` to the value on it, or on a hero's `.kn-logo`, so the one style query above decides for its logos as for every other: a picture with no transparency is drawn as its file under either value, and forced colours and print are as they are. Another list on the same page keeps the design's choice. `colors` belongs to a list of logos alone: the core refuses another value by the declaration, and the checks refuse `colors` on a list of any other type or of none, since it would be dropped. The header's and the footer's logos keep the design's own as their files have them, and a card's symbol keeps the accent. ***Built* 2026-11-30, issue #52;** the assistant's choices, for the owner to veto: the attributes' names in camelCase, `logoColors` where the issue wrote `logo-colors`, since the core names every attribute so and refuses a declaration with a hyphen; `data-kn-colors` on the hero's `.kn-logo` and on the list's `.kn-logos`, read by setting the design's custom property there; the labels, Logo's colours and Logos' colours; and the refusals, "An opening's logo is drawn in one colour, one, or in its own colours, as its file has them, own, not {value}. Leave it out for the design's own.", "A styled list of logos draws them in one colour, one, or in their own colours, as their files have them, own, not {value}. Leave it out for the design's own." and "Only a styled list of logos takes colours, so colors="own" would be dropped. Leave it out, or make the list's type logos."
+**The colours where a logo stands** *(Markdown)*. ***Settled* by the owner, 2026-11-30, issue #52:** the default stays the design's `logos.colors`, as long as an editor can easily keep a logo's colours where it stands, since a campaign page whose hero holds the site's own logo would otherwise show it white over the hero's picture, unless every list of logos on the site took its colours too. A list of logos takes `colors`, and a hero `logoColors` (`hero`), each `one` or `own`, and left out the design's choice holds, the HTML exactly as before, byte for byte. Given, the list is `<div class="kz-logos" data-konzilo-colors="own">`, and `logos.css` sets `--kz-logos-colors` to the value on it, or on a hero's `.kz-logo`, so the one style query above decides for its logos as for every other: a picture with no transparency is drawn as its file under either value, and forced colours and print are as they are. Another list on the same page keeps the design's choice. `colors` belongs to a list of logos alone: the core refuses another value by the declaration, and the checks refuse `colors` on a list of any other type or of none, since it would be dropped. The header's and the footer's logos keep the design's own as their files have them, and a card's symbol keeps the accent. ***Built* 2026-11-30, issue #52;** the assistant's choices, for the owner to veto: the attributes' names in camelCase, `logoColors` where the issue wrote `logo-colors`, since the core names every attribute so and refuses a declaration with a hyphen; `data-konzilo-colors` on the hero's `.kz-logo` and on the list's `.kz-logos`, read by setting the design's custom property there; the labels, Logo's colours and Logos' colours; and the refusals, "An opening's logo is drawn in one colour, one, or in its own colours, as its file has them, own, not {value}. Leave it out for the design's own.", "A styled list of logos draws them in one colour, one, or in their own colours, as their files have them, own, not {value}. Leave it out for the design's own." and "Only a styled list of logos takes colours, so colors="own" would be dropped. Leave it out, or make the list's type logos."
 
 ```markdown
 :::list{type="logos" colors="own"}
@@ -865,22 +867,22 @@ Our partners
 :::
 ```
 
-**Behaviour.** None. **Component.** New: Logos; the part `.kn-logo`, a one-colour picture (issue #9).
+**Behaviour.** None. **Component.** New: Logos; the part `.kz-logo`, a one-colour picture (issue #9).
 
 ### `type="actions"`
 
 **Markup.** Each item a link and nothing else; the one in bold is the main action. The intro is a label. An item with no link is drawn as its words. A button is drawn from the link's words alone, so what an item holds beside them would be left out, words beside the link, a further link, a picture in the link and a list under the item, which the check refuses on the item, `action-more-than-link`. A mark on the words, round the link or within it, such as emphasis, is no more than the link: the button shows the words without it, and the check has no reason for it.
 
 ```html
-<ul class="kn-actions" role="list">
-  <li><a class="kn-action" href="…" data-kn-main>Get started</a></li>
-  <li><a class="kn-action" href="…">Read more</a></li>
-  <li><a class="kn-action" href="https://www.linkedin.com/…" data-kn-service="linkedin"><svg class="kn-icon" …>…</svg><span class="kn-action-label">LinkedIn</span></a></li>
+<ul class="kz-actions" role="list">
+  <li><a class="kz-action" href="…" data-konzilo-main>Get started</a></li>
+  <li><a class="kz-action" href="…">Read more</a></li>
+  <li><a class="kz-action" href="https://www.linkedin.com/…" data-konzilo-service="linkedin"><svg class="kz-icon" …>…</svg><span class="kz-action-label">LinkedIn</span></a></li>
 </ul>
 ```
 
-- `data-kn-main` marks the bold link, each one that is written in bold as a whole, the bold round the link or all the link's words in bold: one main action is the design's intent, and the check has no reason for a second. Bold on a part of a link's words is a mark on the label, which a button does not draw, and marks no main action.
-- A link `serviceOf` knows carries `data-kn-service`, its icon from `iconHtml(icon)` and its text in `.kn-action-label`.
+- `data-konzilo-main` marks the bold link, each one that is written in bold as a whole, the bold round the link or all the link's words in bold: one main action is the design's intent, and the check has no reason for a second. Bold on a part of a link's words is a mark on the label, which a button does not draw, and marks no main action.
+- A link `serviceOf` knows carries `data-konzilo-service`, its icon from `iconHtml(icon)` and its text in `.kz-action-label`.
 
 **Markdown.** The main action is the link in bold, the strong around the link:
 
@@ -898,7 +900,7 @@ Our partners
 
 - The main action is a filled button and the others outlined (owner, 2026-11-10).
 - A link to a known service is drawn as its icon, its text kept for a screen reader; where every action is one, they stand as a row of icons.
-- A lone main action right after a series, `:is(.kn-cards, .kn-cards-nav, .kn-timeline, .kn-reasons, .kn-post-list) + .kn-actions:has(> li:only-child > [data-kn-main])`, shows more of the series, drawn as such. *(Corrected 2026-11-10: cards that lead on, `.kn-cards-nav`, are a series here too.)*
+- A lone main action right after a series, `:is(.kz-cards, .kz-cards-nav, .kz-timeline, .kz-reasons, .kz-post-list) + .kz-actions:has(> li:only-child > [data-konzilo-main])`, shows more of the series, drawn as such. *(Corrected 2026-11-10: cards that lead on, `.kz-cards-nav`, are a series here too.)*
 - In a hero, in a section's head and in a card, the actions take the place the part gives them.
 
 **Behaviour.** None. **Component.** New: Actions, drawn with Button's recipes; Link Group stays for sites outside Konzilo.
@@ -910,16 +912,16 @@ Our partners
 **Markup.** Key Figures: each item a figure, the bold text it begins with the value, the rest of its words the label, and a sub-item, where it has one, the note. The label stands before the value in document order. The intro is a label. An item is drawn as it is written: one that begins with no bold as a label alone, one of a value alone with an empty label, and each further sub-item as a further note. A note is one line of text, so a list under a note would be left out, which the check refuses on the note, `note-list`.
 
 ```html
-<p data-kn-type="label">In numbers</p>
-<dl class="kn-key-figures">
-  <div class="kn-key-figures-item">
-    <dt data-kn-type="small">gardens planted</dt>
-    <dd class="kn-key-figures-value" data-kn-type="heading-1">120</dd>
+<p data-konzilo-type="label">In numbers</p>
+<dl class="kz-key-figures">
+  <div class="kz-key-figures-item">
+    <dt data-konzilo-type="small">gardens planted</dt>
+    <dd class="kz-key-figures-value" data-konzilo-type="heading-1">120</dd>
   </div>
-  <div class="kn-key-figures-item">
-    <dt data-kn-type="small">years in the trade</dt>
-    <dd class="kn-key-figures-value" data-kn-type="heading-1">15</dd>
-    <dd class="kn-key-figures-note" data-kn-type="small">Since the first bed in 2011.</dd>
+  <div class="kz-key-figures-item">
+    <dt data-konzilo-type="small">years in the trade</dt>
+    <dd class="kz-key-figures-value" data-konzilo-type="heading-1">15</dd>
+    <dd class="kz-key-figures-note" data-konzilo-type="small">Since the first bed in 2011.</dd>
   </div>
 </dl>
 ```
@@ -959,38 +961,38 @@ In numbers
 
 **Read from content.** *(CSS)* A box in place of the bullet, item by item, wherever body text stands: in a section, a card, a fact box, a tab and an article.
 
-**Behaviour.** None. **Component.** Body Text, through `konzilo.css`, which already styles them in `.kn-body-text`.
+**Behaviour.** None. **Component.** Body Text, through `konzilo.css`, which already styles them in `.kz-body-text`.
 
 ## `cards`
 
-**Markup.** A series is a Card Grid with the class `kn-cards`, its cards Cards. The intro stands before it as written.
+**Markup.** A series is a Card Grid with the class `kz-cards`, its cards Cards. The intro stands before it as written.
 
 ```html
-<div class="kn-card-grid kn-cards">
-  <article class="kn-card" data-kn-surface="raised">                    <!-- a link as a whole -->
-    <img class="kn-card-picture" src="…" alt="…">
-    <p class="kn-card-eyebrow" data-kn-type="label">An eyebrow</p>
-    <h3 class="kn-card-heading" data-kn-type="heading-5"><a class="kn-card-link" href="…">A heading</a></h3>
-    <p class="kn-card-text" data-kn-type="small">Its text.</p>
+<div class="kz-card-grid kz-cards">
+  <article class="kz-card" data-konzilo-surface="raised">                    <!-- a link as a whole -->
+    <img class="kz-card-picture" src="…" alt="…">
+    <p class="kz-card-eyebrow" data-konzilo-type="label">An eyebrow</p>
+    <h3 class="kz-card-heading" data-konzilo-type="heading-5"><a class="kz-card-link" href="…">A heading</a></h3>
+    <p class="kz-card-text" data-konzilo-type="small">Its text.</p>
   </article>
-  <article class="kn-card">                                             <!-- open -->
-    <h3 class="kn-card-heading" data-kn-type="heading-5">An office</h3>
-    <p class="kn-card-text" data-kn-type="small">12 Example Street</p>
-    <p class="kn-card-text" data-kn-type="small"><a href="tel:+442079460000" data-kn-contact="phone">+44 20 7946 0000</a></p>
+  <article class="kz-card">                                             <!-- open -->
+    <h3 class="kz-card-heading" data-konzilo-type="heading-5">An office</h3>
+    <p class="kz-card-text" data-konzilo-type="small">12 Example Street</p>
+    <p class="kz-card-text" data-konzilo-type="small"><a href="tel:+442079460000" data-konzilo-contact="phone">+44 20 7946 0000</a></p>
     <ul>…</ul>
   </article>
-  <article class="kn-card" data-kn-surface="tint">                       <!-- an action among cards without -->
-    <h3 class="kn-card-heading" data-kn-type="heading-5">Something else?</h3>
-    <p class="kn-card-text" data-kn-type="small">…</p>
-    <ul class="kn-actions" role="list">…</ul>
+  <article class="kz-card" data-konzilo-surface="tint">                       <!-- an action among cards without -->
+    <h3 class="kz-card-heading" data-konzilo-type="heading-5">Something else?</h3>
+    <p class="kz-card-text" data-konzilo-type="small">…</p>
+    <ul class="kz-actions" role="list">…</ul>
   </article>
 </div>
 ```
 
-- An item's picture is `.kn-card-picture`, first in the card; its eyebrows are `.kn-card-eyebrow`; its paragraphs `.kn-card-text`; lists, actions and the rest stand as written.
-- **A link as a whole:** where the heading holds a link and the card holds no other link, that link is `.kn-card-link` and the card takes `surfaceOf('link-card', ground)`.
+- An item's picture is `.kz-card-picture`, first in the card; its eyebrows are `.kz-card-eyebrow`; its paragraphs `.kz-card-text`; lists, actions and the rest stand as written.
+- **A link as a whole:** where the heading holds a link and the card holds no other link, that link is `.kz-card-link` and the card takes `surfaceOf('link-card', ground)`.
 - **An action card:** a card that holds actions, in a series where some card holds none, takes `surfaceOf('action-card', ground)`.
-- **A number or an address:** a paragraph whose only content is one link, for which `contactOf(href, text)` gives a kind, carries it on the link as `data-kn-contact`; an address may break after its `@` and before each full stop, `<wbr>`.
+- **A number or an address:** a paragraph whose only content is one link, for which `contactOf(href, text)` gives a kind, carries it on the link as `data-konzilo-contact`; an address may break after its `@` and before each full stop, `<wbr>`.
 
 **Markdown.**
 
@@ -1024,20 +1026,20 @@ A card begins at its heading, and what stands before the first heading is the in
 - A card is open, with the design's hairline, unless it is a link as a whole, which stands on its plate and lifts on hover (owner, 2026-11-10): its heading is underlined and, where it casts a shadow, it rises a hair with its shadow following, while a mark that it leads on, such as the arrow of `type="navigation"`, stays still (owner, 2026-11-12; components.md, The owner's review of a site built with the components).
 - All card series are drawn alike (owner, 2026-11-10), post lists and "Read more" too.
 - A number or an address has the design's look for them; "Call us" stays an ordinary link.
-- Cards in an accordion make the section denser, `.kn-accordion .kn-cards`.
+- Cards in an accordion make the section denser, `.kz-accordion .kz-cards`.
 
 **Behaviour.** None.
 
-**Component.** Card and Card Grid. New: the class `kn-cards`, the part `.kn-card-symbol` drawn as a one-colour picture (`symbol="item"` and `symbol="heading"`) and the readings above.
+**Component.** Card and Card Grid. New: the class `kz-cards`, the part `.kz-card-symbol` drawn as a one-colour picture (`symbol="item"` and `symbol="heading"`) and the readings above.
 
 ### `markers` with a numbering: steps
 
 **Markup.** Steps are a timeline, numbered from the first level of `markers`, by `markerAttributes(markers, 1, true)`. `picture` and `symbol` do not go with it.
 
 ```html
-<ol class="kn-timeline" data-kn-numbering="decimal">
-  <li class="kn-timeline-item">
-    <h3 class="kn-timeline-heading" data-kn-type="heading-5">We talk</h3>
+<ol class="kz-timeline" data-konzilo-numbering="decimal">
+  <li class="kz-timeline-item">
+    <h3 class="kz-timeline-heading" data-konzilo-type="heading-5">We talk</h3>
     <p>…</p>
   </li>
 </ol>
@@ -1068,9 +1070,9 @@ Over coffee, about your garden.
 **Markup.** Steps are a timeline, as numbered steps are, with no number: each step's heading stands where its number would, as its mark, and what follows the heading is the step. The heading keeps its element and level, as the editor wrote it, so the outline and a screen reader read each mark as a heading; only its look and place are the mark's, so it takes the heading-6 recipe of the number it stands for. `picture` and `symbol` do not go with it.
 
 ```html
-<ol class="kn-timeline" data-kn-marker="heading">
-  <li class="kn-timeline-item">
-    <h3 class="kn-timeline-heading" data-kn-type="heading-6">2011</h3>
+<ol class="kz-timeline" data-konzilo-marker="heading">
+  <li class="kz-timeline-item">
+    <h3 class="kz-timeline-heading" data-konzilo-type="heading-6">2011</h3>
     <p>The first bed, behind the shed.</p>
   </li>
 </ol>
@@ -1098,22 +1100,22 @@ An intro before the first heading stands before the timeline, as with numbered s
 
 **Behaviour.** None. **Component.** Timeline, with the heading as its mark (`timeline.css`).
 
-*The assistant's choices, 2026-11-30, for the owner to veto:* the timeline says that it is marked by its headings with `data-kn-marker="heading"`, not with a value of `data-kn-numbering`, since `markers.css` reads every numbering as a counter style; the heading takes `data-kn-type="heading-6"`, the number's recipe, in place of numbered steps' `heading-5`, so the mark looks as a number does; and the checks refused a step with a picture or a gallery, which the step, words under its mark, was to have no place for, as the brief asked. ***Superseded* 2026-12-14:** a picture in such a step is drawn among its words, as in a numbered step, so the check has no reason for it (The checks, above). `picture` and `symbol` are still refused, at each setting, since a step has no picture behind its text and no symbol, and each would be dropped.
+*The assistant's choices, 2026-11-30, for the owner to veto:* the timeline says that it is marked by its headings with `data-konzilo-marker="heading"`, not with a value of `data-konzilo-numbering`, since `markers.css` reads every numbering as a counter style; the heading takes `data-konzilo-type="heading-6"`, the number's recipe, in place of numbered steps' `heading-5`, so the mark looks as a number does; and the checks refused a step with a picture or a gallery, which the step, words under its mark, was to have no place for, as the brief asked. ***Superseded* 2026-12-14:** a picture in such a step is drawn among its words, as in a numbered step, so the check has no reason for it (The checks, above). `picture` and `symbol` are still refused, at each setting, since a step has no picture behind its text and no symbol, and each would be dropped.
 
 ### `markers` with a check or a cross, no pictures: reasons
 
 **Markup.** Where no item has a picture and the series has neither `picture`, `symbol` nor a `type`:
 
 ```html
-<ul class="kn-reasons" role="list" data-kn-sign="check">
-  <li class="kn-reason">
-    <h3 class="kn-reason-heading" data-kn-type="heading-5">A reason</h3>
+<ul class="kz-reasons" role="list" data-konzilo-sign="check">
+  <li class="kz-reason">
+    <h3 class="kz-reason-heading" data-konzilo-type="heading-5">A reason</h3>
     <p>…</p>
   </li>
 </ul>
 ```
 
-With pictures, the series stays cards, `<div class="kn-card-grid kn-cards" data-kn-sign="check">`.
+With pictures, the series stays cards, `<div class="kz-card-grid kz-cards" data-konzilo-sign="check">`.
 
 **Read from content.** *(CSS)* The mark before each heading, in reasons and in signed cards alike, drawn without an image.
 
@@ -1124,31 +1126,31 @@ With pictures, the series stays cards, `<div class="kn-card-grid kn-cards" data-
 **Markup.** Cards that lead on, under their label: a `<nav>` named by its label, which is the intro's first block where that is a line of text (What names the landmark, below), the series a list, every card a Card of the `link` variant whose heading's link is its only link. Words beside the link in a heading are drawn as written, and the link is still the card's. The check refuses what would keep a card from leading on as a whole: a heading with no link, `navigation-no-link`, whose card would have its arrow and lead nowhere; a heading with more than one, `navigation-heading-links`, whose further links would lie under the card's own; and a link anywhere else in the card, `navigation-further-link`, on the place that holds it, with which the card is no link as a whole, since a link cannot hold another. Drawn all the same, such a card is drawn with no link over it, whichever block holds the further link, its eyebrow, a table, a quotation's source, a footnote's mark and an embed among them, so that each link in it can be followed, and only the words of its heading lead on.
 
 ```html
-<nav class="kn-cards-nav" aria-labelledby="navigation-1">
-  <div class="kn-cards-label" id="navigation-1"><p data-kn-type="label">Where next</p></div>
-  <ul class="kn-card-grid kn-cards" role="list">
-    <li><article class="kn-card" data-kn-variant="link" data-kn-surface="raised">
-      <h3 class="kn-card-heading" data-kn-type="heading-5"><a class="kn-card-link" href="…">A page</a></h3>
-      <p class="kn-card-text" data-kn-type="small">…</p>
-      <svg class="kn-icon kn-card-arrow" …>…</svg>                     <!-- iconHtml('arrow-right', 'kn-card-arrow') -->
+<nav class="kz-cards-nav" aria-labelledby="navigation-1">
+  <div class="kz-cards-label" id="navigation-1"><p data-konzilo-type="label">Where next</p></div>
+  <ul class="kz-card-grid kz-cards" role="list">
+    <li><article class="kz-card" data-konzilo-variant="link" data-konzilo-surface="raised">
+      <h3 class="kz-card-heading" data-konzilo-type="heading-5"><a class="kz-card-link" href="…">A page</a></h3>
+      <p class="kz-card-text" data-konzilo-type="small">…</p>
+      <svg class="kz-icon kz-card-arrow" …>…</svg>                     <!-- iconHtml('arrow-right', 'kz-card-arrow') -->
     </article></li>
   </ul>
 </nav>
 ```
 
-The intro's first block is the label where it is a line of text. What else the intro holds stands in `.kn-cards-intro` between the label and the cards, drawn as written (Rules for every directive, What stands where a label is written):
+The intro's first block is the label where it is a line of text. What else the intro holds stands in `.kz-cards-intro` between the label and the cards, drawn as written (Rules for every directive, What stands where a label is written):
 
 ```html
-<nav class="kn-cards-nav" aria-labelledby="navigation-1">
-  <div class="kn-cards-label" id="navigation-1"><p data-kn-type="label">Where next</p></div>
-  <div class="kn-cards-intro"><p>…</p><ul>…</ul></div>
-  <ul class="kn-card-grid kn-cards" role="list">…</ul>
+<nav class="kz-cards-nav" aria-labelledby="navigation-1">
+  <div class="kz-cards-label" id="navigation-1"><p data-konzilo-type="label">Where next</p></div>
+  <div class="kz-cards-intro"><p>…</p><ul>…</ul></div>
+  <ul class="kz-card-grid kz-cards" role="list">…</ul>
 </nav>
 ```
 
-Without a label, where there is no intro or its first block is no line of text, such as a quotation, the `<nav>` has no `.kn-cards-label` and no `aria-labelledby`.
+Without a label, where there is no intro or its first block is no line of text, such as a quotation, the `<nav>` has no `.kz-cards-label` and no `aria-labelledby`.
 
-**What names the landmark.** A `<nav>` is a navigation landmark, and a page has the header's already, so each further one takes a name that tells them apart (APG, Landmark Regions). The label names it, by `aria-labelledby`, where the intro's first block is a line of text. Where the intro opens with anything else, a quotation, a list or a picture, there is no label to take the name from, and the `<nav>` takes an `aria-label` in the site's language, the page's context's word `seeAlso`, "See also" by default, as a table of contents with no label takes `contents`: `<nav class="kn-cards-nav" aria-label="See also">`. Before issue #78 any intro named the cards, so without this such an intro would have taken a name away (2026-12-15, after the review of the issue). With no intro at all the `<nav>` has no name, as it had none before: the issue holds cards with no intro to what 0.33.0 drew, to the byte, so naming those too is the owner's to choose (the assistant's choices, which the owner may veto: the word, the established one over a list of onward references, in Swedish *Se även*, and that cards with no intro stay as they were).
+**What names the landmark.** A `<nav>` is a navigation landmark, and a page has the header's already, so each further one takes a name that tells them apart (APG, Landmark Regions). The label names it, by `aria-labelledby`, where the intro's first block is a line of text. Where the intro opens with anything else, a quotation, a list or a picture, there is no label to take the name from, and the `<nav>` takes an `aria-label` in the site's language, the page's context's word `seeAlso`, "See also" by default, as a table of contents with no label takes `contents`: `<nav class="kz-cards-nav" aria-label="See also">`. Before issue #78 any intro named the cards, so without this such an intro would have taken a name away (2026-12-15, after the review of the issue). With no intro at all the `<nav>` has no name, as it had none before: the issue holds cards with no intro to what 0.33.0 drew, to the byte, so naming those too is the owner's to choose (the assistant's choices, which the owner may veto: the word, the established one over a list of onward references, in Swedish *Se även*, and that cards with no intro stay as they were).
 
 Cards that lead on take no `markers`, which the check refuses at the setting, `navigation-markers`: drawn all the same, the markers are left out with a warning, and each card is a link card (***built* 2026-11-30**, after the review of the integration branch).
 
@@ -1172,27 +1174,27 @@ What each plan holds.
 
 ***Built* 2026-11-30** (issue #49; the owner settled on 2026-11-29 that people's cards are a type of `cards`, each card a person).
 
-**Markup.** People's cards: a series as for cards, every card a Card of the `person` variant. Its picture is the portrait, its heading the name, which is never a link over the card, and its paragraphs its text, the first the role. A paragraph whose only content is one link, for which `contactOf(href, text)` gives a kind, is a contact: the contacts stand together in `.kn-card-contacts`, where the first of them is written, each an item holding its link as written, with the Icon of its kind, `mail` or `phone`, before its words, an address breaking as in a card. The intro stands before the series as written.
+**Markup.** People's cards: a series as for cards, every card a Card of the `person` variant. Its picture is the portrait, its heading the name, which is never a link over the card, and its paragraphs its text, the first the role. A paragraph whose only content is one link, for which `contactOf(href, text)` gives a kind, is a contact: the contacts stand together in `.kz-card-contacts`, where the first of them is written, each an item holding its link as written, with the Icon of its kind, `mail` or `phone`, before its words, an address breaking as in a card. The intro stands before the series as written.
 
 ```html
-<div class="kn-card-grid kn-cards">
-  <article class="kn-card" data-kn-variant="person">
-    <img class="kn-card-picture" src="…" alt="Anna in the greenhouse">
-    <h3 class="kn-card-heading" data-kn-type="heading-5">Anna Lind</h3>
-    <p class="kn-card-text" data-kn-type="small">Head gardener</p>
-    <ul class="kn-card-contacts" data-kn-type="small">
-      <li><a href="mailto:anna@example.com"><svg class="kn-icon" …>…</svg>anna@<wbr>example<wbr>.com</a></li>   <!-- iconHtml('mail') -->
-      <li><a href="tel:+442079460000"><svg class="kn-icon" …>…</svg>+44 20 7946 0000</a></li>               <!-- iconHtml('phone') -->
+<div class="kz-card-grid kz-cards">
+  <article class="kz-card" data-konzilo-variant="person">
+    <img class="kz-card-picture" src="…" alt="Anna in the greenhouse">
+    <h3 class="kz-card-heading" data-konzilo-type="heading-5">Anna Lind</h3>
+    <p class="kz-card-text" data-konzilo-type="small">Head gardener</p>
+    <ul class="kz-card-contacts" data-konzilo-type="small">
+      <li><a href="mailto:anna@example.com"><svg class="kz-icon" …>…</svg>anna@<wbr>example<wbr>.com</a></li>   <!-- iconHtml('mail') -->
+      <li><a href="tel:+442079460000"><svg class="kz-icon" …>…</svg>+44 20 7946 0000</a></li>               <!-- iconHtml('phone') -->
     </ul>
   </article>
-  <article class="kn-card" data-kn-variant="person">
-    <h3 class="kn-card-heading" data-kn-type="heading-5">Erik Berg</h3>
-    <p class="kn-card-text" data-kn-type="small">Designer</p>
+  <article class="kz-card" data-konzilo-variant="person">
+    <h3 class="kz-card-heading" data-konzilo-type="heading-5">Erik Berg</h3>
+    <p class="kz-card-text" data-konzilo-type="small">Designer</p>
   </article>
 </div>
 ```
 
-- A contact's link carries no `data-kn-contact`, since a person's contacts are ordinary links, not a card's key fact. A link whose words are no number or address, such as "Call Anna", stays a paragraph of the card's text.
+- A contact's link carries no `data-konzilo-contact`, since a person's contacts are ordinary links, not a card's key fact. A link whose words are no number or address, such as "Call Anna", stays a paragraph of the card's text.
 - In the live preview each contact's item keeps its paragraph's mark; the list around them is drawn for no block and has none.
 - A person's card takes no Surface: it is open, with the design's hairline, or its portrait in its place, as Card's `person` variant without one. An action card among cards without takes `surfaceOf('action-card', ground)` as in any series.
 
@@ -1224,14 +1226,14 @@ A card's picture is its own written before its heading or after it, as for cards
 
 ### `picture="behind"`
 
-**Markup.** `data-kn-picture="behind"` on the series; each card with a picture takes `surfaceOf('behind-card', ground)`, whatever else it is.
+**Markup.** `data-konzilo-picture="behind"` on the series; each card with a picture takes `surfaceOf('behind-card', ground)`, whatever else it is.
 
 ```html
-<div class="kn-card-grid kn-cards" data-kn-picture="behind">
-  <article class="kn-card" data-kn-surface="picture-dark">
-    <img class="kn-card-picture" src="…" alt="…">
-    <h3 class="kn-card-heading" data-kn-type="heading-5"><a class="kn-card-link" href="…">A heading</a></h3>
-    <p class="kn-card-text" data-kn-type="small">…</p>
+<div class="kz-card-grid kz-cards" data-konzilo-picture="behind">
+  <article class="kz-card" data-konzilo-surface="picture-dark">
+    <img class="kz-card-picture" src="…" alt="…">
+    <h3 class="kz-card-heading" data-konzilo-type="heading-5"><a class="kz-card-link" href="…">A heading</a></h3>
+    <p class="kz-card-text" data-konzilo-type="small">…</p>
   </article>
 </div>
 ```
@@ -1242,18 +1244,18 @@ A card's picture is its own written before its heading or after it, as for cards
 
 ### `symbol="item"` and `symbol="heading"`
 
-**Markup.** `data-kn-symbol` on the series. A card's picture is then a symbol in `.kn-card-symbol`: by the card, first in it, for `item`; in the heading, before its words, for `heading`. A card with no picture has no symbol, and is drawn as written.
+**Markup.** `data-konzilo-symbol` on the series. A card's picture is then a symbol in `.kz-card-symbol`: by the card, first in it, for `item`; in the heading, before its words, for `heading`. A card with no picture has no symbol, and is drawn as written.
 
 ```html
-<div class="kn-card-grid kn-cards" data-kn-symbol="heading">
-  <article class="kn-card">
-    <h3 class="kn-card-heading" data-kn-type="heading-5"><span class="kn-card-symbol kn-one-color" style="--kn-one-color-shape: url(&quot;…&quot;)"><img src="…" alt=""></span>A heading</h3>
-    <p class="kn-card-text" data-kn-type="small">…</p>
+<div class="kz-card-grid kz-cards" data-konzilo-symbol="heading">
+  <article class="kz-card">
+    <h3 class="kz-card-heading" data-konzilo-type="heading-5"><span class="kz-card-symbol kz-one-color" style="--kz-one-color-shape: url(&quot;…&quot;)"><img src="…" alt=""></span>A heading</h3>
+    <p class="kz-card-text" data-konzilo-type="small">…</p>
   </article>
 </div>
 ```
 
-The symbol is the image as the core writes it, an `<img>`, its alternative text empty, since it is decorative beside the heading that names the card. The core writes every image so, an SVG as it was uploaded and any other picture as WebP, and never inlines one. The span round it is a one-colour picture, `oneColor(source, { class: 'kn-card-symbol' })` from `src/components/one-color.js`, also exported from `@kntnt/konzilo-design/directives`: the class `kn-one-color` and the custom property `--kn-one-color-shape`, the picture's address as a CSS `url()`, which the mask reads. The address is `narrowestVersion(src, srcset)`, the narrowest version in the core's `srcset`, or its `src` where it has none, as an SVG has not (the assistant's choice, 2026-11-30, for the owner to veto, where the brief said the `src`, which is the widest version: a symbol is drawn at most about 4rem wide, which the narrowest version the core makes, 360 px by default, covers at density 3, and a photo, drawn as it is, then fetches no 1600 px version only to be told apart). Without an address, or with one relative to the page, the span is a plain `.kn-card-symbol` and the picture is drawn as its file (No inline style, above). ***Built* 2026-11-30, issue #3** (settled by the owner, 2026-11-29: one mechanism, a CSS mask, for a card's symbol and for logos, with no SVG inlined, no file of the site's media read and the core unchanged). *(Corrected 2026-11-12, then built on 2026-11-30: this said the core writes small SVG files inline, which then follow the text's colour; it writes every image as an `<img>`, so until issue #3 a symbol kept its own colours.)*
+The symbol is the image as the core writes it, an `<img>`, its alternative text empty, since it is decorative beside the heading that names the card. The core writes every image so, an SVG as it was uploaded and any other picture as WebP, and never inlines one. The span round it is a one-colour picture, `oneColor(source, { class: 'kz-card-symbol' })` from `src/components/one-color.js`, also exported from `@kntnt/konzilo-design/directives`: the class `kz-one-color` and the custom property `--kz-one-color-shape`, the picture's address as a CSS `url()`, which the mask reads. The address is `narrowestVersion(src, srcset)`, the narrowest version in the core's `srcset`, or its `src` where it has none, as an SVG has not (the assistant's choice, 2026-11-30, for the owner to veto, where the brief said the `src`, which is the widest version: a symbol is drawn at most about 4rem wide, which the narrowest version the core makes, 360 px by default, covers at density 3, and a photo, drawn as it is, then fetches no 1600 px version only to be told apart). Without an address, or with one relative to the page, the span is a plain `.kz-card-symbol` and the picture is drawn as its file (No inline style, above). ***Built* 2026-11-30, issue #3** (settled by the owner, 2026-11-29: one mechanism, a CSS mask, for a card's symbol and for logos, with no SVG inlined, no file of the site's media read and the core unchanged). *(Corrected 2026-11-12, then built on 2026-11-30: this said the core writes small SVG files inline, which then follow the text's colour; it writes every image as an `<img>`, so until issue #3 a symbol kept its own colours.)*
 
 **Markdown.** Each card's picture, before or after its heading, is its symbol:
 
@@ -1271,31 +1273,31 @@ When and how deep.
 
 **Read from content.** *(CSS)* A symbol is shown whole, with its proportions, in a box the same on every card for its place, however large its file, at the start of the box, so at its right on a page written from right to left.
 
-A symbol is always drawn in the accent of the Surface its card stands on, in both Modes, by its own shape (the owner, 2026-11-29, issue #3; `one-color.css`). The span lays over the picture its `::before`, filled with `currentColor`, which `.kn-card-symbol` sets to `--kn-accent`, and masked by the picture: `mask-size: contain` at `--kn-one-color-position`, which the symbol sets to `left center` and, in right-to-left, `right center`, as the picture's own `object-position`. An SVG and a WebP or PNG with transparency become their shape in the accent; a picture of several colours becomes its outline in one, its details only where they are cut out of it. A picture with no transparency, such as a photo, would become a filled box, so it is drawn as it is. How it is told apart is the assistant's choice, 2026-11-30, for the owner to veto: by the picture's four corners, which the CSS reads with no script and no file of the site's media. Each corner is a mask layer of the same picture scaled to 10000% of the box's width at its own proportions, so that a corner of at most a hundredth of the picture alone covers the box, and an SVG of other proportions than the box is not letterboxed, which would make its corners transparent. Where all four corners are opaque, the `<img>` shows and the fill does not; where any of them is transparent, the fill shows and the `<img>` does not, its mask the four corners intersected and the fill's the picture less them, so the two are each other's complement and no edge of the file's colour shows beside the accent. A one-colour symbol touching all four corners of its file is so drawn as it is.
+A symbol is always drawn in the accent of the Surface its card stands on, in both Modes, by its own shape (the owner, 2026-11-29, issue #3; `one-color.css`). The span lays over the picture its `::before`, filled with `currentColor`, which `.kz-card-symbol` sets to `--kz-accent`, and masked by the picture: `mask-size: contain` at `--kz-one-color-position`, which the symbol sets to `left center` and, in right-to-left, `right center`, as the picture's own `object-position`. An SVG and a WebP or PNG with transparency become their shape in the accent; a picture of several colours becomes its outline in one, its details only where they are cut out of it. A picture with no transparency, such as a photo, would become a filled box, so it is drawn as it is. How it is told apart is the assistant's choice, 2026-11-30, for the owner to veto: by the picture's four corners, which the CSS reads with no script and no file of the site's media. Each corner is a mask layer of the same picture scaled to 10000% of the box's width at its own proportions, so that a corner of at most a hundredth of the picture alone covers the box, and an SVG of other proportions than the box is not letterboxed, which would make its corners transparent. Where all four corners are opaque, the `<img>` shows and the fill does not; where any of them is transparent, the fill shows and the `<img>` does not, its mask the four corners intersected and the fill's the picture less them, so the two are each other's complement and no edge of the file's colour shows beside the accent. A one-colour symbol touching all four corners of its file is so drawn as it is.
 
-The `<img>` stays in the page as the core wrote it, its alternative text its accessible name and an empty one decorative; the fill is a pseudo-element that takes no pointer. In forced colours the fill is the system's text colour, `currentColor` with `forced-color-adjust: preserve-parent-color`, so that it inherits the colour the browser forces on the span and is not itself made `Canvas` as a background would be (`none` where a browser lacks that value; WebKit forces no colours); in print the fill prints, `print-color-adjust: exact`, since a browser leaves backgrounds out by default (the assistant's choices, 2026-11-30, for the owner to veto: the symbol in the system's text colour rather than as its file, and in print in the accent rather than as its file). The mask is fetched beside the version the `<img>` takes from its `srcset`, often the same one; a browser fetches a mask in CORS mode, so a site that served its media from another origin without CORS would show no symbol (the core serves them from the site's own). Where the `style` is refused, the masks fall back to `--kn-one-color-whole` for the picture and `--kn-one-color-none` for the fill, so the picture shows as its file and no fill does.
+The `<img>` stays in the page as the core wrote it, its alternative text its accessible name and an empty one decorative; the fill is a pseudo-element that takes no pointer. In forced colours the fill is the system's text colour, `currentColor` with `forced-color-adjust: preserve-parent-color`, so that it inherits the colour the browser forces on the span and is not itself made `Canvas` as a background would be (`none` where a browser lacks that value; WebKit forces no colours); in print the fill prints, `print-color-adjust: exact`, since a browser leaves backgrounds out by default (the assistant's choices, 2026-11-30, for the owner to veto: the symbol in the system's text colour rather than as its file, and in print in the accent rather than as its file). The mask is fetched beside the version the `<img>` takes from its `srcset`, often the same one; a browser fetches a mask in CORS mode, so a site that served its media from another origin without CORS would show no symbol (the core serves them from the site's own). Where the `style` is refused, the masks fall back to `--kz-one-color-whole` for the picture and `--kz-one-color-none` for the fill, so the picture shows as its file and no fill does.
 
-**Behaviour.** None. **Component.** Card. New: the part `.kn-card-symbol`, and the one-colour picture, `.kn-one-color` and `oneColor`, a class and a helper of their own, which a logo takes too (`type="logos"`, built 2026-11-30, issue #9).
+**Behaviour.** None. **Component.** Card. New: the part `.kz-card-symbol`, and the one-colour picture, `.kz-one-color` and `oneColor`, a class and a helper of their own, which a logo takes too (`type="logos"`, built 2026-11-30, issue #9).
 
 ## `accordion`
 
 **Markup.** Accordion's markup, each item a `<details>` whose `<summary>` holds the item's heading, at its own level. The intro stands before it as written.
 
 ```html
-<div class="kn-accordion" data-kn-accordion-mode="single" data-kn-questions>
-  <details class="kn-accordion-item" name="accordion-1" open>
-    <summary class="kn-accordion-summary">
-      <h3 class="kn-accordion-label" data-kn-type="heading-6">How long does it take?</h3>
-      <svg class="kn-icon kn-accordion-chevron" …>…</svg>               <!-- iconHtml('chevron-down', 'kn-accordion-chevron') -->
+<div class="kz-accordion" data-konzilo-accordion-mode="single" data-konzilo-questions>
+  <details class="kz-accordion-item" name="accordion-1" open>
+    <summary class="kz-accordion-summary">
+      <h3 class="kz-accordion-label" data-konzilo-type="heading-6">How long does it take?</h3>
+      <svg class="kz-icon kz-accordion-chevron" …>…</svg>               <!-- iconHtml('chevron-down', 'kz-accordion-chevron') -->
     </summary>
-    <div class="kn-body-text kn-accordion-content">…</div>
+    <div class="kz-body-text kz-accordion-content">…</div>
   </details>
 </div>
 ```
 
 - `first="open"` writes `open` on the first item; `closed` and none write it on no item.
-- `expand="one"` writes `data-kn-accordion-mode="single"` and one `name`, unique on the page, on every item; `many` and none write `multiple` and no `name`.
-- `data-kn-questions` where `allQuestions` holds for the items' headings.
+- `expand="one"` writes `data-konzilo-accordion-mode="single"` and one `name`, unique on the page, on every item; `many` and none write `multiple` and no `name`.
+- `data-konzilo-questions` where `allQuestions` holds for the items' headings.
 
 **Markdown.**
 
@@ -1324,7 +1326,7 @@ Less than a dinner out.
 - **Its items:** every heading at the level of the first begins an item, and what follows, up to the next, is its own; what stands before the first belongs to none (`seriesItems()` in `src/directives/items.js`, `itemsOf()` in the core's `src/format/questions.js`).
 - **A question:** a heading whose text, trimmed, ends in a question mark, `?`, `？` or `؟` (`allQuestions()` in `src/directives/accordion.js`, `isQuestion()` in the core's). A heading's text is its plain text, without its anchor, which the core writes empty; a heading holds no image or footnote, which the core's rule data does not let it, so the two read the same text.
 
-Nothing else of the package changes: the accordion's look and markup, with and without `data-kn-questions`, are as they were, and no other directive says it holds questions and answers (the assistant's choices, 2026-12-07, which the owner may veto).
+Nothing else of the package changes: the accordion's look and markup, with and without `data-konzilo-questions`, are as they were, and no other directive says it holds questions and answers (the assistant's choices, 2026-12-07, which the owner may veto).
 
 **The standalone Accordion's questions** (issue #69, on the core's ADR 0090, from Konzilo 0.35.0). A page holds at most one `FAQPage`, with the questions of every component and directive on it, in the page's order (the owner, 2026-12-09). So `Accordion.astro` with `faq` and `items` writes no `FAQPage` of its own: it hands its questions to the core by the core's mark of a template's questions, which the core's `docs/site-design.md` names, a `<script type="application/ld+json" data-konzilo-questions>` holding an `FAQPage` of them, placed after the accordion. Once the page is drawn, the core takes every mark out and holds their questions with the body's in the page's one `FAQPage`: those of a mark drawn before the body first, then the body's, then the rest, each in the order the page shows them. A template that draws the Accordion before the page's body says so with `beforeBody`, which writes the mark's value `before-body`; without it, its questions follow the body's. Each item with a question is a `Question`, its question's text trimmed its `name` and its answer's text or HTML, as given, its `acceptedAnswer`'s `text`; an item whose question is empty is drawn but named in no `Question`, as the core's own `Questions` leaves it out; with no such item, or without `faq`, no script is written. The JSON's `<` is written `\u003c`, so no answer ends the script. Where no core takes the mark out, as in the gallery, it stays a plain `FAQPage`, the page's structured data as before. The accordion's look and markup are unchanged. A core before 0.35.0 leaves the mark where it stands, a second `FAQPage` beside its own, as the component's script was before.
 
@@ -1335,26 +1337,26 @@ The assistant's choices, 2026-12-09, which the owner may veto: the component wri
 **Markup.** An exclusive group of `<details>`, the first open: the intro's first block names the tabs where it is a line of text, each item's heading is a tab's `<summary>`, and what follows it the tab's panel, its headings raised a level.
 
 ```html
-<div class="kn-tabs" role="group" aria-labelledby="tabs-1">
-  <div class="kn-tabs-label" id="tabs-1"><p data-kn-type="label">Our plans</p></div>
-  <details class="kn-tabs-item" name="tabs-1" open>
-    <summary class="kn-tabs-tab">Small</summary>
-    <div class="kn-tabs-panel">
-      <div class="kn-tabs-text">…paragraphs, pictures…</div>
-      <div class="kn-tabs-parts">…an accordion, a list…</div>
+<div class="kz-tabs" role="group" aria-labelledby="tabs-1">
+  <div class="kz-tabs-label" id="tabs-1"><p data-konzilo-type="label">Our plans</p></div>
+  <details class="kz-tabs-item" name="tabs-1" open>
+    <summary class="kz-tabs-tab">Small</summary>
+    <div class="kz-tabs-panel">
+      <div class="kz-tabs-text">…paragraphs, pictures…</div>
+      <div class="kz-tabs-parts">…an accordion, a list…</div>
     </div>
   </details>
-  <details class="kn-tabs-item" name="tabs-1">
-    <summary class="kn-tabs-tab">Large</summary>
-    <div class="kn-tabs-panel">…in order…</div>
+  <details class="kz-tabs-item" name="tabs-1">
+    <summary class="kz-tabs-tab">Large</summary>
+    <div class="kz-tabs-panel">…in order…</div>
   </details>
 </div>
 ```
 
 - Every `<details>` of one tabs carries the same `name`, unique on the page, so the browser keeps one open; the first carries `open`.
-- What the intro holds beside its label stands in `.kn-tabs-intro`, between the label and the first tab, drawn as written: `<div class="kn-tabs-intro"><p>…</p><ul>…</ul></div>` (Rules for every directive, What stands where a label is written).
-- Without a label, where there is no intro or its first block is no line of text, such as a list, there is no `.kn-tabs-label`, no `role` and no `aria-labelledby`.
-- Where `panelParts` gives a grouping, the panel's blocks stand in `.kn-tabs-text` and `.kn-tabs-parts`; otherwise they stand directly in `.kn-tabs-panel`, in order.
+- What the intro holds beside its label stands in `.kz-tabs-intro`, between the label and the first tab, drawn as written: `<div class="kz-tabs-intro"><p>…</p><ul>…</ul></div>` (Rules for every directive, What stands where a label is written).
+- Without a label, where there is no intro or its first block is no line of text, such as a list, there is no `.kz-tabs-label`, no `role` and no `aria-labelledby`.
+- Where `panelParts` gives a grouping, the panel's blocks stand in `.kz-tabs-text` and `.kz-tabs-parts`; otherwise they stand directly in `.kz-tabs-panel`, in order.
 - A tab's heading keeps its block's mark on its `<summary>`.
 
 **Markdown.** A line of text first in the intro is the tabs' label; a heading under a tab is written a level below the tab's, and raised:
@@ -1386,7 +1388,7 @@ An acre, a shed and the tools for both.
 
 **Read from content.** *(CSS)* Each `<details>` gives way to its summary and its `::details-content`: the summaries stand in a row that wraps, as tabs, and the open panel takes the whole line under them; in right-to-left the row runs from the right. A tab's text and its components stand in two columns (owner, 2026-11-10), where the panel has both groups; a panel of anything else keeps its order in one column. A browser without `::details-content` draws each summary over its own panel, as an accordion. In print every panel shows under its tab's name.
 
-**The line across the tabs** (*(design)*, the owner, 2026-11-12; components.md, The owner's review of a site built with the components). The design's `tabs.rule-place` says where the rule across the whole width stands. `below`, the default: under the row of tabs, at the top of the open panel, the open tab's bar standing on it. `above`: between the label and the row of tabs, the open tab's bar lying on it, centred on the hairline, the panel following half the component gap below with no rule of its own, so a tab is drawn as a value under it is, a rule, a label and the content; each tab hangs from the rule, its corners round at its foot, and its fill under the pointer starts at the rule and leaves it whole. A row that wraps has the rule under its last line, or, above, a rule over each of its lines, across the whole width, so that an open tab on a later line has its bar on its own line (since 0.6.0, below). The lines of a row that wraps stand 0.5em apart under either choice, so the open tab's bar, at its foot or its head, lies nearer its own label than the label of a tab on the next line, and a row of one line stands as before. **The HTML is the same for both:** the generated core writes the choice on the root as `--kn-tabs-rule-place`, and `tabs.css` reads it by a style query, so a site writes nothing for it and changes nothing when the design does (the assistant's choice, as How the design reads content, above, has it for every look). A design file resolved before 0.5.0 has no `tabs`, and its tabs keep the rule below. A browser without `::details-content` reads the tabs as an accordion with the line under each tab, whichever the design chose.
+**The line across the tabs** (*(design)*, the owner, 2026-11-12; components.md, The owner's review of a site built with the components). The design's `tabs.rule-place` says where the rule across the whole width stands. `below`, the default: under the row of tabs, at the top of the open panel, the open tab's bar standing on it. `above`: between the label and the row of tabs, the open tab's bar lying on it, centred on the hairline, the panel following half the component gap below with no rule of its own, so a tab is drawn as a value under it is, a rule, a label and the content; each tab hangs from the rule, its corners round at its foot, and its fill under the pointer starts at the rule and leaves it whole. A row that wraps has the rule under its last line, or, above, a rule over each of its lines, across the whole width, so that an open tab on a later line has its bar on its own line (since 0.6.0, below). The lines of a row that wraps stand 0.5em apart under either choice, so the open tab's bar, at its foot or its head, lies nearer its own label than the label of a tab on the next line, and a row of one line stands as before. **The HTML is the same for both:** the generated core writes the choice on the root as `--kz-tabs-rule-place`, and `tabs.css` reads it by a style query, so a site writes nothing for it and changes nothing when the design does (the assistant's choice, as How the design reads content, above, has it for every look). A design file resolved before 0.5.0 has no `tabs`, and its tabs keep the rule below. A browser without `::details-content` reads the tabs as an accordion with the line under each tab, whichever the design chose.
 
 **Behaviour.** The browser's own, with no script (the assistant's choice, 2026-11-10, replacing `tabs.js`, by the owner's principle). A click, Enter or Space on a tab opens it and closes the others; a click on the open tab keeps it open, while Enter or Space on it closes it, as on any disclosure. Tab moves through the tabs in document order, each followed by what its open panel holds. **Given up:** the arrow keys, Home and End between tabs and the roving `tabindex` of the ARIA tabs pattern; a screen reader hears each tab as a disclosure, expanded or collapsed, not as a tab of a tab list. A link to something in a closed panel opens it, as the browser opens any `<details>` that holds a link's target.
 
@@ -1397,17 +1399,17 @@ An acre, a shed and the tools for both.
 **Markup.** A Reading Area whose Aside holds a sticky Aside Block with a following menu, and whose flow holds the items, each heading carrying its anchor. It stands in a section's body.
 
 ```html
-<div class="kn-reading-area" data-kn-side="start" data-kn-stack="before">
-  <div class="kn-reading-area-aside">
-    <aside class="kn-aside-block" data-kn-sticky="true">
-      <nav class="kn-toc" aria-labelledby="toc-1" data-kn-type="small" data-kn-follow>
-        <p class="kn-toc-label" id="toc-1" data-kn-type="heading-6">In depth</p>
+<div class="kz-reading-area" data-konzilo-side="start" data-konzilo-stack="before">
+  <div class="kz-reading-area-aside">
+    <aside class="kz-aside-block" data-konzilo-sticky="true">
+      <nav class="kz-toc" aria-labelledby="toc-1" data-konzilo-type="small" data-konzilo-follow>
+        <p class="kz-toc-label" id="toc-1" data-konzilo-type="heading-6">In depth</p>
         <ol role="list"><li><a href="#first-part">The first part</a></li><li><a href="#second-part">The second part</a></li></ol>
-        <script data-kn-polyfill="scroll-markers">…</script>
+        <script data-konzilo-polyfill="scroll-markers">…</script>
       </nav>
     </aside>
   </div>
-  <div class="kn-reading-area-flow">
+  <div class="kz-reading-area-flow">
     <h3 id="first-part">The first part</h3>
     <p>…</p>
     <h3 id="second-part">The second part</h3>
@@ -1440,15 +1442,15 @@ Words on the second part.
 
 One block before the first heading is the label, a line of text, and nothing else stands there. A paragraph, an eyebrow and small print are each such a line, drawn alike with their marks. A first block that is none of them, such as a list, a quotation or a picture, would be drawn as its words alone, and each further block would be left out, which the check refuses on that block, `label-not-paragraph` and `before-first-heading`.
 
-**Read from content.** *(CSS)* As Reading Area and Table of Contents. `data-kn-side="start"` puts the menu before the text. An Aside Block that begins with a table of contents has no rule above it, so the menu's label stands level with the text (the owner, 2026-11-12).
+**Read from content.** *(CSS)* As Reading Area and Table of Contents. `data-konzilo-side="start"` puts the menu before the text. An Aside Block that begins with a table of contents has no rule above it, so the menu's label stands level with the text (the owner, 2026-11-12).
 
 **Behaviour.** ***Decided* by the owner (2026-11-23, the remaining question settled 2026-11-25; issue #25):** the menu stands on a rail along its links, stays in view as Reading Area keeps its Aside, and marks the link of the section being read: the link in the text colour with an accent bar on the rail (`currentColor` in forced colours), only colours, so no line moves. It looks the same in Gecko, WebKit and Chromium, in both modes and on every Surface the Aside can take.
 
-- **Native first.** `scroll-target-group: auto` on `.kn-toc[data-kn-follow]` lets a browser with CSS scroll markers mark the link itself with `:target-current`, with no script: Chromium, as of 2026-11-25.
-- **A polyfill where a browser lacks them**, Firefox and WebKit as of 2026-11-25. `scroll-markers-polyfill.js` loads only where `CSS.supports('scroll-target-group: auto')` is false, by the loader that ends the menu, in the package's loader pattern (`data-kn-polyfill`, as the header's: header.md, How it is built, Polyfills), so it passes the Konzilo core's content security policy as they do (konzilo.md). It sets `aria-current="location"` on the link and nothing else, and the CSS draws that state exactly as it draws `:target-current`. Each state stands in a rule of its own, since a browser that does not know `:target-current` drops every selector of a rule naming it. It names the feature it stands in for, and is to be deleted once every engine has scroll markers.
+- **Native first.** `scroll-target-group: auto` on `.kz-toc[data-konzilo-follow]` lets a browser with CSS scroll markers mark the link itself with `:target-current`, with no script: Chromium, as of 2026-11-25.
+- **A polyfill where a browser lacks them**, Firefox and WebKit as of 2026-11-25. `scroll-markers-polyfill.js` loads only where `CSS.supports('scroll-target-group: auto')` is false, by the loader that ends the menu, in the package's loader pattern (`data-konzilo-polyfill`, as the header's: header.md, How it is built, Polyfills), so it passes the Konzilo core's content security policy as they do (konzilo.md). It sets `aria-current="location"` on the link and nothing else, and the CSS draws that state exactly as it draws `:target-current`. Each state stands in a rule of its own, since a browser that does not know `:target-current` drops every selector of a rule naming it. It names the feature it stands in for, and is to be deleted once every engine has scroll markers.
 - **Chromium's rule, not the draft's example.** The polyfill marks the link Chromium marks, by the rule of its `ScrollMarkerChooser`: a target stands where scrolling it into view takes the page, under the scroll padding, its scroll margin counted twice, as Chromium counts it (probably a fault of Chromium's, copied so that the two agree); positions within an eighth of the window of either end of the page are spread over that eighth, so that every link can be marked, the last ones too where the page cannot scroll to their headings; and of the last target at or above the scroll position and the first less than half a window below it, the nearer is marked, so the mark moves halfway between two headings. It follows the reader both ways. `test/following-menu.test.js` holds it to Chromium's own marker at every scroll position of a page, in steps of 7 to 13 px, down and up, at three widths, and holds Firefox and WebKit to the same links, moving within a pixel of where Chromium's do.
 - **No `aria-current` where the browser marks** (the owner, 2026-11-25): where the native marker works, no script runs, so only the polyfill exposes the state to assistive technology.
-- **Without script**, a browser without scroll markers marks nothing: the rail and its links, as before 2026-11-23. A Table of Contents without `data-kn-follow` is unchanged and loads nothing.
+- **Without script**, a browser without scroll markers marks nothing: the rail and its links, as before 2026-11-23. A Table of Contents without `data-konzilo-follow` is unchanged and loads nothing.
 - **Smooth scrolling.** Chromium moves the mark at once to where the scroll will end, and the polyfill moves it as the page scrolls; accepted as harmless (the owner, 2026-11-25).
 
 ***The assistant's choices, 2026-11-25:***
@@ -1459,30 +1461,30 @@ One block before the first heading is the label, a line of text, and nothing els
 - **A page that cannot scroll marks its last link**, as Chromium's source does.
 - **The test page is of blocks of a fixed height**, not text, so the three engines lay it out alike and their marks can be compared to the pixel.
 
-*Earlier:* No script (the owner's principle, 2026-11-10). The menu stands on a rail along its links and stays in view as Reading Area keeps its Aside, and nothing marks the section being read. ***Removed* by the owner, 2026-11-11, under his rule that a site behaves the same in Gecko, WebKit and Chromium:** the assistant's choice of 2026-11-10, `scroll-target-group: auto` on `.kn-toc[data-kn-follow]`, by which a browser with CSS scroll markers marked the link whose section was being read with `:target-current`, drawn as the rail's accent; only Chromium had them (Firefox 157 and Safari 27.2 had neither). *(Superseded by the owner, 2026-11-23, above: the scroll markers are back, and a polyfill makes the other engines mark alike, which meets the same rule.)*
+*Earlier:* No script (the owner's principle, 2026-11-10). The menu stands on a rail along its links and stays in view as Reading Area keeps its Aside, and nothing marks the section being read. ***Removed* by the owner, 2026-11-11, under his rule that a site behaves the same in Gecko, WebKit and Chromium:** the assistant's choice of 2026-11-10, `scroll-target-group: auto` on `.kz-toc[data-konzilo-follow]`, by which a browser with CSS scroll markers marked the link whose section was being read with `:target-current`, drawn as the rail's accent; only Chromium had them (Firefox 157 and Safari 27.2 had neither). *(Superseded by the owner, 2026-11-23, above: the scroll markers are back, and a polyfill makes the other engines mark alike, which meets the same rule.)*
 
-**Component.** Reading Area, Aside Block and Table of Contents, which gains `data-kn-follow`, with no runtime but the polyfill's loader (since 2026-11-25; until then with no runtime at all). `Toc.astro` hands the renderer the loader; Table of Contents writes it itself where it follows.
+**Component.** Reading Area, Aside Block and Table of Contents, which gains `data-konzilo-follow`, with no runtime but the polyfill's loader (since 2026-11-25; until then with no runtime at all). `Toc.astro` hands the renderer the loader; Table of Contents writes it itself where it follows.
 
 ## `choice`
 
 **Markup.** An exclusive group of `<details>`, none open: the intro names the answers; each item's heading is an answer's `<summary>`, and what follows it the answer's panel, its headings raised a level. A choice is meant to offer two answers or more, and one of a single answer is drawn as that answer.
 
 ```html
-<div class="kn-choice" role="group" aria-labelledby="choice-1">
-  <div class="kn-choice-label" id="choice-1"><p>Do you have an account?</p></div>
-  <details class="kn-choice-item" name="choice-1">
-    <summary class="kn-choice-answer" data-kn-surface="raised">Yes</summary>
-    <div class="kn-choice-panel" data-kn-surface="raised">…more than a form…</div>
+<div class="kz-choice" role="group" aria-labelledby="choice-1">
+  <div class="kz-choice-label" id="choice-1"><p>Do you have an account?</p></div>
+  <details class="kz-choice-item" name="choice-1">
+    <summary class="kz-choice-answer" data-konzilo-surface="raised">Yes</summary>
+    <div class="kz-choice-panel" data-konzilo-surface="raised">…more than a form…</div>
   </details>
-  <details class="kn-choice-item" name="choice-1">
-    <summary class="kn-choice-answer" data-kn-surface="raised">No</summary>
-    <div class="kn-choice-panel"><form class="konzilo-form" …>…</form></div>
+  <details class="kz-choice-item" name="choice-1">
+    <summary class="kz-choice-answer" data-konzilo-surface="raised">No</summary>
+    <div class="kz-choice-panel"><form class="konzilo-form" …>…</form></div>
   </details>
 </div>
 ```
 
 - Every `<details>` of one choice carries the same `name`, unique on the page; none carries `open`.
-- The intro stands as written in `.kn-choice-label`; without one there is no label, no `role` and no `aria-labelledby`.
+- The intro stands as written in `.kz-choice-label`; without one there is no label, no `role` and no `aria-labelledby`.
 - Every answer takes `surfaceOf('choice-answer', ground)`. A panel that holds more than a form takes `surfaceOf('choice-panel', ground)`; a panel of only a form takes none. A form in an answer is drawn through its slot by the site's form (The components, Items take blocks through slots; ***built* 2026-11-30**, issue #16).
 
 **Markdown.** The intro is the question; a heading under an answer is written a level below the answer's, and raised:
@@ -1517,13 +1519,13 @@ Start with a balcony: [see the small plan](/plans/small/).
 
 **Markup.** A label over a heading, in the heading's group:
 
-- in a hero's or a section's head: `<p class="kn-heading-group-eyebrow" data-kn-type="label">`, in the `hgroup`;
-- in a card: `<p class="kn-card-eyebrow" data-kn-type="label">`;
-- in a fact box: `<p class="kn-fact-box-label" data-kn-type="label">`, a plain label;
-- before a heading anywhere else, such as in a panel: the eyebrows and the heading in `<hgroup class="kn-heading-group">`, as in a head;
-- with no heading after it: `<p data-kn-type="label">`.
+- in a hero's or a section's head: `<p class="kz-heading-group-eyebrow" data-konzilo-type="label">`, in the `hgroup`;
+- in a card: `<p class="kz-card-eyebrow" data-konzilo-type="label">`;
+- in a fact box: `<p class="kz-fact-box-label" data-konzilo-type="label">`, a plain label;
+- before a heading anywhere else, such as in a panel: the eyebrows and the heading in `<hgroup class="kz-heading-group">`, as in a head;
+- with no heading after it: `<p data-konzilo-type="label">`.
 
-In a section's body, which the core draws, eyebrows right before a heading join it in `<hgroup class="kn-heading-group">` all the same, the section adding the classes (The components).
+In a section's body, which the core draws, eyebrows right before a heading join it in `<hgroup class="kz-heading-group">` all the same, the section adding the classes (The components).
 
 **Markdown.** Its words in brackets, on a line of their own, right before its heading:
 
@@ -1535,7 +1537,7 @@ In a section's body, which the core draws, eyebrows right before a heading join 
 
 ### `::small`
 
-**Markup.** `<p class="kn-fine-print" data-kn-type="small">`, where it stands.
+**Markup.** `<p class="kz-fine-print" data-konzilo-type="small">`, where it stands.
 
 **Markdown.**
 
@@ -1543,7 +1545,7 @@ In a section's body, which the core draws, eyebrows right before a heading join 
 ::small[Free for the first month, and you may stop whenever you like.]
 ```
 
-**Read from content.** *(CSS)* Under a hero's actions it is their note; after a form, `form + .kn-fine-print`, it is the form's terms, standing with the form; after a choice, `.kn-choice + .kn-fine-print`, it is the terms of the forms its answers hold, standing with it (the assistant's choice, 2026-11-10: the contract named only a form).
+**Read from content.** *(CSS)* Under a hero's actions it is their note; after a form, `form + .kz-fine-print`, it is the form's terms, standing with the form; after a choice, `.kz-choice + .kz-fine-print`, it is the terms of the forms its answers hold, standing with it (the assistant's choice, 2026-11-10: the contract named only a form).
 
 **Behaviour.** None. **Component.** New: Fine Print.
 
@@ -1552,17 +1554,17 @@ In a section's body, which the core draws, eyebrows right before a heading join 
 **Markup.** Breadcrumb Navigation's markup, its steps from the core's `breadcrumbs()` and its look from `breadcrumbProps(design.resolved.breadcrumbs, …)`:
 
 ```html
-<nav class="kn-breadcrumbs" aria-label="Breadcrumb" data-kn-type="small" data-kn-separator="slash" data-kn-home="word" data-kn-current="false" data-kn-narrow="trail">
+<nav class="kz-breadcrumbs" aria-label="Breadcrumb" data-konzilo-type="small" data-konzilo-separator="slash" data-konzilo-home="word" data-konzilo-current="false" data-konzilo-narrow="trail">
   <ol role="list">
-    <li><a href="/"><svg class="kn-icon kn-breadcrumbs-house" …>…</svg><span class="kn-breadcrumbs-label">Home</span></a></li>
-    <li><span class="kn-breadcrumbs-separator" aria-hidden="true"></span><a href="/guides/"><span class="kn-breadcrumbs-label">Guides</span></a></li>
-    <li><span class="kn-breadcrumbs-separator" aria-hidden="true"></span><span aria-current="page">This page</span></li>
+    <li><a href="/"><svg class="kz-icon kz-breadcrumbs-house" …>…</svg><span class="kz-breadcrumbs-label">Home</span></a></li>
+    <li><span class="kz-breadcrumbs-separator" aria-hidden="true"></span><a href="/guides/"><span class="kz-breadcrumbs-label">Guides</span></a></li>
+    <li><span class="kz-breadcrumbs-separator" aria-hidden="true"></span><span aria-current="page">This page</span></li>
   </ol>
 </nav>
 ```
 
-- The markup is Breadcrumbs.astro's, with the design's settings (components.md, How breadcrumbs show): `data-kn-separator`, `data-kn-home` and `data-kn-narrow` from `breadcrumbProps`, and the house, `iconHtml('house', 'kn-breadcrumbs-house')`, always first in the first step, shown only where `data-kn-home="icon"`, its word then kept for a screen reader. `aria-label` is the component's default, "Breadcrumb", or the same in the site's language. *(Corrected 2026-11-10: the example had "Breadcrumbs" and lacked the house and `data-kn-narrow`; the component, its test and the design's settings were right.)*
-- The page's own level is always the last item, kept in the markup, since the narrow form, the way up one level, counts from it. `data-kn-current` is the design's `current`, which says whether the trail ends with the page itself, whatever the core's setting for the page's type, by which the core marks the level `hidden` for its own Breadcrumbs (***settled* 2026-11-13**, the assistant's choice: the trail is the design's to show, as components.md's How breadcrumbs show has it, and one setting of the design's, not two, decides it; until then the core's hid the level wherever it was off, which is by default).
+- The markup is Breadcrumbs.astro's, with the design's settings (components.md, How breadcrumbs show): `data-konzilo-separator`, `data-konzilo-home` and `data-konzilo-narrow` from `breadcrumbProps`, and the house, `iconHtml('house', 'kz-breadcrumbs-house')`, always first in the first step, shown only where `data-konzilo-home="icon"`, its word then kept for a screen reader. `aria-label` is the component's default, "Breadcrumb", or the same in the site's language. *(Corrected 2026-11-10: the example had "Breadcrumbs" and lacked the house and `data-konzilo-narrow`; the component, its test and the design's settings were right.)*
+- The page's own level is always the last item, kept in the markup, since the narrow form, the way up one level, counts from it. `data-konzilo-current` is the design's `current`, which says whether the trail ends with the page itself, whatever the core's setting for the page's type, by which the core marks the level `hidden` for its own Breadcrumbs (***settled* 2026-11-13**, the assistant's choice: the trail is the design's to show, as components.md's How breadcrumbs show has it, and one setting of the design's, not two, decides it; until then the core's hid the level wherever it was off, which is by default).
 - A trail with no step but the start page left to show is none: nothing is written, so a hidden current level needs three levels for a trail.
 - The trail stands directly before the page's H1 (components.md, The H1, the trail and the hero's heading): first in the hero's text, where the editor writes it.
 - Its levels are the page's context's, as the core's `breadcrumbs(entry, Astro.url)` gives them; its first step's word is the start page's name there, and its name for a screen reader the context's word `breadcrumb`.
@@ -1573,26 +1575,26 @@ In a section's body, which the core draws, eyebrows right before a heading join 
 ::breadcrumbs
 ```
 
-**Read from content.** *(CSS)* `data-kn-current="false"` hides the last item. **Behaviour.** None. **Component.** Breadcrumb Navigation, which must count only the steps it shows when it decides there is no trail.
+**Read from content.** *(CSS)* `data-konzilo-current="false"` hides the last item. **Behaviour.** None. **Component.** Breadcrumb Navigation, which must count only the steps it shows when it decides there is no trail.
 
 ## `::post-list`
 
 The core lists the posts at each build and gives them to the presentation the site declares. `cards`, `featured` and `filtered` write teaser cards: a post's teaser image, its category over its teaser headline as a label, its teaser headline as the card's only link, and its teaser text. `rows` writes the same parts and the post's date as Content Loop's rows, and the documents a post names (`presentation="rows"`, below).
 
 ```html
-<article class="kn-card" data-kn-surface="raised">
-  <img class="kn-card-picture" src="…" alt="…">
-  <p class="kn-card-eyebrow" data-kn-type="label">A category</p>
-  <h3 class="kn-card-heading" data-kn-type="heading-5"><a class="kn-card-link" href="…">A teaser headline</a></h3>
-  <p class="kn-card-text" data-kn-type="small">A teaser text.</p>
+<article class="kz-card" data-konzilo-surface="raised">
+  <img class="kz-card-picture" src="…" alt="…">
+  <p class="kz-card-eyebrow" data-konzilo-type="label">A category</p>
+  <h3 class="kz-card-heading" data-konzilo-type="heading-5"><a class="kz-card-link" href="…">A teaser headline</a></h3>
+  <p class="kz-card-text" data-konzilo-type="small">A teaser text.</p>
 </article>
 ```
 
 A teaser card is a link as a whole, so it takes `surfaceOf('link-card', ground)`; a post of a type with no address is an open card, its headline no link.
 
 - **Its parts** (the assistant's choices, 2026-11-12): the picture is the post's teaser image, else its featured image, made by Astro's `getImage()` with `srcset` and `sizes`, in the widths and with the `sizes` of where the design draws it in its presentation, by the number of posts the list draws (konzilo.md, Images, A post list's teasers; issue #39, 2026-11-26), in the place the part around the list tells the presentation as it renders the list's slot, the prop `place` (issue #47), and where none tells it, in the widest place a list stands in, the section around the list writing the `sizes` of the place it stands in (issue #44); the label is the name of its category, else its eyebrow; the headline is its teaser headline, else its main headline, else its title; the text is the core's `ownSummary()`: its excerpt, else its teaser's text, else its standfirst.
-- **One post asked for** (***built* 2026-11-30**, issue #17, *decided* by the owner on 2026-11-29). A list whose `number` is 1, in `cards` or `featured`, writes `data-kn-number="1"` on its root, its card's heading as `heading-3`, and the card's eyebrow, heading and text together in `div.kn-card-body` after its picture. The presentation knows the number from the core's `list.number`, how many posts one page of the list asks for, which Konzilo 0.15.0 hands every presentation (***built* 2026-11-30**, issue #53): a list of `number="1"` draws so whatever it matches, one post or more. Where a core hands no `list.number`, as one before Konzilo 0.15.0, the presentation works it out from the core's `list.total` and pager: one post shown of more the list matches was asked for alone, and a list that matches one post in all, whose number nothing then tells, is drawn as before (konzilo.md, A post list's teasers, The one post a list asked for). A list that asked for more and found one in all draws so too (***built* 2026-12-02**, issue #59, the demo's triage of 2026-12-01 overruling issue #17's choice that it keep its column): nothing stands beside its teaser, so it fills its row. It found one where the core's `list.total`, every post it matches after its offset and what it leaves out, is 1, and where a core hands no total, where it shows one post on a list of one page (`foundOne()` in `teasers.js`). A lone teaser on the last of several pages of a list that asked for more, and `filtered`, keep the series' markup: the pages before it drew the series in its columns, and the last page goes on with them (*the assistant's choice*, 2026-12-02, which the owner may veto). The mark stays `data-kn-number="1"`, the number of posts the list draws as its whole, one asked for or one found, so a site's CSS and `seriesAt()` read it as before (*the assistant's choice*, 2026-12-02, which the owner may veto).
-- **One root.** Each presentation writes one `div.kn-post-list`, with its mark in the live preview. The core's pager, where the list has pages of its own, stands last in it, after the cards or the rows, as the core's `Pager.astro` writes it, from the pager's data. A list that matches nothing writes the list's text in it, `<p>`, and nothing else.
+- **One post asked for** (***built* 2026-11-30**, issue #17, *decided* by the owner on 2026-11-29). A list whose `number` is 1, in `cards` or `featured`, writes `data-konzilo-number="1"` on its root, its card's heading as `heading-3`, and the card's eyebrow, heading and text together in `div.kz-card-body` after its picture. The presentation knows the number from the core's `list.number`, how many posts one page of the list asks for, which Konzilo 0.15.0 hands every presentation (***built* 2026-11-30**, issue #53): a list of `number="1"` draws so whatever it matches, one post or more. Where a core hands no `list.number`, as one before Konzilo 0.15.0, the presentation works it out from the core's `list.total` and pager: one post shown of more the list matches was asked for alone, and a list that matches one post in all, whose number nothing then tells, is drawn as before (konzilo.md, A post list's teasers, The one post a list asked for). A list that asked for more and found one in all draws so too (***built* 2026-12-02**, issue #59, the demo's triage of 2026-12-01 overruling issue #17's choice that it keep its column): nothing stands beside its teaser, so it fills its row. It found one where the core's `list.total`, every post it matches after its offset and what it leaves out, is 1, and where a core hands no total, where it shows one post on a list of one page (`foundOne()` in `teasers.js`). A lone teaser on the last of several pages of a list that asked for more, and `filtered`, keep the series' markup: the pages before it drew the series in its columns, and the last page goes on with them (*the assistant's choice*, 2026-12-02, which the owner may veto). The mark stays `data-konzilo-number="1"`, the number of posts the list draws as its whole, one asked for or one found, so a site's CSS and `seriesAt()` read it as before (*the assistant's choice*, 2026-12-02, which the owner may veto).
+- **One root.** Each presentation writes one `div.kz-post-list`, with its mark in the live preview. The core's pager, where the list has pages of its own, stands last in it, after the cards or the rows, as the core's `Pager.astro` writes it, from the pager's data. A list that matches nothing writes the list's text in it, `<p>`, and nothing else.
 
 **Markdown,** the core's own: the presentation by its name, and its options after the list's attributes:
 
@@ -1605,19 +1607,19 @@ A teaser card is a link as a whole, so it takes `surfaceOf('link-card', ground)`
 **Markup.**
 
 ```html
-<div class="kn-post-list" data-kn-presentation="cards">
-  <div class="kn-card-grid kn-cards">…teaser cards…</div>
+<div class="kz-post-list" data-konzilo-presentation="cards">
+  <div class="kz-card-grid kz-cards">…teaser cards…</div>
 </div>
 ```
 
 **One post asked for.**
 
 ```html
-<div class="kn-post-list" data-kn-presentation="cards" data-kn-number="1">
-  <div class="kn-card-grid kn-cards">
-    <article class="kn-card" data-kn-surface="raised">
-      <img class="kn-card-picture" src="…" alt="…">
-      <div class="kn-card-body">…label, <h3 class="kn-card-heading" data-kn-type="heading-3">…</h3>, text…</div>
+<div class="kz-post-list" data-konzilo-presentation="cards" data-konzilo-number="1">
+  <div class="kz-card-grid kz-cards">
+    <article class="kz-card" data-konzilo-surface="raised">
+      <img class="kz-card-picture" src="…" alt="…">
+      <div class="kz-card-body">…label, <h3 class="kz-card-heading" data-konzilo-type="heading-3">…</h3>, text…</div>
     </article>
   </div>
 </div>
@@ -1630,16 +1632,16 @@ A teaser card is a link as a whole, so it takes `surfaceOf('link-card', ground)`
 **Markup.** The latest first, its heading larger, then the next two.
 
 ```html
-<div class="kn-post-list" data-kn-presentation="featured">
-  <div class="kn-featured">
-    <article class="kn-card" data-kn-surface="raised">…<h3 class="kn-card-heading" data-kn-type="heading-3">…</h3>…</article>
-    <article class="kn-card" data-kn-surface="raised">…</article>
-    <article class="kn-card" data-kn-surface="raised">…</article>
+<div class="kz-post-list" data-konzilo-presentation="featured">
+  <div class="kz-featured">
+    <article class="kz-card" data-konzilo-surface="raised">…<h3 class="kz-card-heading" data-konzilo-type="heading-3">…</h3>…</article>
+    <article class="kz-card" data-konzilo-surface="raised">…</article>
+    <article class="kz-card" data-konzilo-surface="raised">…</article>
   </div>
 </div>
 ```
 
-**Read from content.** *(CSS)* The first large, the next two small beside it; any further posts follow as the small ones. A list that asked for one post, or found one in all, writes `data-kn-number="1"` and draws its one teaser across its width as `presentation="cards"` does, its picture beside its words from 40rem and stacked under it (issues #17 and #59). The columns follow the list's own width: one under 32rem, two from 32rem, the latest across both, and three from 50rem, the latest over two columns and two rows. The latest post's picture and the others' are made in widths and `sizes` of their own, each in the place the part around the list tells the presentation (issue #47), and where none tells it, the widest each is drawn in any place a list stands in, the section around the list writing each the `sizes` of the place it stands in (konzilo.md, Images, A post list's teasers, The place it stands in). **Behaviour.** None. **Component.** Post List.
+**Read from content.** *(CSS)* The first large, the next two small beside it; any further posts follow as the small ones. A list that asked for one post, or found one in all, writes `data-konzilo-number="1"` and draws its one teaser across its width as `presentation="cards"` does, its picture beside its words from 40rem and stacked under it (issues #17 and #59). The columns follow the list's own width: one under 32rem, two from 32rem, the latest across both, and three from 50rem, the latest over two columns and two rows. The latest post's picture and the others' are made in widths and `sizes` of their own, each in the place the part around the list tells the presentation (issue #47), and where none tells it, the widest each is drawn in any place a list stands in, the section around the list writing each the `sizes` of the place it stands in (konzilo.md, Images, A post list's teasers, The place it stands in). **Behaviour.** None. **Component.** Post List.
 
 ### `presentation="rows"`
 
@@ -1648,16 +1650,16 @@ A teaser card is a link as a whole, so it takes `surfaceOf('link-card', ground)`
 **Markup.** Content Row's list and Content Row's markup, as `ContentRow.astro` writes it from the same parts (`teaserRow()`, which a test holds to the component), so a site that styles Content Loop's rows styles these.
 
 ```html
-<div class="kn-post-list" data-kn-presentation="rows">
-  <ul class="kn-content-items kn-content-rows" role="list">
-    <li class="kn-content-item">
-      <article class="kn-content-row" data-kn-image-ratio="3:2">
-        <a class="kn-content-picture" href="…" aria-hidden="true" tabindex="-1"><img src="…" srcset="…" sizes="…" alt="" …></a> <!-- with pictures="true" -->
-        <div class="kn-content-body">
-          <p class="kn-content-meta" data-kn-type="label" data-kn-meta="1" data-kn-separator="dot"><span class="kn-content-meta-item">A category</span></p>
-          <h3 class="kn-content-heading" data-kn-type="heading-5"><a class="kn-content-link" href="…">A teaser headline</a></h3>
-          <p class="kn-content-meta" data-kn-type="label" data-kn-meta="2" data-kn-separator="dot"><span class="kn-content-meta-item" data-kn-meta-kind="date"><time datetime="2026-10-05T08:00:00.000Z">5 October 2026</time></span></p>
-          <p class="kn-content-text" data-kn-type="small">A teaser text.</p>
+<div class="kz-post-list" data-konzilo-presentation="rows">
+  <ul class="kz-content-items kz-content-rows" role="list">
+    <li class="kz-content-item">
+      <article class="kz-content-row" data-konzilo-image-ratio="3:2">
+        <a class="kz-content-picture" href="…" aria-hidden="true" tabindex="-1"><img src="…" srcset="…" sizes="…" alt="" …></a> <!-- with pictures="true" -->
+        <div class="kz-content-body">
+          <p class="kz-content-meta" data-konzilo-type="label" data-konzilo-meta="1" data-konzilo-separator="dot"><span class="kz-content-meta-item">A category</span></p>
+          <h3 class="kz-content-heading" data-konzilo-type="heading-5"><a class="kz-content-link" href="…">A teaser headline</a></h3>
+          <p class="kz-content-meta" data-konzilo-type="label" data-konzilo-meta="2" data-konzilo-separator="dot"><span class="kz-content-meta-item" data-konzilo-meta-kind="date"><time datetime="2026-10-05T08:00:00.000Z">5 October 2026</time></span></p>
+          <p class="kz-content-text" data-konzilo-type="small">A teaser text.</p>
         </div>
       </article>
     </li>
@@ -1668,16 +1670,16 @@ A teaser card is a link as a whole, so it takes `surfaceOf('link-card', ground)`
 **A report with documents, its cover and its year** (issue #45), with `pictures="true" group="year"`:
 
 ```html
-<ul class="kn-content-items kn-content-rows" role="list">
-  <li class="kn-content-group" data-kn-content-group="2026" data-kn-type="small"><span>2026</span></li>
-  <li class="kn-content-item">
-    <article class="kn-content-row" data-kn-image-ratio="3:2">
-      <a class="kn-content-picture" href="…" aria-hidden="true" tabindex="-1" data-kn-cover><img src="…" srcset="…" sizes="…" alt="" …></a>
-      <div class="kn-content-body">
+<ul class="kz-content-items kz-content-rows" role="list">
+  <li class="kz-content-group" data-konzilo-content-group="2026" data-konzilo-type="small"><span>2026</span></li>
+  <li class="kz-content-item">
+    <article class="kz-content-row" data-konzilo-image-ratio="3:2">
+      <a class="kz-content-picture" href="…" aria-hidden="true" tabindex="-1" data-konzilo-cover><img src="…" srcset="…" sizes="…" alt="" …></a>
+      <div class="kz-content-body">
         …the headline, the date and the teaser text, as above…
-        <ul class="kn-content-documents" data-kn-type="small" role="list">
-          <li><a class="kn-content-document" href="/documents/prospectus-2026.pdf"><span class="kn-content-document-title">Prospectus</span> <span class="kn-content-file">PDF, 2.4 MB</span></a></li>
-          <li><a class="kn-content-document" href="/documents/supplement-2026.pdf"><span class="kn-content-document-title">Supplementary prospectus</span> <span class="kn-content-file">PDF, 0.8 MB</span></a></li>
+        <ul class="kz-content-documents" data-konzilo-type="small" role="list">
+          <li><a class="kz-content-document" href="/documents/prospectus-2026.pdf"><span class="kz-content-document-title">Prospectus</span> <span class="kz-content-file">PDF, 2.4 MB</span></a></li>
+          <li><a class="kz-content-document" href="/documents/supplement-2026.pdf"><span class="kz-content-document-title">Supplementary prospectus</span> <span class="kz-content-file">PDF, 0.8 MB</span></a></li>
         </ul>
       </div>
     </article>
@@ -1686,18 +1688,18 @@ A teaser card is a link as a whole, so it takes `surfaceOf('link-card', ground)`
 ```
 
 - **The date** is the post's `date` as `<time datetime>`, its moment in ISO form, in the page's language's words as the core's meta line writes a date, a long date, its day in the site's time zone: in the language the page's context is given, `designPage(Astro, { language })`, the core's `publicSite(Astro.url).languageTag`, British English where it is given none, in the zone it is given, `designPage(Astro, { timeZone })`, the core's `publicSite(Astro.url).timeZone`, UTC where it is given none, and the page's context's `words.date` where a site gives one (konzilo.md, The page's context; *fixed* 2026-12-01 with issue #45: it was British English on every page that gave no `words.date`; ***built* 2026-12-02**, issue #55: it was the day in UTC, so a post at 00:30 on 5 November in Stockholm said 5 November on its page and 4 November in a row). The moment in `datetime` stays in UTC. A post without a date has no second line.
-- **`pictures`**, an option the site declares as a toggle, off by default, `pictures="true"`. On, each row starts with the post's teaser picture, its teaser image else its featured image, small, linked as its heading is but hidden from a screen reader, which reads the heading, made by Astro's `getImage()` with `srcset` and `sizes` in the widths and `sizes` of where a row draws it, in the place the part around the list tells the presentation, and where none tells it, in the widest place a list stands in, the section around the list writing the `sizes` of the place it stands in, as for a card's (konzilo.md, A post list's teasers, In `rows`); a post without one gets Content Row's plate for a missing picture, `div.kn-content-picture[data-kn-placeholder]`. Off, a row has no picture element.
+- **`pictures`**, an option the site declares as a toggle, off by default, `pictures="true"`. On, each row starts with the post's teaser picture, its teaser image else its featured image, small, linked as its heading is but hidden from a screen reader, which reads the heading, made by Astro's `getImage()` with `srcset` and `sizes` in the widths and `sizes` of where a row draws it, in the place the part around the list tells the presentation, and where none tells it, in the widest place a list stands in, the section around the list writing the `sizes` of the place it stands in, as for a card's (konzilo.md, A post list's teasers, In `rows`); a post without one gets Content Row's plate for a missing picture, `div.kz-content-picture[data-konzilo-placeholder]`. Off, a row has no picture element.
 - **A post with no address** is a row with no link: its heading is text, and its picture, with `pictures`, stands in a `div`. Its documents are links all the same.
-- **Its documents** (***built* 2026-12-01**, issue #45, *settled* by the owner on 2026-11-30). A post of a type with a field of the kind `document` names documents of the core's document library, and the core hands each post in a list its `documents`, in the order its type declares those fields and each lists them, each as the core's `documentOf()` gives it: its address, title, type (`PDF`), size, size as a visitor reads it (`sizeText`, `2.4 MB`), page count and cover (the core's `docs/site-design.md`). Under its teaser text a row lists them in that order, `ul.kn-content-documents`, each a link straight to its file, `a.kn-content-document`, holding its title, `span.kn-content-document-title`, and after a space its type and size in `span.kn-content-file`, `PDF, 2.4 MB`, the words the core writes after a link to a document in a body, so that the link's accessible name says it is a file. One row per post, every document an equal link, so a company's share issue reads with its prospectus and its supplements. A post that names none is drawn as before. A list of a type with no address leads straight to its documents, its headline text.
-- **A document's cover.** With `pictures`, a post with no teaser picture of its own takes its first document's cover, made by Astro's `getImage()` from the cover's master, as a teaser picture is, its box marked `data-kn-cover`; a post with neither, or whose first document has no cover, gets the plate. A cover is drawn whole, upright at its own proportions, not cropped to the row's 3:2: as wide as a row's picture, 22% of the row, at least 5rem and at most 14rem, and as tall as its proportions make it, its page's edge a hairline inside it; and on a window of 24rem or less, where a picture stacks over its words, it stays beside them, smaller, at the column's least. Its `sizes` says that width in its place, which the section around the list writes too (konzilo.md, A post list's teasers, In `rows`).
-- **`group`**, an option the site declares as a choice of one value, off by default, `group="year"` (issue #45): the rows grouped by the year of each post's date, in the site's time zone, `designPage(Astro, { timeZone })`, as the core writes a post's date, UTC where the page's context is given none (issue #55: it was UTC, so a post at 00:30 on 1 January in Stockholm stood under the year before), each year's first row after Content Loop's group label, `li.kn-content-group[data-kn-content-group="2026"]`, in the order the list hands them, so a list by date reads its latest year first, and one oldest first its earliest. A post without a date, which a post of the core never is, starts no label and ends none, so the next post of the same year stands under the same label. **Only a list by date is grouped** (*the assistant's choice*, 2026-12-01, after the review of #45): the core hands a presentation no order of its list, so the presentation reads it from the years, each year in the site's time zone, and a list whose years do not each stand together, as one with `order="title"`, whose years come and go, 2026, 2025, 2026, and would label a year twice, is drawn ungrouped, with a warning that names `group="year"` and the list's order. Another value draws the rows ungrouped, with a warning, and the core refuses it where the site declares the option as a choice.
+- **Its documents** (***built* 2026-12-01**, issue #45, *settled* by the owner on 2026-11-30). A post of a type with a field of the kind `document` names documents of the core's document library, and the core hands each post in a list its `documents`, in the order its type declares those fields and each lists them, each as the core's `documentOf()` gives it: its address, title, type (`PDF`), size, size as a visitor reads it (`sizeText`, `2.4 MB`), page count and cover (the core's `docs/site-design.md`). Under its teaser text a row lists them in that order, `ul.kz-content-documents`, each a link straight to its file, `a.kz-content-document`, holding its title, `span.kz-content-document-title`, and after a space its type and size in `span.kz-content-file`, `PDF, 2.4 MB`, the words the core writes after a link to a document in a body, so that the link's accessible name says it is a file. One row per post, every document an equal link, so a company's share issue reads with its prospectus and its supplements. A post that names none is drawn as before. A list of a type with no address leads straight to its documents, its headline text.
+- **A document's cover.** With `pictures`, a post with no teaser picture of its own takes its first document's cover, made by Astro's `getImage()` from the cover's master, as a teaser picture is, its box marked `data-konzilo-cover`; a post with neither, or whose first document has no cover, gets the plate. A cover is drawn whole, upright at its own proportions, not cropped to the row's 3:2: as wide as a row's picture, 22% of the row, at least 5rem and at most 14rem, and as tall as its proportions make it, its page's edge a hairline inside it; and on a window of 24rem or less, where a picture stacks over its words, it stays beside them, smaller, at the column's least. Its `sizes` says that width in its place, which the section around the list writes too (konzilo.md, A post list's teasers, In `rows`).
+- **`group`**, an option the site declares as a choice of one value, off by default, `group="year"` (issue #45): the rows grouped by the year of each post's date, in the site's time zone, `designPage(Astro, { timeZone })`, as the core writes a post's date, UTC where the page's context is given none (issue #55: it was UTC, so a post at 00:30 on 1 January in Stockholm stood under the year before), each year's first row after Content Loop's group label, `li.kz-content-group[data-konzilo-content-group="2026"]`, in the order the list hands them, so a list by date reads its latest year first, and one oldest first its earliest. A post without a date, which a post of the core never is, starts no label and ends none, so the next post of the same year stands under the same label. **Only a list by date is grouped** (*the assistant's choice*, 2026-12-01, after the review of #45): the core hands a presentation no order of its list, so the presentation reads it from the years, each year in the site's time zone, and a list whose years do not each stand together, as one with `order="title"`, whose years come and go, 2026, 2025, 2026, and would label a year twice, is drawn ungrouped, with a warning that names `group="year"` and the list's order. Another value draws the rows ungrouped, with a warning, and the core refuses it where the site declares the option as a choice.
 - **Beyond that as the other presentations:** one root with its mark, the core's pager last, the list's text where nothing matches, and the number from the core's `list.number`; a list that asked for one post keeps its row, since a row is drawn the same whatever the number.
 
-***The assistant's choices*** (2026-12-01, issue #45, which the owner may veto): the documents' list is `small` type, each link the link's colour, underlined under the pointer and at a keyboard's focus, its type and size the muted text and kept on one line, and pointing at a document, or a document holding the focus by any means, a mouse's click among them, no longer marks the row's heading, which the row's other links do (*fixed* after the review: a document clicked kept the focus, and the row's `:focus-within` marked the heading once the pointer left); Content Summary takes the same list as `documents`, so `ContentRow.astro` writes the row as `teaserRow()` does, which a test holds, and Content Card takes none, since a card is a link as a whole; a cover links as the headline does, to the post, and in a `div` where the post has no address; a cover takes the first document's even where a later one has one and the first has none; and Content Summary's `.kn-content-file` paragraph keeps its line of its own while the same class on a span, in a row or after a body's link to a document, stays in its line of text (it was a flex box wherever it stood, which would have broken a body's line at the core's span).
+***The assistant's choices*** (2026-12-01, issue #45, which the owner may veto): the documents' list is `small` type, each link the link's colour, underlined under the pointer and at a keyboard's focus, its type and size the muted text and kept on one line, and pointing at a document, or a document holding the focus by any means, a mouse's click among them, no longer marks the row's heading, which the row's other links do (*fixed* after the review: a document clicked kept the focus, and the row's `:focus-within` marked the heading once the pointer left); Content Summary takes the same list as `documents`, so `ContentRow.astro` writes the row as `teaserRow()` does, which a test holds, and Content Card takes none, since a card is a link as a whole; a cover links as the headline does, to the post, and in a `div` where the post has no address; a cover takes the first document's even where a later one has one and the first has none; and Content Summary's `.kz-content-file` paragraph keeps its line of its own while the same class on a span, in a row or after a body's link to a document, stays in its line of text (it was a flex box wherever it stood, which would have broken a body's line at the core's span).
 
-***The assistant's choices*** (2026-11-30, which the owner may veto): the option is named `pictures`, a toggle, declared as `filtered` declares `filters`; the date is the post's `date`, in the words of `words.date`, the page's context's, since the package cannot read the page's language without the core; the heading is `h3` with `heading-5`, as a card's; the label carries no `data-kn-meta-kind`, since it may be an eyebrow rather than a category, and the date `date`; the row writes Content Row's markup itself rather than through the component, since every presentation writes its HTML in plain JavaScript, and a test renders `ContentRow.astro` from the same parts and holds the two equal; Content Row takes a picture's `srcset`, `sizes`, `width`, `height` and `decoding` for it.
+***The assistant's choices*** (2026-11-30, which the owner may veto): the option is named `pictures`, a toggle, declared as `filtered` declares `filters`; the date is the post's `date`, in the words of `words.date`, the page's context's, since the package cannot read the page's language without the core; the heading is `h3` with `heading-5`, as a card's; the label carries no `data-konzilo-meta-kind`, since it may be an eyebrow rather than a category, and the date `date`; the row writes Content Row's markup itself rather than through the component, since every presentation writes its HTML in plain JavaScript, and a test renders `ContentRow.astro` from the same parts and holds the two equal; Content Row takes a picture's `srcset`, `sizes`, `width`, `height` and `decoding` for it.
 
-**Read from content.** *(CSS)* Content Loop's rows (`content-loop.css`): each row on its own hairline, the picture at the start, 22% of the row, at least 5rem and at most 14rem, in its 3:2 box, the words beside it, and on a window of 24rem or less the picture stacked over the words as wide as the row, but a document's cover, which stays beside them, smaller. A year's label stands over its rows, the muted small text with a hairline after it to the row's end. In a section's body no margin of body text's lists stands between the rows (fixed with this issue: `.kn-body-text li` gave Content Loop's items 0.35em above and below). **Behaviour.** None. **Component.** Post List, of Content Row.
+**Read from content.** *(CSS)* Content Loop's rows (`content-loop.css`): each row on its own hairline, the picture at the start, 22% of the row, at least 5rem and at most 14rem, in its 3:2 box, the words beside it, and on a window of 24rem or less the picture stacked over the words as wide as the row, but a document's cover, which stays beside them, smaller. A year's label stands over its rows, the muted small text with a hairline after it to the row's end. In a section's body no margin of body text's lists stands between the rows (fixed with this issue: `.kz-body-text li` gave Content Loop's items 0.35em above and below). **Behaviour.** None. **Component.** Post List, of Content Row.
 
 **Markdown.**
 
@@ -1713,46 +1715,46 @@ A teaser card is a link as a whole, so it takes `surfaceOf('link-card', ground)`
 **Markup.**
 
 ```html
-<div class="kn-post-list" data-kn-presentation="filtered">
-  <form class="kn-visitor-filters" role="search" method="get" action="/search/">
+<div class="kz-post-list" data-konzilo-presentation="filtered">
+  <form class="kz-visitor-filters" role="search" method="get" action="/search/">
     <input type="hidden" name="type" value="article">                     <!-- with a search row: what the list settles -->
     <input type="hidden" name="category" value="guides">                  <!-- and what the page settles, on a term's page -->
-    <div class="kn-visitor-filter-panel">
-      <fieldset class="kn-visitor-filter-group"><legend>Category</legend>
-        <div class="kn-visitor-filter-toggles">
-          <label class="kn-pill"><input type="checkbox" name="category" value="guides" aria-controls="posts-1" data-kn-match="1-1">Guides</label>
-          <label class="kn-pill"><input type="checkbox" name="category" value="news" aria-controls="posts-1" data-kn-match="1-2">News</label>
+    <div class="kz-visitor-filter-panel">
+      <fieldset class="kz-visitor-filter-group"><legend>Category</legend>
+        <div class="kz-visitor-filter-toggles">
+          <label class="kz-pill"><input type="checkbox" name="category" value="guides" aria-controls="posts-1" data-konzilo-match="1-1">Guides</label>
+          <label class="kz-pill"><input type="checkbox" name="category" value="news" aria-controls="posts-1" data-konzilo-match="1-2">News</label>
         </div>
       </fieldset>
-      <fieldset class="kn-visitor-filter-group"><legend>Topic</legend>
-        <div class="kn-visitor-filter-toggles">
-          <label class="kn-pill"><input type="checkbox" name="topics" value="planning" aria-controls="posts-1" data-kn-match="2-1">Planning</label>
-          <label class="kn-pill"><input type="checkbox" name="topics" value="costs" aria-controls="posts-1" data-kn-match="2-2">Costs</label>
+      <fieldset class="kz-visitor-filter-group"><legend>Topic</legend>
+        <div class="kz-visitor-filter-toggles">
+          <label class="kz-pill"><input type="checkbox" name="topics" value="planning" aria-controls="posts-1" data-konzilo-match="2-1">Planning</label>
+          <label class="kz-pill"><input type="checkbox" name="topics" value="costs" aria-controls="posts-1" data-konzilo-match="2-2">Costs</label>
         </div>
       </fieldset>
-      <div class="kn-field kn-visitor-filter-search">
-        <label class="kn-field-label" for="posts-1-search">Search</label>
-        <div class="kn-visitor-filter-input"><svg class="kn-icon" …>…</svg><input class="kn-field-control" id="posts-1-search" name="q" type="search"></div>
+      <div class="kz-field kz-visitor-filter-search">
+        <label class="kz-field-label" for="posts-1-search">Search</label>
+        <div class="kz-visitor-filter-input"><svg class="kz-icon" …>…</svg><input class="kz-field-control" id="posts-1-search" name="q" type="search"></div>
       </div>
-      <button class="kn-button kn-visitor-filter-submit" type="submit" data-kn-variant="outline">Search</button>
+      <button class="kz-button kz-visitor-filter-submit" type="submit" data-konzilo-variant="outline">Search</button>
     </div>
-    <p class="kn-visitor-filter-count" data-kn-type="small">Showing 12 articles</p>
+    <p class="kz-visitor-filter-count" data-konzilo-type="small">Showing 12 articles</p>
   </form>
-  <div class="kn-card-grid kn-cards" id="posts-1">
-    <article class="kn-card" data-kn-surface="raised" data-kn-item data-kn-matches="1-1 2-1 2-2">…</article>
+  <div class="kz-card-grid kz-cards" id="posts-1">
+    <article class="kz-card" data-konzilo-surface="raised" data-konzilo-item data-konzilo-matches="1-1 2-1 2-2">…</article>
   </div>
 </div>
 ```
 
-- **A row of pills** is a `fieldset.kn-visitor-filter-group` with its `legend`, the taxonomy's name in the site's language, and a `.kn-visitor-filter-toggles` of pills. A pill is a checkbox in its label, `name` the taxonomy's query key, its own name (`category`, `topics`, or a site's own taxonomy's), and `value` the term's slug, with `aria-controls` the list's `id`. Its terms are those of every post the list matches, on every page, where the core gives them (its `list`), else those of the posts on the page; the terms with the most posts first, then by name, at most 24. *(Changed 2026-11-12, with the core: a taxonomy's query key is its own name, so `topics` where the example had `topic`.)*
+- **A row of pills** is a `fieldset.kz-visitor-filter-group` with its `legend`, the taxonomy's name in the site's language, and a `.kz-visitor-filter-toggles` of pills. A pill is a checkbox in its label, `name` the taxonomy's query key, its own name (`category`, `topics`, or a site's own taxonomy's), and `value` the term's slug, with `aria-controls` the list's `id`. Its terms are those of every post the list matches, on every page, where the core gives them (its `list`), else those of the posts on the page; the terms with the most posts first, then by name, at most 24. *(Changed 2026-11-12, with the core: a taxonomy's query key is its own name, so `topics` where the example had `topic`.)*
 - **Its legend** is the page's context's word for the taxonomy, "Category", "Topic" and "Author" by default, and another taxonomy's name.
-- **Keys.** A pill's `data-kn-match` is `g-v`: `g` the row's place among the rows of pills, from 1, and `v` the term's place in its row, from 1. A card's `data-kn-matches` holds the keys of all its terms, in every row, separated by spaces. `filterKeys`, `filterGroups` and `itemMatches` in `components/visitor-filters.js` give both at build, with the rows of pills as `toggles` in their order. The stylesheet knows 3 rows of 24 (`FILTER_GROUPS`, `FILTER_VALUES`).
-- **The search row** is Visitor Filters' search field, `.kn-field.kn-visitor-filter-search`, its `label` the site's word for search and its field `name="q"`, last among the rows, followed by the submit button with the site's word for search. Without a search row the button is the same with the site's word for show, and the stylesheet hides it.
+- **Keys.** A pill's `data-konzilo-match` is `g-v`: `g` the row's place among the rows of pills, from 1, and `v` the term's place in its row, from 1. A card's `data-konzilo-matches` holds the keys of all its terms, in every row, separated by spaces. `filterKeys`, `filterGroups` and `itemMatches` in `components/visitor-filters.js` give both at build, with the rows of pills as `toggles` in their order. The stylesheet knows 3 rows of 24 (`FILTER_GROUPS`, `FILTER_VALUES`).
+- **The search row** is Visitor Filters' search field, `.kz-field.kz-visitor-filter-search`, its `label` the site's word for search and its field `name="q"`, last among the rows, followed by the submit button with the site's word for search. Without a search row the button is the same with the site's word for show, and the stylesheet hides it.
 - **Where a search goes.** With a search row, the form's `action` is the site's search page, and the form begins with a hidden field for what the list itself settles, the posts' type as `type`, and on a term's page one for the term the page settles, by its taxonomy's query key, so that a search from a category's page searches only within that category. Without a search row the form has no hidden field and `action=""`. The search page and the type are the core's `list` where it gives them, else the page's context's `search` and `types`; a list that knows no search page leaves its search row out, saying so at the build.
 - **The count** is the core's total, over every page, where it gives it ("Showing 9 of 17 articles"), else the posts on the page ("Showing 9 articles"), in the page's context's words.
 - **What a page settles.** A term's page, which calls the presentation itself, gives it `settled: { taxonomy, term }`, and the core gives it the same, with `list`, from a version that has them.
 
-**Read from content.** *(CSS)* The rows over the cards, as Visitor Filters draws them: each row of pills spans the panel, the field of the search row stands up to 30rem wide with the button beside it, as high as the field, and under it in a panel of 15rem or less. **Behaviour.** No script (the owner's principle, 2026-11-10). With no pill checked every card shows; pills checked on one row show the cards with any of them, and pills on another row narrow those to the cards with one of that row's too, by CSS alone (components.md, Visitor Filters). A search sends the form, as an ordinary GET form, to the site's search page with `q`, every checked pill and the hidden fields, which answers with the posts that match all of them; nothing filters the cards as the visitor types, which would need a script. A form of pills alone needs no "Show", so the stylesheet hides it. The count is the server's: it stands while no pill differs from how the page was sent and steps aside once one does, since nothing can count again; it is no live region. A screen-reader user hears each pill's state as a checkbox, and the cards that do not match are `display: none`, so they leave the accessibility tree and reading on finds only the matching cards. The columns stay those of all the cards while pills narrow them (cards.css). **Component.** Post List, with Visitor Filters, which takes `hidden` for the hidden fields. ***Superseded* (the assistant's choice, 2026-11-10):** the pills were submit buttons with `aria-pressed`, the form carried `data-kn-for`, `data-kn-page-size` and `data-kn-count-text`, the count was a polite live region, a pagination place followed it, and each card carried `data-kn-filter` as JSON, all for `visitor-filters.js`, which is gone; the Konzilo core writes the markup above instead.
+**Read from content.** *(CSS)* The rows over the cards, as Visitor Filters draws them: each row of pills spans the panel, the field of the search row stands up to 30rem wide with the button beside it, as high as the field, and under it in a panel of 15rem or less. **Behaviour.** No script (the owner's principle, 2026-11-10). With no pill checked every card shows; pills checked on one row show the cards with any of them, and pills on another row narrow those to the cards with one of that row's too, by CSS alone (components.md, Visitor Filters). A search sends the form, as an ordinary GET form, to the site's search page with `q`, every checked pill and the hidden fields, which answers with the posts that match all of them; nothing filters the cards as the visitor types, which would need a script. A form of pills alone needs no "Show", so the stylesheet hides it. The count is the server's: it stands while no pill differs from how the page was sent and steps aside once one does, since nothing can count again; it is no live region. A screen-reader user hears each pill's state as a checkbox, and the cards that do not match are `display: none`, so they leave the accessibility tree and reading on finds only the matching cards. The columns stay those of all the cards while pills narrow them (cards.css). **Component.** Post List, with Visitor Filters, which takes `hidden` for the hidden fields. ***Superseded* (the assistant's choice, 2026-11-10):** the pills were submit buttons with `aria-pressed`, the form carried `data-konzilo-for`, `data-konzilo-page-size` and `data-konzilo-count-text`, the count was a polite live region, a pagination place followed it, and each card carried `data-konzilo-filter` as JSON, all for `visitor-filters.js`, which is gone; the Konzilo core writes the markup above instead.
 
 ## `::form`
 
@@ -1769,59 +1771,59 @@ An article's page is laid out by its fields, not by directives: an opening, the 
 **Markup.** A Hero, its picture the main image:
 
 ```html
-<section class="kn-band kn-hero kn-article-opening" …the design's hero attributes…>
-  <div class="kn-band-content kn-hero-content">
-    <div class="kn-hero-text">
-      <nav class="kn-breadcrumbs" …>…</nav>
-      <hgroup class="kn-heading-group">
-        <p class="kn-heading-group-eyebrow" data-kn-type="label">The eyebrow, or the category</p>
-        <h1 class="kn-heading-group-heading" data-kn-type="heading-1">The main headline</h1>
-        <p class="kn-heading-group-subheadline">The subheadline</p>
-        <p class="kn-heading-group-deck" data-kn-type="lead">The standfirst</p>
+<section class="kz-band kz-hero kz-article-opening" …the design's hero attributes…>
+  <div class="kz-band-content kz-hero-content">
+    <div class="kz-hero-text">
+      <nav class="kz-breadcrumbs" …>…</nav>
+      <hgroup class="kz-heading-group">
+        <p class="kz-heading-group-eyebrow" data-konzilo-type="label">The eyebrow, or the category</p>
+        <h1 class="kz-heading-group-heading" data-konzilo-type="heading-1">The main headline</h1>
+        <p class="kz-heading-group-subheadline">The subheadline</p>
+        <p class="kz-heading-group-deck" data-konzilo-type="lead">The standfirst</p>
       </hgroup>
-      <p class="kn-article-meta" data-kn-type="small">
-        <span class="kn-article-line">By <span class="kn-article-byline"><a href="/author/a-writer/"><img class="kn-portrait" data-kn-portrait="byline" src="…" srcset="…" sizes="1.5rem" width="…" height="…" alt loading="eager" decoding="async">A. Writer</a>, B. Writer</span> • Published <time class="kn-article-date" datetime="2026-10-10">10 October 2026</time> in <a class="kn-article-category" href="/category/guides/">Guides</a></span>
-        <span class="kn-article-topics"><a class="kn-pill" href="/topic/soil/">Soil</a><a class="kn-pill" href="/topic/tools/">Tools</a></span>
+      <p class="kz-article-meta" data-konzilo-type="small">
+        <span class="kz-article-line">By <span class="kz-article-byline"><a href="/author/a-writer/"><img class="kz-portrait" data-konzilo-portrait="byline" src="…" srcset="…" sizes="1.5rem" width="…" height="…" alt loading="eager" decoding="async">A. Writer</a>, B. Writer</span> • Published <time class="kz-article-date" datetime="2026-10-10">10 October 2026</time> in <a class="kz-article-category" href="/category/guides/">Guides</a></span>
+        <span class="kz-article-topics"><a class="kz-pill" href="/topic/soil/">Soil</a><a class="kz-pill" href="/topic/tools/">Tools</a></span>
       </p>
     </div>
-    <div class="kn-hero-media"><img src="…" alt="…"></div>
+    <div class="kz-hero-media"><img src="…" alt="…"></div>
   </div>
 </section>
 ```
 
-- Where the design puts the picture behind the text, the main image is the band's `<img class="kn-band-picture">` after `.kn-band-content`, with the `srcset` and `sizes` it is made with, its alt text and `loading="eager"`, as the `hero` directive draws its picture behind. Behind the text or beside it, `openingPicture()` in `parts.js` makes the main image through Astro's `getImage()` in the widths and `sizes` of a hero's picture where the design puts it, as tall as the design's hero height makes its box, by the master's proportions (konzilo.md, Images, An article's opening; issue #39, 2026-11-26).
+- Where the design puts the picture behind the text, the main image is the band's `<img class="kz-band-picture">` after `.kz-band-content`, with the `srcset` and `sizes` it is made with, its alt text and `loading="eager"`, as the `hero` directive draws its picture behind. Behind the text or beside it, `openingPicture()` in `parts.js` makes the main image through Astro's `getImage()` in the widths and `sizes` of a hero's picture where the design puts it, as tall as the design's hero height makes its box, by the master's proportions (konzilo.md, Images, An article's opening; issue #39, 2026-11-26).
 - The headline is in up to three parts: the eyebrow above the main headline, and the subheadline under it.
 - The category stands over the headline as its label, unless the article has an eyebrow.
-- **The meta line** (***decided* by the owner, 2026-11-12**, in his words for an article, its own names left out, "By [the author] • Published [the date] in [the category] • [THE TOPIC]", the author's name and the category as links and the topic as a pill; replacing three spans the design parted, which did not match the sentence the core writes) is two parts in `p.kn-article-meta`:
-  - `.kn-article-line`, the core's line, written by the format its type has in the site's settings (the core's ADR 0062), such as `By {authors} • Published {date} in {category}`, or the core's default, `Published on {date} in {category} by {authors}`: the format's own words as text, and each variable's value an element of its own. The authors are `span.kn-article-byline`, each author a link to the author's page where authors have pages, with the core's words between them; the published date is `time.kn-article-date` with its `datetime`; the category is `a.kn-article-category`, a link to the category's page, or a `span` where categories have no pages. A variable the format does not name, or the article lacks, is left out with its words, as the core's writer drops it. The order and the words, the bullet between "By A. Writer" and "Published" included, are the format's, the site's own.
-  - `.kn-article-topics`, after the line, the article's topics, each `a.kn-pill` linking to its topic's page, in the article's order; absent where the article has none.
-- **An author's portrait in the byline** (***built* 2026-12-01, issue #54**; the assistant's choices, which the owner may veto): each author whose term has an image has it before the name, inside the link to the author's page where there is one, so the picture leads there too: `img.kn-portrait[data-kn-portrait="byline"]`, round, 1.5rem across, about a line of the meta line's small type, in the middle of the line and 0.375rem before the name, cropped round its focal point as on the term's page (The page parts, A term's portrait). Its alt text is empty, since the name it stands before says who it is, and a screen reader so reads the line's words as before. `ArticleOpening` takes `authors`, the core's `authorsOf()`, in the byline's order, and matches each with the byline's next piece of its name, so a comma between two is never taken for one and the portraits stand in the byline's order. The line's words and the bullet the design draws are as before, since the portraits stand inside the byline. An author without an image, and every author where a template gives no `authors`, are drawn exactly as before.
+- **The meta line** (***decided* by the owner, 2026-11-12**, in his words for an article, its own names left out, "By [the author] • Published [the date] in [the category] • [THE TOPIC]", the author's name and the category as links and the topic as a pill; replacing three spans the design parted, which did not match the sentence the core writes) is two parts in `p.kz-article-meta`:
+  - `.kz-article-line`, the core's line, written by the format its type has in the site's settings (the core's ADR 0062), such as `By {authors} • Published {date} in {category}`, or the core's default, `Published on {date} in {category} by {authors}`: the format's own words as text, and each variable's value an element of its own. The authors are `span.kz-article-byline`, each author a link to the author's page where authors have pages, with the core's words between them; the published date is `time.kz-article-date` with its `datetime`; the category is `a.kz-article-category`, a link to the category's page, or a `span` where categories have no pages. A variable the format does not name, or the article lacks, is left out with its words, as the core's writer drops it. The order and the words, the bullet between "By A. Writer" and "Published" included, are the format's, the site's own.
+  - `.kz-article-topics`, after the line, the article's topics, each `a.kz-pill` linking to its topic's page, in the article's order; absent where the article has none.
+- **An author's portrait in the byline** (***built* 2026-12-01, issue #54**; the assistant's choices, which the owner may veto): each author whose term has an image has it before the name, inside the link to the author's page where there is one, so the picture leads there too: `img.kz-portrait[data-konzilo-portrait="byline"]`, round, 1.5rem across, about a line of the meta line's small type, in the middle of the line and 0.375rem before the name, cropped round its focal point as on the term's page (The page parts, A term's portrait). Its alt text is empty, since the name it stands before says who it is, and a screen reader so reads the line's words as before. `ArticleOpening` takes `authors`, the core's `authorsOf()`, in the byline's order, and matches each with the byline's next piece of its name, so a comma between two is never taken for one and the portraits stand in the byline's order. The line's words and the bullet the design draws are as before, since the portraits stand inside the byline. An author without an image, and every author where a template gives no `authors`, are drawn exactly as before.
 
-**Read from content.** *(CSS)* The meta line is small and muted. The byline's and the category's links are underlined in its colour and turn the text colour under the pointer; a topic is a pill in the label style, filled in the button colours, underlined under the pointer. A bullet the design draws parts the topics from the line, staying with the line, so a wrapped meta line never starts with one, and the pills stand 0.4em apart. **Behaviour.** None. **Component.** Hero and Heading Group. New: the parts `.kn-heading-group-subheadline` and `.kn-article-meta`, with `.kn-article-line`, `.kn-article-byline`, `.kn-article-date`, `.kn-article-category` and `.kn-article-topics`, and the class `kn-article-opening`; and, with issue #54, `.kn-portrait` (`portrait.css`).
+**Read from content.** *(CSS)* The meta line is small and muted. The byline's and the category's links are underlined in its colour and turn the text colour under the pointer; a topic is a pill in the label style, filled in the button colours, underlined under the pointer. A bullet the design draws parts the topics from the line, staying with the line, so a wrapped meta line never starts with one, and the pills stand 0.4em apart. **Behaviour.** None. **Component.** Hero and Heading Group. New: the parts `.kz-heading-group-subheadline` and `.kz-article-meta`, with `.kz-article-line`, `.kz-article-byline`, `.kz-article-date`, `.kz-article-category` and `.kz-article-topics`, and the class `kz-article-opening`; and, with issue #54, `.kz-portrait` (`portrait.css`).
 
 ### The body and its following menu
 
 **Markup.** A band holding a Reading Area, its Aside the following menu "In this article", its flow the body:
 
 ```html
-<section class="kn-band kn-article-body">
-  <div class="kn-band-content">
-    <div class="kn-reading-area" data-kn-side="start" data-kn-stack="before">
-      <div class="kn-reading-area-aside">
-        <aside class="kn-aside-block" data-kn-sticky="true">
-          <nav class="kn-toc" aria-labelledby="article-menu" data-kn-type="small" data-kn-follow>
-            <p class="kn-toc-label" id="article-menu" data-kn-type="heading-6">In this article</p>
+<section class="kz-band kz-article-body">
+  <div class="kz-band-content">
+    <div class="kz-reading-area" data-konzilo-side="start" data-konzilo-stack="before">
+      <div class="kz-reading-area-aside">
+        <aside class="kz-aside-block" data-konzilo-sticky="true">
+          <nav class="kz-toc" aria-labelledby="article-menu" data-konzilo-type="small" data-konzilo-follow>
+            <p class="kz-toc-label" id="article-menu" data-konzilo-type="heading-6">In this article</p>
             <ol role="list"><li><a href="#a-crosshead">A crosshead</a></li><li><a href="#in-short">In short</a></li></ol>
-            <script data-kn-polyfill="scroll-markers">…</script>
+            <script data-konzilo-polyfill="scroll-markers">…</script>
           </nav>
         </aside>
       </div>
-      <div class="kn-reading-area-flow kn-body-text">
+      <div class="kz-reading-area-flow kz-body-text">
         <p>The lede…</p>
         <h2 id="a-crosshead">A crosshead</h2>
-        <p class="kn-question"><strong>What did you find?</strong></p>
+        <p class="kz-question"><strong>What did you find?</strong></p>
         <p>…</p>
-        <aside class="kn-fact-box" id="in-short" data-kn-surface="tint">…</aside>
+        <aside class="kz-fact-box" id="in-short" data-konzilo-surface="tint">…</aside>
       </div>
     </div>
   </div>
@@ -1830,25 +1832,25 @@ An article's page is laid out by its fields, not by directives: an opening, the 
 
 - The body is a lede, the paragraphs before the first crosshead, and then sections, each a crosshead, `h2`, with what follows it. The lede is body text with no look of its own.
 - The menu's stops, in document order, are every crosshead and every fact box with an `id`; its label is in the site's language. With fewer than two stops there is no menu, and no Aside (the assistant's choice, 2026-11-12, as Table of Contents writes nothing for fewer than two headings).
-- **The interview's question:** a paragraph whose only content, apart from white space, is one `<strong>` carries the class `kn-question`.
+- **The interview's question:** a paragraph whose only content, apart from white space, is one `<strong>` carries the class `kz-question`.
 
-**Read from content.** *(CSS)* Crossheads and the headings under them take the article's steps, which the design sets by place, so the body's headings carry no `data-kn-type`. A question is drawn as an interview's question.
+**Read from content.** *(CSS)* Crossheads and the headings under them take the article's steps, which the design sets by place, so the body's headings carry no `data-konzilo-type`. A question is drawn as an interview's question.
 
 **Behaviour.** The menu marks the section being read as `toc`'s does: by the browser's scroll markers, or by the polyfill whose loader ends the menu, which `ArticleBody.astro` hands `articleBody()` (since 2026-11-25); the Reading Area's CSS places the menu and keeps it in view. *(Changed 2026-11-25: this said only a browser's own scroll markers marked it, which none did after 2026-11-11.)*
 
-**Component.** Reading Area, Aside Block, Table of Contents with `data-kn-follow` and its polyfill's loader (no runtime until 2026-11-25), Fact Box and Body Text. New: the class `kn-article-body` and the part `.kn-question`.
+**Component.** Reading Area, Aside Block, Table of Contents with `data-konzilo-follow` and its polyfill's loader (no runtime until 2026-11-25), Fact Box and Body Text. New: the class `kz-article-body` and the part `.kz-question`.
 
 ### "Read more"
 
 **Markup.** A section of up to three teaser cards, chosen by the core's rule, under a heading in the site's language, and a lone main action to the rest:
 
 ```html
-<section class="kn-band kn-section">
-  <div class="kn-band-content">
-    <header class="kn-section-head"><hgroup class="kn-heading-group"><h2 class="kn-heading-group-heading" data-kn-type="heading-2">Read more</h2></hgroup></header>
-    <div class="kn-section-body kn-body-text">
-      <div class="kn-card-grid kn-cards">…up to three teaser cards…</div>
-      <ul class="kn-actions" role="list"><li><a class="kn-action" href="…" data-kn-main>More articles</a></li></ul>
+<section class="kz-band kz-section">
+  <div class="kz-band-content">
+    <header class="kz-section-head"><hgroup class="kz-heading-group"><h2 class="kz-heading-group-heading" data-konzilo-type="heading-2">Read more</h2></hgroup></header>
+    <div class="kz-section-body kz-body-text">
+      <div class="kz-card-grid kz-cards">…up to three teaser cards…</div>
+      <ul class="kz-actions" role="list"><li><a class="kz-action" href="…" data-konzilo-main>More articles</a></li></ul>
     </div>
   </div>
 </section>

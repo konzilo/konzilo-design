@@ -1,130 +1,127 @@
 #!/usr/bin/env node
+// The tool's command. Without a command's name it opens the tool: on the design named, or on Konzilo's default design.
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { resolve, checkFormat, checkFingerprint, checkRecipes, checkContrast, fitRolesToFaces, recipesNote, recipesOf, validateInputs, validateDesignFile, warnRetired, withFormat } from '../src/generator/index.js';
-import { emitCss } from '../src/css/index.js';
-import { componentsCss } from '../src/css/components.js';
-import { backUp } from '../src/cli/backup.js';
+import { basename, dirname, join, relative } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 
-const usage = 'Usage: konzilo-design resolve <file> | css <file> [-o out.css] | check <file> | components-css [-o out.css] | fonts <file> [-o folder] | logos <file> [-o folder] | tool <file> [--port N] [--no-open] | tool --status | tool --stop [<file>] | presentation <file> [-o out.zip] | design-md <file> [-o out.zip|out.md] | wire <site> [--no-install]';
+const usage = `Usage: konzilo-design [<design>] [--port N] [--no-open]
+       konzilo-design tool --status
+       konzilo-design tool --stop [<design>]
+       konzilo-design export <design> [-o out.zip]
+       konzilo-design presentation <design> [-o out.zip]
+       konzilo-design design-md <design> [-o out.zip|out.md]
+       konzilo-design check <design>
+       konzilo-design resolve <design>
+       konzilo-design --version`;
+const misused = () => new Error(usage);
+const say = (text) => process.stdout.write(`${text}\n`);
 
-// The package a site installs leaves the tool and the presentation out: they run from the design system's repository.
-async function fromRepository(path, command) {
-  const url = new URL(path, import.meta.url);
-  if (!existsSync(url)) throw new Error(`This copy of the package has no "${command}" command. Run it from the design system's repository.`);
-  return import(url);
+// The design a command is given, and where its output goes, where it takes that.
+function given(args, { output = false } = {}) {
+  const [path, flag, target, ...more] = args;
+  if (!path || path.startsWith('-') || more.length || (flag !== undefined && !(output && flag === '-o' && target))) throw misused();
+  return { path, target };
 }
 
-// The Presentation and the Export for AI resolve afresh, so a file of other recipes stops neither; it is said once.
-async function noteRecipes(path) {
-  const note = recipesNote(JSON.parse(await readFile(path, 'utf8')), path);
-  if (note) process.stderr.write(`${note}\n`);
+async function tool(args) {
+  const rest = [...args];
+  let designFile, port, open = true, action = 'open';
+  while (rest.length) {
+    const value = rest.shift();
+    if (value === '--no-open') open = false;
+    else if (value === '--status' || value === '--stop') {
+      if (action !== 'open') throw misused();
+      action = value.slice(2);
+    } else if (value === '--port') {
+      const number = rest.shift();
+      if (!/^\d+$/.test(number || '') || Number(number) < 1 || Number(number) > 65535) throw new Error('Port must be an integer from 1 to 65535.');
+      port = Number(number);
+    } else if (value.startsWith('-') || designFile !== undefined) throw misused();
+    else designFile = value;
+  }
+  if (action !== 'open' && (port !== undefined || !open || (action === 'status' && designFile !== undefined))) throw misused();
+  const launcher = await import('../tool/launch.js');
+  const named = (path) => path ?? 'a design that is not saved yet';
+  if (action === 'status') {
+    const running = await launcher.tools();
+    const windows = (count) => `${count} window${count === 1 ? '' : 's'}`;
+    say(running.length ? running.map((one) => `${one.url}  ${windows(one.windows)}  ${named(one.path)}\n  since ${one.started}, log ${one.log}`).join('\n') : 'No design tool is running.');
+  } else if (action === 'stop') {
+    const stopped = await launcher.stop({ designFile });
+    if (stopped.length) say(stopped.map((path) => `Stopped: ${named(path)}`).join('\n'));
+    else {
+      say(designFile === undefined ? 'No design tool is running.' : `No design tool has ${await launcher.canonical(designFile)} open.`);
+      if (designFile !== undefined) process.exitCode = 1;
+    }
+  } else {
+    const opened = await launcher.launch({ designFile, port, open });
+    const what = opened.path === null ? 'Konzilo’s default design, which you save where you want it' : `${opened.created ? 'New design' : 'Design'}: ${opened.path}`;
+    const how = opened.joined ? 'The tool already had it open.' : opened.replaced ? 'The tool was started again, since its code has changed.' : `It stops ${launcher.IDLE / 1000} seconds after its last window closes, or with: konzilo-design tool --stop`;
+    say(`Konzilo design tool: ${opened.url}\n${what}\n${how}`);
+    if (!opened.opened) process.stderr.write(`No browser could be opened. Open ${opened.url} yourself.\n`);
+  }
+}
+
+const COMMANDS = {
+  tool,
+  async export(args) {
+    const { path, target } = given(args, { output: true });
+    const [{ exportName, openFile }, { exportZip }] = await Promise.all([import('../tool/design.js'), import('../src/design-file/index.js')]);
+    const { inputs, project, notes } = await openFile(path);
+    const zip = target ?? join(dirname(path), exportName(project, path));
+    await writeFile(zip, exportZip({ inputs, project }));
+    say(`${[...notes, zip].join('\n')}\nGive it to a site with: konzilo design import ${basename(zip)}`);
+  },
+  async presentation(args) {
+    const { path, target } = given(args, { output: true });
+    const { createPresentation } = await import('../tool/presentation.js');
+    say((await createPresentation(path, target)).path);
+  },
+  async 'design-md'(args) {
+    const { path, target } = given(args, { output: true });
+    const { writeDesignMd } = await import('../tool/design-md.js');
+    say(await writeDesignMd(path, target));
+  },
+  async check(args) {
+    const { path } = given(args);
+    const [{ openFile }, { judgeDesign, savedDesign }] = await Promise.all([import('../tool/design.js'), import('../src/design-file/index.js')]);
+    const { inputs, project, placed, notes, brought } = await openFile(path);
+    const way = `Run: konzilo-design resolve ${path}`;
+    if (brought) throw new Error(`An older version of the tool wrote this file, so Konzilo cannot take it in yet. ${way}`);
+    const file = JSON.parse(await readFile(path, 'utf8'));
+    judgeDesign(file);
+    if (notes.length) throw new Error(notes.join('\n'));
+    const { design } = savedDesign({ inputs, project }, placed);
+    const { values, settings } = file;
+    if (!isDeepStrictEqual({ values: design.values, settings: design.settings }, { values, settings })) throw new Error(`The design’s values are not those that its choices give. ${way}`);
+    say(`${path} is a design for Konzilo ${design.konzilo}, with the values that its choices give.`);
+  },
+  async resolve(args) {
+    const { path } = given(args);
+    const [{ openFile, saveFile }, { fitRolesToFaces }, { backUp }] = await Promise.all([import('../tool/design.js'), import('../src/generator/index.js'), import('../src/cli/backup.js')]);
+    const { inputs, project, placed, notes } = await openFile(path);
+    if (notes.length) process.stderr.write(`${notes.join('\n')}\n`);
+    const fitted = fitRolesToFaces(inputs);
+    await saveFile(path, { inputs, project }, { placed, beforeWrite: () => backUp(path) });
+    if (fitted.length) say(`The type roles keep only what their typefaces have:\n${fitted.map((line) => `- ${line}.`).join('\n')}`);
+  },
+};
+
+async function version() {
+  const [{ version: own }, { runningRelease }] = await Promise.all([readFile(new URL('../package.json', import.meta.url), 'utf8').then(JSON.parse), import('../core/src/design/steps.js')]);
+  say(`${own} (for Konzilo ${runningRelease()})`);
 }
 
 try {
-  const [command, path, ...args] = process.argv.slice(2);
-  if (command === 'tool') {
-    const values = [path, ...args].filter(v => v !== undefined);
-    let designFile; let port; let open = true; let action = 'open';
-    while (values.length) {
-      const value = values.shift();
-      if (value === '--no-open') open = false;
-      else if (value === '--status' || value === '--stop') {
-        if (action !== 'open') throw new Error(usage);
-        action = value.slice(2);
-      } else if (value === '--port') {
-        const number = values.shift();
-        if (!/^\d+$/.test(number || '') || Number(number) < 1 || Number(number) > 65535) throw new Error('Port must be an integer from 1 to 65535.');
-        port = Number(number);
-      } else if (value.startsWith('-') || designFile) throw new Error(usage);
-      else designFile = value;
-    }
-    if (action === 'open' ? !designFile : port !== undefined || !open || (action === 'status' && designFile)) throw new Error(usage);
-    const launcher = await fromRepository('../tool/launch.js', 'tool');
-    if (action === 'status') {
-      const running = await launcher.tools();
-      const windows = (count) => `${count} window${count === 1 ? '' : 's'}`;
-      process.stdout.write(running.length ? running.map((tool) => `${tool.url}  ${windows(tool.windows)}  ${tool.path}\n  since ${tool.started}, log ${tool.log}\n`).join('') : 'No design tool is running.\n');
-    } else if (action === 'stop') {
-      const stopped = await launcher.stop({ designFile });
-      if (stopped.length) process.stdout.write(stopped.map((file) => `Stopped: ${file}\n`).join(''));
-      else {
-        process.stdout.write(designFile ? `No design tool has ${await launcher.canonical(designFile)} open.\n` : 'No design tool is running.\n');
-        if (designFile) process.exitCode = 1;
-      }
-    } else {
-      const tool = await launcher.launch({ designFile, port, open });
-      const how = tool.joined ? 'The tool already had it open.' : tool.replaced ? 'The tool was started again, since its code has changed.' : `It stops ${launcher.IDLE / 1000} seconds after its last window closes, or with --stop.`;
-      process.stdout.write(`Konzilo design tool: ${tool.url}\n${tool.created ? 'New design file' : 'Design file'}: ${tool.path}\n${how}\n`);
-      if (!tool.opened) process.stderr.write(`No browser could be opened. Open ${tool.url} yourself.\n`);
-    }
-  } else if (command === 'presentation') {
-    if (!path || !(args.length === 0 || (args.length === 2 && args[0] === '-o'))) throw new Error(usage);
-    const { createPresentation } = await fromRepository('../tool/presentation.js', 'presentation');
-    const report = await createPresentation(path, args[1]);
-    process.stdout.write(JSON.stringify(report, null, 2) + '\n');
-    await noteRecipes(path);
-  } else if (command === 'design-md') {
-    if (!path || !(args.length === 0 || (args.length === 2 && args[0] === '-o'))) throw new Error(usage);
-    const { writeDesignMd } = await fromRepository('../tool/design-md.js', 'design-md');
-    process.stdout.write(`${await writeDesignMd(path, args[1])}\n`);
-    await noteRecipes(path);
-  } else if (command === 'wire') {
-    const install = !args.includes('--no-install');
-    if (!path || path.startsWith('-') || args.some((arg) => arg !== '--no-install')) throw new Error(usage);
-    const { wireSite } = await fromRepository('../wire/index.js', 'wire');
-    process.stdout.write(`${(await wireSite(path, { install })).join('\n')}\n`);
-  } else if (command === 'fonts') {
-    if (!path || !(args.length === 0 || (args.length === 2 && args[0] === '-o'))) throw new Error(usage);
-    const [{ copyFonts }, { MATH }] = await Promise.all([import('../src/konzilo/fonts.js'), import('../src/fonts/catalog.js')]);
-    const { folder, families, files, unshipped } = await copyFonts(path, args[1] ?? join(dirname(path), 'fonts'));
-    const copied = `${files.length} font ${files.length === 1 ? 'file' : 'files'} in ${folder}`;
-    process.stdout.write(families.length ? `${families.join(', ')}, and ${MATH.family} for formulas: ${copied}.\n` : `This design uses no typeface of the library, so only ${MATH.family}, for formulas, is copied: ${copied}.\n`);
-    for (const { name, meant } of unshipped) {
-      process.stderr.write(`${name} is not a typeface the library ships, so no font file is copied for it${meant ? `. If it is ${meant}, correct its name in the design, resolve the design and run fonts again` : ', and a visitor sees it only where it is installed'}.\n`);
-    }
-    if (unshipped.length) process.stderr.write(`Since that may be a typeface's name misread, no font already in ${folder} was removed.\n`);
-  } else if (command === 'logos') {
-    if (!path || !(args.length === 0 || (args.length === 2 && args[0] === '-o'))) throw new Error(usage);
-    const { writeLogos, DEFAULT_FOLDER } = await import('../src/konzilo/logos.js');
-    const { folder, files } = await writeLogos(path, args[1] ?? DEFAULT_FOLDER);
-    process.stdout.write(files.length ? `${files.join(', ')} in ${folder}.\n` : 'This design has no logo, so there is nothing to write.\n');
-  } else if (command === 'components-css') {
-    if (path !== undefined && (path !== '-o' || args.length !== 1)) throw new Error(usage);
-    const css = await componentsCss();
-    if (path) await writeFile(args[0], css);
-    else process.stdout.write(css);
-  } else {
-    if (!['resolve', 'css', 'check'].includes(command) || !path ||
-        (command === 'css' ? !(args.length === 0 || (args.length === 2 && args[0] === '-o')) : args.length !== 0)) {
-      throw new Error(usage);
-    }
-    const file = JSON.parse(await readFile(path, 'utf8'));
-    // A key this version no longer reads is said once, and resolving takes it out of the file.
-    warnRetired(file, path);
-    if (command === 'resolve') {
-      const known = withFormat({ ...file, inputs: validateInputs(file.inputs) });
-      const fitted = fitRolesToFaces(known.inputs);
-      const output = { ...known, resolved: await resolve(known.inputs) };
-      validateDesignFile(output);
-      await backUp(path);
-      await writeFile(path, JSON.stringify(output, null, 2) + '\n');
-      if (fitted.length) process.stdout.write(`The type roles keep only what their typefaces have:\n${fitted.map((line) => `- ${line}.\n`).join('')}`);
-    } else if (command === 'css') {
-      const css = await emitCss(file, path);
-      if (args.length) await writeFile(args[1], css);
-      else process.stdout.write(css);
-    } else {
-      checkFormat(file);
-      await checkFingerprint(file);
-      checkRecipes(file, path);
-      validateDesignFile(file);
-      checkContrast(file.resolved);
-      process.stdout.write(`Format ${file.format}. Inputs fingerprint matches. Recipes version ${recipesOf(file)}. Surface contrast check passed (${Object.keys(file.resolved.surfaces).length} kinds × 2 modes).\n`);
-    }
-  }
+  const [first, ...rest] = process.argv.slice(2);
+  if (first === '--version') await version();
+  else if (first === '--help' || first === '-h') say(usage);
+  else if (Object.hasOwn(COMMANDS, first ?? '')) await COMMANDS[first](rest);
+  // A design may be named at once. A word that is neither a command nor a file is most likely a command misspelled.
+  else if (first === undefined || first.startsWith('-') || /[./\\]/.test(first) || existsSync(first)) await tool(process.argv.slice(2));
+  else throw misused();
 } catch (error) {
-  process.stderr.write(`${error.code === 'ENOENT' ? `No such file: ${error.path}` : error.message}\n`);
+  process.stderr.write(`${error.code === 'ENOENT' ? `No such file: ${relative('', error.path) || error.path}` : error.message}\n`);
   process.exitCode = 1;
 }

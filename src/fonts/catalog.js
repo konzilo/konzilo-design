@@ -54,13 +54,12 @@ export const TYPEFACES = [
   {"family": "Cormorant Garamond", "category": "partner", "value": "Cormorant Garamond, Georgia, serif", "roles": ["main"], "weight": "300 700", "upright": "CormorantGaramond-VF.woff2", "italic": "CormorantGaramond-Italic-VF.woff2", "axes": {"wght": [300, 300, 700]}, "sets": [["ss01", ""], ["ss03", ""], ["ss04", ""], ["ss05", ""], ["ss06", ""], ["ss09", ""], ["ss10", ""], ["ss12", ""], ["ss13", ""], ["ss14", ""], ["ss15", ""]], "licence": "LICENSE-cormorant-garamond.txt", "version": "4.001", "source": "https://fonts.google.com/specimen/Cormorant+Garamond"},
 ];
 
-// The one math font, in which every design draws its formulas (konzilo.md, Formulas): no typeface a role may take.
-export const MATH = {"family": "STIX Two Math", "weight": "400", "upright": "STIXTwoMath-Regular.woff2", "italic": null, "licence": "LICENSE-stix-two-math.txt", "version": "2.13 b171", "source": "https://github.com/stipub/stixfonts/tree/v2.13b171", "subset": "temml 0.14.0"};
-
 // A stack's first family, without quotes and in lower case, since CSS matches a family's name in any case.
 export const familyOf = (stack) => stack.split(',')[0].trim().replace(/^["']|["']$/g, '').toLowerCase();
 // The shipped typeface a stack names, if any, in any case.
 export const faceOf = (stack) => TYPEFACES.find(({ family }) => family.toLowerCase() === familyOf(stack || ''));
+// A typeface's font files: its upright, and its italic where it has one of its own.
+export const filesOf = ({ upright, italic }) => [upright, italic].filter(Boolean);
 // The shipped typefaces a design's resolved stacks name.
 export const shippedIn = (stacks) => {
   const names = new Set(Object.values(stacks).map(familyOf));

@@ -6,10 +6,12 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, firefox, webkit } from 'playwright-core';
+import { openFile } from '../tool/design.js';
 import { startTool } from '../tool/server.js';
 import { derive } from '../src/generator/index.js';
-import { pageWidths, SKETCH_WINDOWS } from '../presentation/src/page-sketch.js';
+import { pageWidths, SKETCH_WINDOWS } from '../presentation/page-sketch.js';
 import { failContrastOn, failingColour } from './helpers/failing-contrast.js';
+import { writePlainDesign } from './helpers/plain-design.js';
 
 let directory;
 let path;
@@ -19,8 +21,9 @@ let STEP_ROWS;
 let SCALE_ROWS;
 let CHAPTERS;
 before(async () => {
-  directory = await mkdtemp(join(tmpdir(), 'kn-controls-'));
+  directory = await mkdtemp(join(tmpdir(), 'konzilo-controls-'));
   path = join(directory, 'controls.design.json');
+  await writePlainDesign(path);
   tool = await startTool({ designFile: path, port: 0, open: false });
   browser = await chromium.launch();
   // The tool's own lists, as the browser has them: the module's imports only resolve there.
@@ -63,7 +66,7 @@ const settled = (page) => page.waitForFunction(() => document.getElementById('st
 // delay, and a change waits for a pause before it is saved. The load these waits are proved under is in
 // test/helpers/settle.js.
 const turn = (page, ms = 0) => page.evaluate((ms) => new Promise((done) => setTimeout(done, ms)), ms);
-const onDisk = async () => JSON.parse(await readFile(path, 'utf8'));
+const onDisk = async () => openFile(path);
 
 // Where every control on the shown page stands, in the document rather than on the screen.
 const controlsNow = (page) => page.evaluate(() => {
@@ -448,7 +451,7 @@ test('every control has a tooltip, and turning pages leaves none behind', { time
   const page = await opened();
   const bare = () => page.evaluate(() => [...document.querySelectorAll('#tool button, #tool input:not([type="file"]), #tool select, #tool textarea, #tool [role="slider"]')]
     // What is only a sample of a component is not a control of the tool.
-    .filter((node) => !node.closest('.kn-field, .surface-tile'))
+    .filter((node) => !node.closest('.kz-field, .surface-tile'))
     .filter((node) => !document.getElementById(node.closest('[data-g-tooltip]')?.dataset.gTooltip)?.textContent.trim())
     .map((node) => node.outerHTML.slice(0, 80)));
   for (const [chapter] of CHAPTERS) {
@@ -531,10 +534,10 @@ test('the identity has its four controls besides the logo\'s height, none disabl
   assert.deepEqual(await options('brand-axis'), ['Side by side', 'Stacked']);
   assert.deepEqual(await options('slogan-place'), ['Beside', 'Below']);
   await page.locator('[data-path="project.slogan"]').fill('Calm and clear');
-  await preview.waitForFunction(() => document.querySelector('.kn-header-slogan')?.textContent === 'Calm and clear');
+  await preview.waitForFunction(() => document.querySelector('.kz-header-slogan')?.textContent === 'Calm and clear');
   const start = await controlsNow(page);
   const before = await preview.evaluate(() => {
-    window.keptFooter = document.querySelector('.kn-footer');
+    window.keptFooter = document.querySelector('.kz-footer');
     return !!window.keptFooter;
   });
   assert.ok(before);
@@ -546,29 +549,29 @@ test('the identity has its four controls besides the logo\'s height, none disabl
         await control('brand-axis').selectOption(axis);
         const what = `${identity} ${place} ${axis}`;
         await preview.waitForFunction(([i, p, a, hasLogo, hasName]) => {
-          const link = document.querySelector('.kn-header-identity');
-          const a1 = document.querySelector('.kn-footer [data-kn-cell="a1"] .kn-brand');
-          return link.dataset.knSloganPlace === p && link.querySelector('.kn-brand').dataset.knAxis === a && !!link.querySelector('.kn-brand-logo') === hasLogo && !!link.querySelector('.kn-brand-name') === hasName && a1?.dataset.knAxis === a && !!a1.querySelector('.kn-brand-logo') === hasLogo && !!a1.querySelector('.kn-brand-name') === hasName;
+          const link = document.querySelector('.kz-header-identity');
+          const a1 = document.querySelector('.kz-footer [data-konzilo-cell="a1"] .kz-brand');
+          return link.dataset.konziloSloganPlace === p && link.querySelector('.kz-brand').dataset.konziloAxis === a && !!link.querySelector('.kz-brand-logo') === hasLogo && !!link.querySelector('.kz-brand-name') === hasName && a1?.dataset.konziloAxis === a && !!a1.querySelector('.kz-brand-logo') === hasLogo && !!a1.querySelector('.kz-brand-name') === hasName;
         }, [identity, place, axis, logo, name]);
         assertStill(start, await controlsNow(page), what);
         for (const key of ['identity', 'brand-axis', 'slogan-place']) assert.equal(await control(key).isDisabled(), false, what);
         assert.equal(await page.locator('[data-path="project.slogan"]').isDisabled(), false, what);
         const seen = await preview.evaluate(() => {
           const rect = (selector) => { const box = document.querySelector(selector)?.getBoundingClientRect(); return box && { left: box.left, right: box.right, top: box.top, bottom: box.bottom, middle: (box.top + box.bottom) / 2 }; };
-          const brand = document.querySelector('.kn-header-identity .kn-brand');
+          const brand = document.querySelector('.kz-header-identity .kz-brand');
           return {
-            sameFooter: document.querySelector('.kn-footer') === window.keptFooter,
-            slogan: rect('.kn-header-slogan'),
-            brand: rect('.kn-header-identity .kn-brand'),
-            name: rect('.kn-header-identity .kn-brand-name'),
-            logo: rect('.kn-header-identity .kn-brand-logo'),
+            sameFooter: document.querySelector('.kz-footer') === window.keptFooter,
+            slogan: rect('.kz-header-slogan'),
+            brand: rect('.kz-header-identity .kz-brand'),
+            name: rect('.kz-header-identity .kz-brand-name'),
+            logo: rect('.kz-header-identity .kz-brand-logo'),
             contents: getComputedStyle(brand).display === 'contents',
             // What has given way: what the visible row no longer shows.
-            collapsed: ['.kn-header-slogan', '.kn-brand-name', '.kn-header-link-menu', '.kn-header-group > .kn-header-cta'].filter((selector) => document.querySelector(`.kn-header-row ${selector}`) && !document.querySelector(`.kn-header-row ${selector}`).getClientRects().length).join(' '),
-            bar: document.querySelector('.kn-header-bar').getBoundingClientRect().height,
+            collapsed: ['.kz-header-slogan', '.kz-brand-name', '.kz-header-link-menu', '.kz-header-group > .kz-header-cta'].filter((selector) => document.querySelector(`.kz-header-row ${selector}`) && !document.querySelector(`.kz-header-row ${selector}`).getClientRects().length).join(' '),
+            bar: document.querySelector('.kz-header-bar').getBoundingClientRect().height,
             // Registered as a length, so the browser gives it in pixels.
-            published: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kn-header-height')),
-            footerSlogan: !!document.querySelector('.kn-footer .kn-header-slogan'),
+            published: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kz-header-height')),
+            footerSlogan: !!document.querySelector('.kz-footer .kz-header-slogan'),
           };
         });
         assert.equal(seen.sameFooter, true, `${what}: the footer stays the same element`);
@@ -592,21 +595,21 @@ test('the identity has its four controls besides the logo\'s height, none disabl
   await control('brand-axis').selectOption('row');
   await control('slogan-place').selectOption('beside');
   await control('identity').selectOption('logo');
-  await preview.waitForFunction(() => !document.querySelector('.kn-footer [data-kn-cell="a1"] .kn-brand-name') && document.querySelector('.kn-header-identity').dataset.knSloganPlace === 'beside');
+  await preview.waitForFunction(() => !document.querySelector('.kz-footer [data-konzilo-cell="a1"] .kz-brand-name') && document.querySelector('.kz-header-identity').dataset.konziloSloganPlace === 'beside');
   await preview.evaluate(() => {
-    window.keptImages = [...document.querySelectorAll('.kn-header-identity img, .kn-footer [data-kn-cell="a1"] img')];
+    window.keptImages = [...document.querySelectorAll('.kz-header-identity img, .kz-footer [data-konzilo-cell="a1"] img')];
   });
   await control('identity').selectOption('both');
-  await preview.waitForFunction(() => !!document.querySelector('.kn-footer [data-kn-cell="a1"] .kn-brand-name') && !!document.querySelector('.kn-header-identity .kn-brand-name'));
+  await preview.waitForFunction(() => !!document.querySelector('.kz-footer [data-konzilo-cell="a1"] .kz-brand-name') && !!document.querySelector('.kz-header-identity .kz-brand-name'));
   const kept = await preview.evaluate(() => {
-    const now = [...document.querySelectorAll('.kn-header-identity img, .kn-footer [data-kn-cell="a1"] img')];
+    const now = [...document.querySelectorAll('.kz-header-identity img, .kz-footer [data-konzilo-cell="a1"] img')];
     return now.length && now.every((image, index) => image === window.keptImages[index]);
   });
   assert.equal(kept, true, 'the logos are the same elements');
   // An arrangement and a toggle change the header where it stands: the same element, and logos that are neither moved
   // in from another document nor given their address again, so neither loads again.
   await preview.evaluate(() => {
-    window.keptHeader = document.querySelector('.kn-page > .kn-header');
+    window.keptHeader = document.querySelector('.kz-page > .kz-header');
     window.keptLogos = [...window.keptHeader.querySelectorAll('img')];
     window.logoLoads = 0;
     for (const image of window.keptLogos) image.addEventListener('load', () => { window.logoLoads += 1; });
@@ -618,9 +621,9 @@ test('the identity has its four controls besides the logo\'s height, none disabl
   const ctaBefore = await hasCta();
   for (const [step, value] of [[() => pick(arrangement === 'B' ? 'C' : 'B').click(), null], [() => cta.click(), !ctaBefore], [() => cta.click(), ctaBefore], [() => pick(arrangement).click(), null]]) {
     await step();
-    await preview.waitForFunction(([wanted, shows]) => document.querySelector('.kn-page > .kn-header').dataset.knArrangement === wanted && (shows === null || !!document.querySelector('.kn-header-bar .kn-header-cta') === shows), [await page.locator('[data-pick="inputs.header.arrangement"][aria-pressed="true"]').getAttribute('data-value'), value]);
+    await preview.waitForFunction(([wanted, shows]) => document.querySelector('.kz-page > .kz-header').dataset.konziloArrangement === wanted && (shows === null || !!document.querySelector('.kz-header-bar .kz-header-cta') === shows), [await page.locator('[data-pick="inputs.header.arrangement"][aria-pressed="true"]').getAttribute('data-value'), value]);
     const still = await preview.evaluate(() => {
-      const header = document.querySelector('.kn-page > .kn-header');
+      const header = document.querySelector('.kz-page > .kz-header');
       return { header: header === window.keptHeader, logos: [...header.querySelectorAll('img')].every((image) => window.keptLogos.includes(image)), loads: window.logoLoads };
     });
     assert.deepEqual(still, { header: true, logos: true, loads: 0 }, 'the header changes where it stands');
@@ -632,22 +635,22 @@ test('the identity has its four controls besides the logo\'s height, none disabl
   await page.locator('[data-path="project.name"]').fill('A rather long made-up company name');
   await turnTo(page, 'frame', 'header');
   await page.locator('[data-path="project.slogan"]').fill('Calm');
-  await narrow.waitForFunction(() => document.querySelector('.kn-header-slogan')?.textContent === 'Calm');
+  await narrow.waitForFunction(() => document.querySelector('.kz-header-slogan')?.textContent === 'Calm');
   // A step taken in the visible row: its container query on the slack named for it holds.
-  const taken = (step) => narrow.evaluate((step) => getComputedStyle(document.querySelector('.kn-header-row')).getPropertyValue(`--kn-header-gone-${step}`) === '1', step);
-  await narrow.waitForFunction(() => getComputedStyle(document.querySelector('.kn-header-row')).getPropertyValue('--kn-header-gone-slogan') === '1');
+  const taken = (step) => narrow.evaluate((step) => getComputedStyle(document.querySelector('.kz-header-row')).getPropertyValue(`--kz-header-gone-${step}`) === '1', step);
+  await narrow.waitForFunction(() => getComputedStyle(document.querySelector('.kz-header-row')).getPropertyValue('--kz-header-gone-slogan') === '1');
   assert.ok(await taken('name'));
   await control('slogan-place').selectOption('below');
   // Below a wider name the slogan frees no width: its copy is as wide as the one before it, so its step is taken
   // together with the name's.
-  await narrow.waitForFunction(() => document.querySelector('.kn-header-identity').dataset.knSloganPlace === 'below');
+  await narrow.waitForFunction(() => document.querySelector('.kz-header-identity').dataset.konziloSloganPlace === 'below');
   assert.ok(await taken('name'), 'the name still goes');
-  assert.equal(await narrow.locator('.kn-header-row .kn-header-slogan').isVisible(), false, 'and the slogan goes with it');
-  assert.equal(await narrow.locator('.kn-header-row .kn-header-identity .kn-brand-logo').isVisible(), true, 'the logo stays');
+  assert.equal(await narrow.locator('.kz-header-row .kz-header-slogan').isVisible(), false, 'and the slogan goes with it');
+  assert.equal(await narrow.locator('.kz-header-row .kz-header-identity .kz-brand-logo').isVisible(), true, 'the logo stays');
   // Below with no slogan to stand there, logo and name are still centred on each other.
   await page.locator('[data-path="project.slogan"]').fill('');
-  await preview.waitForFunction(() => !document.querySelector('.kn-header-slogan') && !!document.querySelector('.kn-header-identity .kn-brand-name'));
-  const middles = await preview.evaluate(() => ['.kn-brand-logo', '.kn-brand-name'].map((selector) => { const box = document.querySelector(`.kn-header-identity ${selector}`).getBoundingClientRect(); return (box.top + box.bottom) / 2; }));
+  await preview.waitForFunction(() => !document.querySelector('.kz-header-slogan') && !!document.querySelector('.kz-header-identity .kz-brand-name'));
+  const middles = await preview.evaluate(() => ['.kz-brand-logo', '.kz-brand-name'].map((selector) => { const box = document.querySelector(`.kz-header-identity ${selector}`).getBoundingClientRect(); return (box.top + box.bottom) / 2; }));
   assert.ok(Math.abs(middles[0] - middles[1]) <= 0.5, `logo and name stand at ${middles}`);
   // As it was, for the tests after this one.
   await control('slogan-place').selectOption('beside');
@@ -675,10 +678,10 @@ test('the logo\'s height has a slider by the identity, off where the brand has n
   }
   const start = await controlsNow(page);
   const set = (to) => slider.evaluate((node, value) => { node.value = value; node.dispatchEvent(new Event('input', { bubbles: true })); }, to);
-  const logos = () => preview.evaluate(() => ['.kn-header-identity', '.kn-footer [data-kn-cell="a1"]'].map((scope) => [...document.querySelectorAll(`${scope} .kn-brand-logo img`)].find((image) => image.getClientRects().length).getBoundingClientRect().height));
+  const logos = () => preview.evaluate(() => ['.kz-header-identity', '.kz-footer [data-konzilo-cell="a1"]'].map((scope) => [...document.querySelectorAll(`${scope} .kz-brand-logo img`)].find((image) => image.getClientRects().length).getBoundingClientRect().height));
   for (const height of [64, 24, 48]) {
     await set(height);
-    await preview.waitForFunction((height) => Math.abs(document.querySelector('.kn-header-identity .kn-brand-logo img').getBoundingClientRect().height - height) < 0.1, height);
+    await preview.waitForFunction((height) => Math.abs(document.querySelector('.kz-header-identity .kz-brand-logo img').getBoundingClientRect().height - height) < 0.1, height);
     assert.deepEqual((await logos()).map(Math.round), [height, height], `at ${height}`);
     assert.equal(await page.locator('[data-output="inputs.header.logo-height"]').textContent(), `${height} px`);
     assertStill(start, await controlsNow(page), `at ${height}`);
@@ -723,9 +726,9 @@ async function headerFrames(page, name) {
   const inAll = (ends, check, arg) => Promise.all(ends.map((end) => end.waitForFunction(check, arg)));
   // Open as a modal dialog, and the same element as when it opened: a setting never closes it to open it again.
   const held = (kind) => {
-    const dialog = document.querySelector(`.kn-page > .kn-header dialog[data-kn-panel="${kind}"]`);
-    window.knHeld ??= dialog;
-    return !!dialog?.matches(':modal') && dialog === window.knHeld && document.querySelectorAll('.kn-header-panel:is([open], :popover-open)').length === 1;
+    const dialog = document.querySelector(`.kz-page > .kz-header dialog[data-konzilo-panel="${kind}"]`);
+    window.konziloHeld ??= dialog;
+    return !!dialog?.matches(':modal') && dialog === window.konziloHeld && document.querySelectorAll('.kz-header-panel:is([open], :popover-open)').length === 1;
   };
   const flag = (name) => page.locator(`[data-flag="inputs.header.${name}"]`);
   // The control last used has the focus, and no frame takes it from it. WebKit focuses no button on a click, so there a
@@ -746,52 +749,52 @@ async function headerFrames(page, name) {
   assert.deepEqual(await Promise.all([...menus, ...searches].map((end) => end.evaluate(() => innerWidth))), [1440, 390, 1440, 390]);
   for (const selector of ['#preview', '#preview-narrow']) {
     const end = await (await page.locator(selector).elementHandle()).contentFrame();
-    assert.equal(await end.evaluate(() => document.querySelectorAll('.kn-header-panel:is([open], :popover-open)').length), 0);
+    assert.equal(await end.evaluate(() => document.querySelectorAll('.kz-header-panel:is([open], :popover-open)').length), 0);
   }
   const order = await page.locator('#view-wide').evaluate((view) => [...view.children].filter((node) => node.getClientRects().length).map((node) => node.querySelector('iframe')?.dataset.panelFrame ?? (node.querySelector('iframe') ? 'page' : node.textContent.trim())));
   assert.deepEqual(order, ['The page', 'page', 'The large menu, open', 'menu', 'The search box, open', 'search']);
 
   // The large menu follows its settings, and the control pressed keeps the focus.
   await flag('numbered').click();
-  await inAll(menus, () => document.querySelector('dialog[data-kn-panel="menu"]').open && !!document.querySelector('.kn-megamenu-number'));
+  await inAll(menus, () => document.querySelector('dialog[data-konzilo-panel="menu"]').open && !!document.querySelector('.kz-megamenu-number'));
   await kept('inputs.header.numbered');
   await flag('menu-above').click();
   await flag('menu-below').click();
-  await inAll(menus, () => !!document.querySelector('.kn-megamenu-above') && !!document.querySelector('.kn-megamenu-below'));
-  assert.ok(await menus[0].evaluate(() => getComputedStyle(document.querySelector('.kn-megamenu-above')).display !== 'none'), 'a desktop shows the row above');
+  await inAll(menus, () => !!document.querySelector('.kz-megamenu-above') && !!document.querySelector('.kz-megamenu-below'));
+  assert.ok(await menus[0].evaluate(() => getComputedStyle(document.querySelector('.kz-megamenu-above')).display !== 'none'), 'a desktop shows the row above');
   await flag('menu-above').click();
   await flag('menu-below').click();
-  await inAll(menus, () => !document.querySelector('.kn-megamenu-above') && !document.querySelector('.kn-megamenu-below'));
+  await inAll(menus, () => !document.querySelector('.kz-megamenu-above') && !document.querySelector('.kz-megamenu-below'));
   const other = arrangement === 'B' ? 'C' : 'B';
   await page.locator(`[data-pick="inputs.header.arrangement"][data-value="${other}"]`).click();
-  await inAll(menus, (wanted) => document.querySelector('.kn-header').dataset.knArrangement === wanted, other);
+  await inAll(menus, (wanted) => document.querySelector('.kz-header').dataset.konziloArrangement === wanted, other);
   await inAll(menus, held, 'menu');
 
   // So does the search box, in the box and in the menu alike.
   const placeholder = page.locator('[data-path="inputs.header.search-placeholder"]');
   const field = (wanted) => {
-    const fields = [...document.querySelectorAll('.kn-search-field')];
-    return document.querySelector('dialog[data-kn-panel="search"]').open && fields.length === 2 && fields.every((node) => node.querySelector('input').getAttribute('placeholder') === wanted.placeholder && !!node.querySelector('.kn-icon') === wanted.icon);
+    const fields = [...document.querySelectorAll('.kz-search-field')];
+    return document.querySelector('dialog[data-konzilo-panel="search"]').open && fields.length === 2 && fields.every((node) => node.querySelector('input').getAttribute('placeholder') === wanted.placeholder && !!node.querySelector('.kz-icon') === wanted.icon);
   };
   await inAll(searches, field, { placeholder: 'Search', icon: false });
   await placeholder.selectOption('icon');
   await inAll(searches, field, { placeholder: ' ', icon: true });
   await placeholder.selectOption('word');
   await surface.selectOption('tint');
-  await inAll(searches, () => document.querySelector('.kn-header-search-box').dataset.knSurface === 'tint');
+  await inAll(searches, () => document.querySelector('.kz-header-search-box').dataset.konziloSurface === 'tint');
   await flag('search-links').click();
-  await inAll(searches, () => !document.querySelector('.kn-header-search-links'));
+  await inAll(searches, () => !document.querySelector('.kz-header-search-links'));
   await kept('inputs.header.search-links');
   await flag('search-links').click();
   await flag('search-close').click();
-  await inAll(searches, () => !document.querySelector('.kn-header-search-close') && !!document.querySelector('.kn-header-search-links'));
+  await inAll(searches, () => !document.querySelector('.kz-header-search-close') && !!document.querySelector('.kz-header-search-links'));
   await flag('search-close').click();
   await inAll(searches, held, 'search');
   // Typing keeps its focus and every letter, while the header in each frame follows the slogan.
   const slogan = page.locator('[data-path="project.slogan"]');
   await slogan.click();
   await page.keyboard.type('Calm and clear', { delay: 40 });
-  await inAll([...menus, ...searches], () => document.querySelector('.kn-header-slogan')?.textContent === 'Calm and clear');
+  await inAll([...menus, ...searches], () => document.querySelector('.kz-header-slogan')?.textContent === 'Calm and clear');
   assert.equal(await slogan.inputValue(), 'Calm and clear');
   await kept('project.slogan');
   await slogan.fill('');
@@ -800,15 +803,15 @@ async function headerFrames(page, name) {
 
   // Without a magnifier there is no search box to show; with it back, the box opens again and the control keeps the focus.
   await flag('search').click();
-  await inAll(searches, () => !document.querySelector('dialog[data-kn-panel="search"]'));
+  await inAll(searches, () => !document.querySelector('dialog[data-konzilo-panel="search"]'));
   await flag('search').click();
-  await inAll(searches, () => !!document.querySelector('dialog[data-kn-panel="search"]')?.matches(':modal'));
+  await inAll(searches, () => !!document.querySelector('dialog[data-konzilo-panel="search"]')?.matches(':modal'));
   await kept('inputs.header.search');
   // Esc in a frame does not close what it holds open.
-  await searches[0].locator('dialog[data-kn-panel="search"] input').focus();
+  await searches[0].locator('dialog[data-konzilo-panel="search"] input').focus();
   // Esc closes a dialog as the key is handled, and pressing it ends once it is, so a dialog still open now stays.
   await page.keyboard.press('Escape');
-  assert.ok(await searches[0].evaluate(() => document.querySelector('dialog[data-kn-panel="search"]').matches(':modal')));
+  assert.ok(await searches[0].evaluate(() => document.querySelector('dialog[data-konzilo-panel="search"]').matches(':modal')));
 
   // Another page has no such frames, and they come back with the Header page.
   await turnTo(page, 'frame', 'footer');
@@ -820,10 +823,10 @@ async function headerFrames(page, name) {
 
   // The preview's own window shows them too, and follows this one.
   const [own] = await Promise.all([page.context().waitForEvent('page'), page.locator('#own-window').click()]);
-  await own.waitForFunction(() => document.querySelectorAll('[data-panel-frame]').length === 4 && [...document.querySelectorAll('[data-panel-frame]')].every((frame) => frame.contentDocument?.querySelector('dialog[data-kn-panel]:modal')));
+  await own.waitForFunction(() => document.querySelectorAll('[data-panel-frame]').length === 4 && [...document.querySelectorAll('[data-panel-frame]')].every((frame) => frame.contentDocument?.querySelector('dialog[data-konzilo-panel]:modal')));
   const far = await framesOf(own, 'menu');
   await flag('numbered').click();
-  await inAll(far, () => !document.querySelector('.kn-megamenu-number') && document.querySelector('dialog[data-kn-panel="menu"]').open);
+  await inAll(far, () => !document.querySelector('.kz-megamenu-number') && document.querySelector('dialog[data-konzilo-panel="menu"]').open);
   await page.locator('#bring-back').click();
   await page.locator('#preview-pane').waitFor({ state: 'visible' });
   // As it was, for the tests after this one.
@@ -860,16 +863,16 @@ test('the Page page parts two bands on one background with a hairline, live in t
   assert.match(await page.locator(`#${await flag.getAttribute('data-g-tooltip')}`).textContent(), /share one band's space/);
   // Each pair in the sample page: the space between their contents, and whether a hairline stands where they meet.
   const pairs = () => preview.evaluate(() => {
-    const bands = [...document.querySelectorAll('.kn-page-main > .kn-band')];
-    const kind = (band) => band.dataset.knSurface ?? 'none';
+    const bands = [...document.querySelectorAll('.kz-page-main > .kz-band')];
+    const kind = (band) => band.dataset.konziloSurface ?? 'none';
     return bands.slice(1).flatMap((band, i) => (kind(band) === kind(bands[i]) ? [{
       kind: kind(band),
-      space: band.querySelector('.kn-band-content').getBoundingClientRect().top - bands[i].querySelector('.kn-band-content').getBoundingClientRect().bottom,
+      space: band.querySelector('.kz-band-content').getBoundingClientRect().top - bands[i].querySelector('.kz-band-content').getBoundingClientRect().bottom,
       line: getComputedStyle(band, '::before').borderTopStyle === 'solid',
     }] : []));
   });
   // The band space at the preview's window, as a band between two others of other colours has it.
-  const band = await preview.evaluate(() => parseFloat(getComputedStyle(document.querySelector('[data-preview-section="surfaces"]')).paddingBlockStart));
+  const band = await preview.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#services')).paddingBlockStart));
   assert.ok(band >= 50, `the band space, ${band}`);
   const off = await pairs();
   assert.deepEqual(off.map(({ kind }) => kind).sort(), ['none', 'tint'], 'two bands on the page, and two on tint');
@@ -877,7 +880,7 @@ test('the Page page parts two bands on one background with a hairline, live in t
   assert.equal(await flag.getAttribute('aria-pressed'), 'false');
   await flag.click();
   assert.equal(await flag.getAttribute('aria-pressed'), 'true');
-  await preview.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--kn-page-band-line').trim() === 'true');
+  await preview.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--kz-page-band-line').trim() === 'true');
   for (const pair of await pairs()) assert.ok(Math.abs(pair.space - 2 * band) < 1.5 && pair.line, `${pair.kind}: each its own space, with a hairline`);
   assert.equal((await onDiskSoon(page)).inputs.page['band-line'], true);
   await flag.click();
@@ -1012,7 +1015,7 @@ test('a colour that fails the contrast check leaves every control showing the mo
   const good = await hex.inputValue();
   const failing = failingColour;
   const failed = () => page.waitForFunction(() => document.getElementById('status').dataset.state === 'error');
-  const frameCss = () => page.frameLocator('#preview').locator('html').evaluate((node) => getComputedStyle(node).getPropertyValue('--kn-link'));
+  const frameCss = () => page.frameLocator('#preview').locator('html').evaluate((node) => getComputedStyle(node).getPropertyValue('--kz-link'));
   const goodLink = await frameCss();
   await hex.fill(failing);
   await failed();
@@ -1031,7 +1034,7 @@ test('a colour that fails the contrast check leaves every control showing the mo
   await turn(page);
   await page.locator('[data-path="inputs.footer.upper.surface"]').selectOption('inverse');
   const onCell = page.locator('[data-flag="inputs.footer.upper.cells.b1"]');
-  assert.equal(await onCell.getAttribute('data-kn-surface'), 'inverse', 'its colours');
+  assert.equal(await onCell.getAttribute('data-konzilo-surface'), 'inverse', 'its colours');
   await turnTo(page, 'frame', 'header');
   const pick = page.locator('[data-pick="inputs.header.arrangement"][data-value="B"]');
   assert.equal(await pick.getAttribute('aria-pressed'), 'false');
@@ -1072,7 +1075,7 @@ test('a colour that fails the contrast check leaves every control showing the mo
   assert.equal(await frameCss(), goodLink);
   assert.equal((await onDisk()).inputs['brand-colors'].primary, good, 'never written');
   await page.locator('[data-mode="dark"]').first().click();
-  await page.waitForFunction(() => document.getElementById('preview').contentDocument.documentElement.dataset.knMode === 'dark');
+  await page.waitForFunction(() => document.getElementById('preview').contentDocument.documentElement.dataset.konziloMode === 'dark');
   await page.locator('[data-mode="light"]').first().click();
   await failed();
   assert.equal(await page.locator('#design-md').isDisabled(), true);
@@ -1088,7 +1091,7 @@ test('a colour that fails the contrast check leaves every control showing the mo
   await page.locator('#undo').click();
   assert.equal(await pick.getAttribute('aria-pressed'), 'false');
   await page.locator('#undo').click();
-  assert.equal(await onCell.getAttribute('data-kn-surface'), (await onDisk()).inputs.footer.upper.surface);
+  assert.equal(await onCell.getAttribute('data-konzilo-surface'), (await onDisk()).inputs.footer.upper.surface);
   await page.locator('#undo').click();
   assert.equal(await cell.getAttribute('aria-pressed'), was);
   await failed();
@@ -1145,7 +1148,7 @@ test('the frame can be a quiet edge, each card in its own border colour and a fi
   // What the sample draws, against the roles of the Surface each stands on.
   const drawn = () => page.evaluate(() => {
     const host = document.querySelector('[data-page="corners"]');
-    const card = host.querySelector('.kn-card[data-kn-surface]'), button = host.querySelector('.kn-button');
+    const card = host.querySelector('.kz-card[data-konzilo-surface]'), button = host.querySelector('.kz-button');
     const probe = (inside, value) => {
       const node = inside.appendChild(document.createElement('i'));
       node.style.color = value;
@@ -1153,9 +1156,9 @@ test('the frame can be a quiet edge, each card in its own border colour and a fi
       node.remove();
       return seen;
     };
-    return { card: getComputedStyle(card).borderTopColor, border: probe(card, 'var(--kn-border)'), ring: getComputedStyle(button).boxShadow, hover: probe(button, 'var(--kn-button-background-hover)') };
+    return { card: getComputedStyle(card).borderTopColor, border: probe(card, 'var(--kz-border)'), ring: getComputedStyle(button).boxShadow, hover: probe(button, 'var(--kz-button-background-hover)') };
   });
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-page="corners"] .kn-card[data-kn-surface]')).borderTopWidth === '1px');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-page="corners"] .kz-card[data-konzilo-surface]')).borderTopWidth === '1px');
   const seen = await drawn();
   assert.equal(seen.card, seen.border);
   assert.ok(seen.ring.includes(seen.hover), `${seen.ring} rings in ${seen.hover}`);
@@ -1174,7 +1177,7 @@ test('every role loosens or tightens its line heights with one slider, which sho
     node.value = to;
     node.dispatchEvent(new Event('input', { bubbles: true }));
   }, value);
-  const lineHeight = (style) => preview.evaluate((name) => getComputedStyle(document.documentElement).getPropertyValue(`--kn-type-${name}-line-height`).trim(), style);
+  const lineHeight = (style) => preview.evaluate((name) => getComputedStyle(document.documentElement).getPropertyValue(`--kz-type-${name}-line-height`).trim(), style);
   const plain = {
     main: 'Body 1.55 · Lead 1.4 · Small 1.55',
     heading: 'Headings 2–6 1.3',
@@ -1197,7 +1200,7 @@ test('every role loosens or tightens its line heights with one slider, which sho
   assert.equal(await shown.getAttribute('data-changed'), '');
   assert.equal((await heights.textContent()).trim(), 'Body 1.65 · Lead 1.5 · Small 1.65');
   assert.equal((await onDiskSoon(page)).inputs.type.roles.main['line-height-shift'], 0.1);
-  await preview.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--kn-type-body-line-height').trim() === '1.65');
+  await preview.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--kz-type-body-line-height').trim() === '1.65');
   assert.deepEqual([await lineHeight('lead'), await lineHeight('small'), await lineHeight('heading-2')], ['1.5', '1.65', '1.3']);
   // Back to no change, by the slider or by the value, leaves no key behind.
   await slide('0');
@@ -1222,7 +1225,7 @@ test('every role loosens or tightens its line heights with one slider, which sho
   assert.equal((await heights.textContent()).trim(), 'First heading 1.25');
   const saved = (await onDiskSoon(page)).inputs.type.roles;
   assert.deepEqual([saved.heading['line-height-shift'], saved['heading-1']['line-height-shift']], [0.1, -0.05]);
-  await preview.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--kn-type-heading-1-line-height').trim() === '1.25');
+  await preview.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--kz-type-heading-1-line-height').trim() === '1.25');
   assert.equal(await lineHeight('heading-3'), '1.4');
   // Its own zero is a shift of its own while the headings have one: the first heading goes back to 1.3, the rest stay.
   await slide('0');
@@ -1230,7 +1233,7 @@ test('every role loosens or tightens its line heights with one slider, which sho
   assert.equal(await shown.getAttribute('data-changed'), '', 'its own, though zero');
   assert.equal((await heights.textContent()).trim(), 'First heading 1.3');
   assert.deepEqual((await onDiskSoon(page)).inputs.type.roles['heading-1'], { 'line-height-shift': 0 });
-  await preview.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--kn-type-heading-1-line-height').trim() === '1.3');
+  await preview.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--kz-type-heading-1-line-height').trim() === '1.3');
   assert.equal(await lineHeight('heading-3'), '1.4');
   // Brought to the shift it follows, it has none of its own.
   await slide('0.1');

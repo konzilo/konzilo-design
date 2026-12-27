@@ -1,6 +1,6 @@
 # Contributing to Konzilo Design
 
-Contributions are welcome, of every kind: a fault you report, an idea, a correction to a document, a test, a fix, a component, or something of your own that builds on Konzilo Design.
+Contributions are welcome, of every kind: a fault you report, an idea, a correction to a document, a test, a fix, or something of your own that builds on Konzilo Design. The components and their CSS are Konzilo's core's, so a fault in one, or an idea for one, goes to [`konzilo/konzilo`](https://github.com/konzilo/konzilo).
 
 There are two kinds, and they differ in whose the work is afterwards.
 
@@ -41,7 +41,7 @@ If you contribute as part of your work, or someone else has rights in what you w
 
 1. **Its author has agreed,** by a line in `CONTRIBUTORS.md` here or in the core's.
 2. **It is its author's own work.** Where a part is someone else's, the pull request says whose it is and under which licence. Such a part comes in only under a permissive licence, such as MIT, BSD, ISC or Apache-2.0, or as a file of its own that keeps its licence and binds no other file, as the typefaces, icons and photos do. [`ACKNOWLEDGEMENTS.md`](ACKNOWLEDGEMENTS.md) then names it.
-3. **A new package has a licence on the list** in `test/third-party.test.js`, and the published package still needs no runtime dependency. `node scripts/third-party.js` writes the package's line in [`THIRD-PARTY.md`](THIRD-PARTY.md), and one that `package.json` names is named in `ACKNOWLEDGEMENTS.md` by hand. The test fails until both are done.
+3. **A new package has a licence on the list** in `test/third-party.test.js`, and the published package needs no other package than the two that the carried core draws with, Sätteri and Temml. `node scripts/third-party.js` writes the package's line in [`THIRD-PARTY.md`](THIRD-PARTY.md), and one that `package.json` names is named in `ACKNOWLEDGEMENTS.md` by hand. The test fails until both are done.
 4. **It comes with tests, and `npm test` passes.**
 
 Work by Kntnt's own people is Kntnt's, and needs no line.
@@ -63,17 +63,17 @@ Open an issue in the repository on GitHub, `konzilo/konzilo-design`.
 
 ## Setting up and running the tests
 
-You need Node.js 22 or later and npm.
+You need Node.js 26 or later and npm.
 
 ```sh
 git clone git@github.com:konzilo/konzilo-design.git
 cd konzilo-design
-npm install
+npm ci
 npx playwright-core install firefox webkit chromium
 npm test
 ```
 
-The browser tests run in Firefox, WebKit and Chromium, which Playwright installs once. `npm run gallery` builds `gallery/dist/index.html`, every component on one page. `bin/design-tool <design-file>` opens the design tool; [`README.md`](README.md) describes the other commands.
+The browser tests run in Firefox, WebKit and Chromium, which Playwright installs once. `npm run gallery` builds `gallery/dist/index.html`, every component on one page. `bin/design-tool` opens the design tool; [`README.md`](README.md) describes the other commands.
 
 ## The project's rules
 

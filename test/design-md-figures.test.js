@@ -3,12 +3,12 @@
 // default design and for others, and draw a sample figure by it in a browser.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright-core';
 import { derive, defaultInputs } from '../src/generator/index.js';
 import { withDefaults } from '../src/generator/defaults.js';
-import { coreCss } from '../src/css/index.js';
-import { componentsCss } from '../src/css/components.js';
+import { designStyles } from '../core/src/design/draw.js';
+import { drawnDesign } from '../src/design-file/index.js';
 import { designMd } from '../src/design-md/index.js';
 import { decodePng, inkBounds } from './helpers/ink.js';
 
@@ -206,9 +206,8 @@ test('a sample figure drawn by the section shows its labels about the size of th
   // The same labels in a figure drawn at Narrow, which the section says shrink too far on a phone.
   const wide = sample(section, r.layout.narrow);
   const uri = (svg) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
-  const konzilo = readFileSync(new URL('../src/konzilo/konzilo.css', import.meta.url), 'utf8');
-  const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${coreCss(r)}${await componentsCss()}${konzilo}:root { scrollbar-width: none; }</style></head><body data-kn-surface="page"><main>
-    <section class="kn-band"><div class="kn-band-content"><div class="kn-reading-area"><div class="kn-reading-area-flow kn-body-text">
+  const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${designStyles(drawnDesign({ inputs: defaultInputs(), project: { name: 'Example', version: '1.0' } }))}:root { scrollbar-width: none; }</style></head><body data-konzilo-surface="page"><main>
+    <section class="kz-band"><div class="kz-band-content"><div class="kz-reading-area"><div class="kz-reading-area-flow kz-body-text">
       <p><span id="text">HHHHHHHH</span> stands in the running text beside the figure, in the body style.</p>
       <figure><img id="figure" src="${uri(figure.svg)}" alt="A sample figure"><figcaption><span id="small">HHHHHHHH</span> in the caption.</figcaption></figure>
       <figure><img id="wide" src="${uri(wide.svg)}" alt="The same figure drawn at Narrow"></figure>

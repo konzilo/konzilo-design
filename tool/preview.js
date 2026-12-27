@@ -1,7 +1,6 @@
 // The two ends of the preview: real pages at their real width, scaled only when they do not fit.
 import { previewScale, sizeAt, followShare } from './logic.js';
-import { pictures, flatPictures } from '/presentation/src/samples.js';
-import { cataloguePath } from '/presentation/src/catalogue.js';
+import { CATALOGUE } from '/src/samples/groups.js';
 
 // Which part of the sample page each page of the document decides.
 const FOLLOW = {
@@ -9,27 +8,26 @@ const FOLLOW = {
   // The Start page while the client's own menu or footer is being written.
   'start-menu': 0,
   'start-footer': 'end',
-  'colour-scale': '[data-preview-section="surfaces"]',
-  'colour-together': '[data-preview-section="surfaces"]',
+  // The bands in the further colours, or, in a design of one colour, the first in its tint.
+  'colour-scale': '#surfaces, #services',
   'main-typeface': 0,
   'type-scale': 0,
-  space: '[data-preview-section="services"]',
-  corners: '[data-preview-section="services"]',
-  shadow: '[data-preview-section="services"]',
+  space: '#services',
+  corners: '#services',
+  shadow: '#services',
   header: 0,
   footer: 'end',
   // The first pair of bands on one background, which the Page page's line between bands parts.
-  page: '[data-preview-section="bands"]',
+  page: '#bands',
   breadcrumbs: 0,
 };
-// Each component page has a preview of its own, with its own components and nothing else.
-const COMPONENT_PAGES = ['opening', 'sections', 'text', 'buttons', 'cards', 'media', 'finding', 'forms'];
-const pageSource = (page) => (COMPONENT_PAGES.includes(page) ? cataloguePath(page) : '/preview.html');
+// Each component page has a preview of its own, with its own components and nothing else; the others show the sample page.
+const drawnPage = (page) => (Object.hasOwn(CATALOGUE, page) ? page : 'preview');
 // The Header page shows the large menu and the search box open too, each in a frame of its own at each end, and the
 // Start page, where the client's own menu is written, the large menu.
 const PANELS = ['menu', 'search'];
 const PANELS_SHOWN = { header: PANELS, start: ['menu'], 'start-menu': ['menu'], 'start-footer': ['menu'] };
-const SECTIONS = '.kn-hero, .kn-band, .kn-footer, [data-component]';
+const SECTIONS = '.kz-hero, .kz-band, .kz-footer, [data-specimen]';
 const endOf = (name, frame) => {
   const view = document.getElementById(`view-${name}`);
   return {
@@ -50,25 +48,22 @@ let measured = null;
 let quietUntil = 0;
 let ignore = null;
 let ignoreUntil = 0;
-let ready = () => {};
 
 const shown = (name) => {
   const view = pane.dataset.view;
   return view === 'both' || (name === 'narrow' ? view === 'phone' : view === 'desktop');
 };
-// The frames that hold a page now: the ends' own, and on the Header page the panels' too.
-const loaded = () => Object.values(frames).flatMap((end) => [end.frame, ...Object.values(end.panels).filter((frame) => frame.dataset.source)]);
 function marks(end) {
   const doc = end.frame.contentDocument;
   if (!doc) return [];
-  const headerHeight = doc.querySelector('.kn-header')?.getBoundingClientRect().height || 0;
+  const headerHeight = doc.querySelector('.kz-header')?.getBoundingClientRect().height || 0;
   const scroll = end.frame.contentWindow.scrollY;
   return [...doc.querySelectorAll(SECTIONS)]
     .filter((section) => !section.parentElement.closest(SECTIONS))
     .map((section) => {
       const box = section.getBoundingClientRect();
       // A footer at the edge of the screen sticks under the page, so where it shows is not where it scrolls to.
-      return { top: box.top + scroll - headerHeight, height: box.height, footer: section.matches('.kn-footer'), fixed: section.matches('.kn-footer') && getComputedStyle(section).position === 'sticky' };
+      return { top: box.top + scroll - headerHeight, height: box.height, footer: section.matches('.kz-footer'), fixed: section.matches('.kz-footer') && getComputedStyle(section).position === 'sticky' };
     });
 }
 function syncFrom(source, target) {
@@ -109,7 +104,7 @@ function scrollEnd(end, selector, smooth) {
     return;
   }
   const section = selector ? doc.querySelector(selector) : null;
-  const headerHeight = doc.querySelector('.kn-header')?.getBoundingClientRect().height || 0;
+  const headerHeight = doc.querySelector('.kz-header')?.getBoundingClientRect().height || 0;
   const top = section ? section.getBoundingClientRect().top + end.frame.contentWindow.scrollY - headerHeight : 0;
   end.frame.contentWindow.scrollTo({ top: Math.max(0, top), behavior });
 }
@@ -120,7 +115,7 @@ function showPanels(shown) {
     else delete end.view.dataset.panels;
     for (const [panel, frame] of Object.entries(end.panels)) {
       const on = shown.includes(panel);
-      const source = on ? `/preview.html?panel=${panel}` : '';
+      const source = on ? `/tool/frame.html?panel=${panel}` : '';
       if (frame.dataset.source === source || (!on && !frame.dataset.source)) continue;
       if (on) frame.dataset.source = source;
       else delete frame.dataset.source;
@@ -132,16 +127,19 @@ function showPanels(shown) {
 export function followPage(page, smooth) {
   quietUntil = performance.now() + 750;
   const selector = FOLLOW[page] ?? 0;
+  const wanted = drawnPage(page);
+  const turned = frames.wide.page !== wanted;
   for (const end of Object.values(frames)) {
-    const source = pageSource(page);
-    if (end.source !== source) {
-      // The other page comes first, and the scroll follows when it has loaded.
-      end.source = source;
-      end.afterLoad = selector;
-      end.frame.src = source;
+    if (turned) {
+      // The other page comes first, and the scroll follows when it shows.
+      end.page = wanted;
+      end.afterTurn = selector;
     } else scrollEnd(end, selector, smooth);
   }
   showPanels(PANELS_SHOWN[page] ?? []);
+  if (!turned) return;
+  showDrawn();
+  draw();
 }
 export function measure(ui) {
   measured = ui;
@@ -162,16 +160,65 @@ export function measure(ui) {
   const help = document.getElementById(fitButton.dataset.gTooltip);
   if (help) help.textContent = ui.fit ? 'Scaled so the whole page fits. Click for real size, then scroll sideways to see the rest.' : 'Real size. Click to scale the page so all of it fits.';
 }
-// A drag can step faster than the screen draws, so every frame takes the newest design once a frame.
-let painting = false;
-function postDesign() {
-  painting = false;
-  const { resolved, css, project, ui } = design;
+// What the server has drawn: the design's stylesheet and each page's HTML, with what tells it that they are here. It
+// draws one design at a time, so a drag that steps faster than it draws leaves out the steps between.
+const drawn = { css: '', html: {}, has: { html: {} }, logos: {} };
+let drawing = false;
+let stale = false;
+async function draw() {
+  if (!design) return;
+  stale = true;
+  if (drawing) return;
+  drawing = true;
+  try {
+    while (stale) {
+      stale = false;
+      const { asked, logos } = design;
+      const pages = [...new Set([frames.wide.page, ...(frames.wide.view.dataset.panels ? ['preview'] : [])])];
+      const answer = await fetch('/api/draw', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...asked, pages, has: drawn.has }),
+      }).then((response) => response.json());
+      // A design that Konzilo would not take in, or a tool that does not answer: the preview keeps the last good design.
+      // Why is said by the save, which asks the same.
+      if (!answer.has) continue;
+      drawn.css = answer.css ?? drawn.css;
+      Object.assign(drawn.html, answer.html);
+      drawn.has = { css: answer.has.css, html: { ...drawn.has.html, ...answer.has.html } };
+      drawn.logos = logos;
+      showDrawn();
+    }
+  } catch {
+    // The tool has stopped, which the window's line says. What is shown stays, and the next change asks again.
+  } finally {
+    drawing = false;
+  }
+}
+function showIn(frame, page) {
+  if (!design || !drawn.css || !Object.hasOwn(drawn.html, page)) return false;
+  const show = frame.contentWindow?.showDesign;
+  if (!show) return false;
+  show({ page, css: drawn.css, html: drawn.html[page], logos: drawn.logos, mode: design.ui.mode, pictures: design.ui.pictures });
+  return true;
+}
+const ownStylesheet = document.getElementById('design');
+function showDrawn() {
+  // The tool wears the design it edits.
+  if (ownStylesheet.textContent !== drawn.css) ownStylesheet.textContent = drawn.css;
   // The frames hold the section in view themselves, and that must not move the other end.
   quietUntil = Math.max(quietUntil, performance.now() + 200);
-  const images = pictures(resolved.ramps, ui.own);
-  const message = { type: 'kn-design', pictures: flatPictures(images), hero: { settings: resolved.hero, images: { hero: images.hero, landscapes: images.landscapes } }, showPictures: ui.pictures !== 'off', css, mode: ui.mode, project, surfaces: Object.keys(resolved.surfaces), frame: { header: resolved.header, footer: resolved.footer, page: resolved.page, breadcrumbs: resolved.breadcrumbs } };
-  for (const frame of loaded()) frame.contentWindow?.postMessage(message, location.origin);
+  for (const end of Object.values(frames)) {
+    if (showIn(end.frame, end.page) && end.afterTurn !== undefined) {
+      scrollEnd(end, end.afterTurn, false);
+      delete end.afterTurn;
+    }
+    for (const frame of Object.values(end.panels)) if (frame.dataset.source) showIn(frame, 'preview');
+  }
+}
+// What is reckoned here and needs no drawing: the bars above the two ends.
+function writeEnds() {
+  const { resolved, ui } = design;
   const widths = { narrow: 390, wide: ui.width };
   for (const [name, end] of Object.entries(frames)) {
     const read = (key) => Math.round(sizeAt(resolved['type-scale'], resolved.type[key].step, widths[name]));
@@ -181,11 +228,22 @@ function postDesign() {
     end.end.querySelector('.end-dot').dataset.on = String(share !== null && share >= 50);
   }
 }
-export function paint(resolved, css, project, ui) {
-  design = { resolved, css, project, ui };
-  if (painting) return;
-  painting = true;
-  requestAnimationFrame(postDesign);
+/**
+ * Shows a design.
+ * @param {{ inputs: object, project: object, resolved: object }} document With `resolved`, all that its choices give.
+ */
+export function paint({ inputs, project, resolved }, ui) {
+  // As it is now, since the drawing may wait for the one before it. The logos stay here, and are put in what comes back.
+  const { logo, 'logo-dark': dark, icon, ...rest } = project;
+  design = {
+    resolved, ui,
+    asked: structuredClone({ inputs, project: rest, logos: [...(logo ? ['logo'] : []), ...(dark ? ['logo-dark'] : [])] }),
+    logos: { ...(logo && { 'design-logo:light': logo }), ...(dark && { 'design-logo:dark': dark }) },
+  };
+  writeEnds();
+  // What only changes how the pages are looked at shows at once.
+  showDrawn();
+  draw();
 }
 // A frame that opens a panel takes the focus with it, though the panels' frames are inert: Chromium and WebKit move it
 // into the frame all the same, and Firefox drops it, a moment later. What had it in the tool takes it back.
@@ -209,47 +267,28 @@ const reclaim = () => {
   if (document.activeElement?.matches('iframe')) document.activeElement.blur();
 };
 window.addEventListener('message', (event) => {
-  if (event.origin !== location.origin || event.data?.type !== 'kn-frame-panel-shown') return;
+  if (event.origin !== location.origin || event.data?.type !== 'konzilo-panel-shown') return;
   reclaim();
   for (const delay of [50, 250]) setTimeout(reclaim, delay);
 });
-// A frame's page has loaded: it takes the shipped typefaces and the design as it is now.
-function prepare(frame) {
-  const page = frame.contentDocument;
-  if (!page?.head || frame.contentWindow.location.href === 'about:blank') return false;
-  const style = page.createElement('style');
-  style.textContent = 'html { scrollbar-width: none; } body::-webkit-scrollbar { display: none; }';
-  page.head.append(style);
-  // Any shipped typeface can be chosen here; a browser fetches only those in use.
-  const fonts = page.createElement('link');
-  fonts.rel = 'stylesheet';
-  fonts.href = '/src/fonts/fonts.css';
-  page.head.append(fonts);
-  if (design) paint(design.resolved, design.css, design.project, design.ui);
-  return true;
-}
-// `onReady(frame, panel)` is called each time a frame has loaded a page, with the panel it holds open, if any.
+/** `onReady(frame)` is called when a frame has loaded. */
 export function setupPreview(onReady) {
-  ready = onReady;
   for (const [name, end] of Object.entries(frames)) {
     const other = name === 'narrow' ? frames.wide : frames.narrow;
-    const loadEnd = () => {
-      if (!prepare(end.frame)) return;
+    const load = () => {
       end.frame.contentWindow.addEventListener('scroll', () => syncFrom(end, other), { passive: true });
-      if (end.afterLoad !== undefined) {
-        scrollEnd(end, end.afterLoad, false);
-        delete end.afterLoad;
-      }
-      ready(end.frame, null);
+      showDrawn();
+      onReady(end.frame);
     };
-    end.source = '/preview.html';
-    end.frame.addEventListener('load', loadEnd);
+    end.frame.addEventListener('load', load, { once: true });
     // The frame may have finished loading before this module got here.
-    const page = end.frame.contentDocument;
-    if (page?.readyState === 'complete' && page.querySelector('.kn-page, .sample-root')) loadEnd();
-    for (const [panel, frame] of Object.entries(end.panels)) {
+    if (end.frame.contentWindow.showDesign && end.frame.contentDocument.readyState === 'complete') end.frame.dispatchEvent(new Event('load'));
+    for (const frame of Object.values(end.panels)) {
       frame.addEventListener('load', () => {
-        if (frame.dataset.source && prepare(frame)) ready(frame, panel);
+        if (!frame.dataset.source) return;
+        showDrawn();
+        draw();
+        onReady(frame);
       });
     }
   }

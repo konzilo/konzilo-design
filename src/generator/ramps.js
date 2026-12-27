@@ -29,7 +29,19 @@ export const BAND_STEPS = Object.freeze([100, 700, 800, 850]);
 // always had, 900 and grey 950 among them, which carried dark mode until 2026-11-11, so light mode stays as it was.
 const GUARDED = Object.freeze({ light: [100, 700, 800, 900], dark: BAND_STEPS });
 
+// What each search came to is kept, the last few thousand of them: a design is worked out anew at every step of a slider,
+// and nearly all its colours are then what they were.
+const FOUND = new Map();
+const FOUND_KEPT = 4096;
 export function solveLightness(H, C, target, page = '#ffffff', factor = 1) {
+  const key = [H, C, target, page, factor].join();
+  if (!FOUND.has(key)) {
+    if (FOUND.size >= FOUND_KEPT) FOUND.clear();
+    FOUND.set(key, searchLightness(H, C, target, page, factor));
+  }
+  return FOUND.get(key);
+}
+function searchLightness(H, C, target, page, factor) {
   let lo = 0, hi = hexToOklch(page).L;
   for (let i = 0; i < 48; i++) {
     const mid = (lo + hi) / 2;

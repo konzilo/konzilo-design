@@ -1,13 +1,13 @@
 // What the design system installs leaves it free: every package in the lock is under
 // a licence that lets Kntnt give Konzilo Design any terms, and a licence outside the
 // list fails here, so that taking one in is a decision and no accident of an install.
-// The published package needs none of them, and what Konzilo Design is built on is
+// The published package needs two of them, and what Konzilo Design is built on is
 // named: every package in THIRD-PARTY.md, each direct dependency in ACKNOWLEDGEMENTS.md.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { render } from '../scripts/third-party.js';
+import { CORE, render } from '../scripts/third-party.js';
 
 const text = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const read = (name) => JSON.parse(text(name));
@@ -46,7 +46,7 @@ test('reads a licence expression, and refuses what is not on the list', () => {
 
 test('every installed package is under a licence that leaves the design system free', () => {
   const refused = Object.entries(lock.packages)
-    .filter(([path]) => path !== '')
+    .filter(([path]) => path !== '' && path !== `node_modules/${CORE}`)
     .filter(([, { license }]) => typeof license !== 'string' || !fits(license))
     .map(([path, { license }]) => `${path}: ${license ?? 'no licence'}`);
   assert.deepEqual(refused, []);
@@ -56,12 +56,10 @@ test('the package names its own licence', () => {
   assert.equal(manifest.license, 'AGPL-3.0-or-later');
 });
 
-test('the published package has no runtime dependencies, as THIRD-PARTY.md says', () => {
-  assert.equal(manifest.dependencies, undefined);
-  const runtime = Object.entries(lock.packages)
-    .filter(([path, { dev }]) => path !== '' && dev !== true)
-    .map(([path]) => path);
-  assert.deepEqual(runtime, []);
+test('the published package needs Sätteri and Temml beside it, at the versions the core has, and nothing but theirs', () => {
+  const core = read('core/package.json');
+  assert.deepEqual(manifest.dependencies, { satteri: core.dependencies.satteri, temml: core.dependencies.temml });
+  assert.deepEqual([manifest.peerDependencies, manifest.optionalDependencies], [undefined, undefined]);
 });
 
 test('THIRD-PARTY.md names every package of the lock, as scripts/third-party.js writes it', () => {
@@ -78,9 +76,9 @@ test('ACKNOWLEDGEMENTS.md names every package the design system depends on direc
 // is checked, point 2): its licence with its copyright notice, which the licence asks to go with every copy, in a folder
 // the package publishes beside it, named by the file that holds the work and by ACKNOWLEDGEMENTS.md.
 const PARTS = [
-  { part: 'src/components/icons.js', licence: 'src/components/LICENSE-lucide.txt', notice: /^ISC License\n\nCopyright \(c\) \d{4} Lucide Icons and Contributors$/m },
-  { part: 'src/components/icons.js', licence: 'src/components/LICENSE-tabler.txt', notice: /^MIT License\n\nCopyright \(c\) 2020-\d{4} Paweł Kuna$/m },
-  { part: 'src/konzilo/konzilo.css', licence: 'src/konzilo/LICENSE-temml.txt', notice: /^The MIT License \(MIT\)\n\nCopyright \(c\) 2020 Ron Kok$/m },
+  { part: 'core/src/design/directives/icon-set.js', licence: 'core/src/design/directives/LICENSE-lucide.txt', notice: /^ISC License\n\nCopyright \(c\) \d{4} Lucide Icons and Contributors$/m },
+  { part: 'core/src/design/directives/icon-set.js', licence: 'core/src/design/directives/LICENSE-tabler.txt', notice: /^MIT License\n\nCopyright \(c\) 2020-\d{4} Paweł Kuna$/m },
+  { part: 'core/src/design/css/core.css', licence: 'core/src/design/css/LICENSE-temml.txt', notice: /^The MIT License \(MIT\)\n\nCopyright \(c\) 2020 Ron Kok$/m },
 ];
 
 test('each part of another\'s work the package publishes keeps its licence beside it, named where it stands and in ACKNOWLEDGEMENTS.md', () => {

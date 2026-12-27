@@ -4,7 +4,7 @@ Konzilo Design stands on the work of others. This file names what it is built on
 
 ## Typefaces
 
-The library ships 47 variable typefaces in [`src/fonts/`](src/fonts/), and one math font, STIX Two Math, in which every design draws its formulas, each with its licence beside it as `LICENSE-<name>.txt`, which travels with the font into every export. `bin/design-fonts` fetches each from its source: the designers' own repository where that is better, and otherwise the family download from Google Fonts. The files are used as published. Two kinds of change are made: a TTF is recompressed to WOFF2, and four fonts are cut, Google Sans Flex, Noto Sans and Roboto Serif to the Latin characters, and STIX Two Math to the characters Temml, which writes a Konzilo site's formulas, can write. A cut version may not carry a Reserved Font Name: the licences of the first three reserve none, and STIX Two Math's only "TM Math", so each keeps its own name.
+The library ships 47 variable typefaces in [`src/fonts/`](src/fonts/), each with its licence beside it as `LICENSE-<name>.txt`, which travels with the font into every export. `bin/design-fonts` fetches each from its source: the designers' own repository where that is better, and otherwise the family download from Google Fonts. The files are used as published. Two kinds of change are made: a TTF is recompressed to WOFF2, and three fonts are cut, Google Sans Flex, Noto Sans and Roboto Serif, to the Latin characters. A cut version may not carry a Reserved Font Name: their licences reserve none, so each keeps its own name. Mona Sans, Mona Sans Mono and STIX Two Math, in which every design's formulas are drawn, stand also in [`core/src/design/default/typefaces/`](core/src/design/default/typefaces/), as Konzilo's default design has them.
 
 | Typeface | By | Licence |
 |---|---|---|
@@ -45,30 +45,38 @@ The library ships 47 variable typefaces in [`src/fonts/`](src/fonts/), and one m
 | Recursive | Arrow Type and Stephen Nixon | OFL-1.1 |
 | STIX Two Math | The STIX Fonts Project: Ross Mills, John Hudson and Paul Hanslow, of Tiro Typeworks, with MicroPress and Coen Hoffman | OFL-1.1 |
 
-## Icons, photos and styles
+## What Konzilo's own parts hold
+
+The package carries the parts of `@konzilo/core` that it draws a design with, in [`core/`](core/), byte for byte as that release has them. [`core/ACKNOWLEDGEMENTS.md`](core/ACKNOWLEDGEMENTS.md) names what Konzilo as a whole is built on. These are the work of others in what is carried:
 
 | Part | Where | Licence |
 |---|---|---|
-| [Lucide](https://lucide.dev) icons, by Lucide Icons and its contributors | The components' icons, in `src/components/icons.js` | ISC ([`src/components/LICENSE-lucide.txt`](src/components/LICENSE-lucide.txt)) |
-| [Tabler](https://tabler.io/icons) icons, by Paweł Kuna | The icons for social media and feeds | MIT ([`src/components/LICENSE-tabler.txt`](src/components/LICENSE-tabler.txt)) |
-| [Temml](https://temml.org)'s stylesheet, by Ron Kok | The rules Temml's MathML relies on, without its font rules, in `src/konzilo/konzilo.css`, which draws a formula on a Konzilo site | MIT ([`src/konzilo/LICENSE-temml.txt`](src/konzilo/LICENSE-temml.txt)) |
+| [Lucide](https://lucide.dev) icons, by Lucide Icons and its contributors | The components' icons, in `core/src/design/directives/icon-set.js` | ISC ([`core/src/design/directives/LICENSE-lucide.txt`](core/src/design/directives/LICENSE-lucide.txt)) |
+| [Tabler](https://tabler.io/icons) icons, by Paweł Kuna | The icons for social media and feeds, in the same file | MIT ([`core/src/design/directives/LICENSE-tabler.txt`](core/src/design/directives/LICENSE-tabler.txt)) |
+| [Temml](https://temml.org)'s stylesheet, by Ron Kok | The rules Temml's MathML relies on, without its font rules, in `core/src/design/css/core.css` | MIT ([`core/src/design/css/LICENSE-temml.txt`](core/src/design/css/LICENSE-temml.txt)) |
+
+## Photos
+
+| Part | Where | Licence |
+|---|---|---|
 | Six sample photos from [Unsplash](https://unsplash.com) | The sample pages, in `presentation/pictures/`; [`presentation/pictures/README.md`](presentation/pictures/README.md) names each source | The [Unsplash License](https://unsplash.com/license) |
 
-The export for AI and the presentation carry the icons' licences with them, and the package carries Temml's beside `konzilo.css`.
+The export for AI and the presentation carry the icons' licences with them.
 
 ## Formats and tools
 
 | Part | What it does for Konzilo Design | Licence |
 |---|---|---|
 | [`DESIGN.md`](https://github.com/google-labs-code/design.md), Google Labs' open format | The format of the export for AI agents | Apache-2.0 |
-| [Astro](https://astro.build) (`astro`), by Fred K. Schott and Astro's contributors | Builds the component gallery, and runs the Astro components on a site that uses them | MIT |
 | [CSSTree](https://github.com/csstree/csstree) (`css-tree`), by Roman Dvornov | Reads the stylesheets in the tests | MIT |
 | [Playwright](https://playwright.dev) (`playwright-core`) | Runs the browser tests in Firefox, WebKit and Chromium | Apache-2.0 |
-| [Sätteri](https://github.com/bruits/satteri) (`satteri`) | Reads Markdown in the tests as the Konzilo core reads it, into the tree a directive's component is given | MIT |
+| [Sätteri](https://github.com/bruits/satteri) (`satteri`), by Bruits | Reads the sample pages' Markdown as Konzilo reads it | MIT |
+| [Temml](https://temml.org) (`temml`), by Ron Kok | Writes a formula as Konzilo writes it | MIT |
+| [Konzilo](https://github.com/konzilo/konzilo) (`@konzilo/core`) | Draws every component, and judges every design | AGPL-3.0-or-later |
 | [Node.js](https://nodejs.org) | Runs the generator, the design tool and the commands | MIT, with parts under licences of their own |
 
 Each of these stands on many more. `THIRD-PARTY.md` names them all.
 
 ## How the licences fit
 
-Konzilo Design's own files are under the GNU Affero General Public License, version 3 or later ([`LICENSE`](LICENSE)), with the site exception ([`SITE-EXCEPTION.md`](SITE-EXCEPTION.md)). The typefaces, icons and photos above are files of their own, keep the licences they came under, and bind no other file. Temml's rules stand in `konzilo.css` among its own, under the MIT licence, which asks only that its notice go with them; `konzilo.css` as a whole is Konzilo Design's. The packages are used only to develop and test the design system, and none is published with it.
+Konzilo Design's own files are under the GNU Affero General Public License, version 3 or later ([`LICENSE`](LICENSE)), with the site exception ([`SITE-EXCEPTION.md`](SITE-EXCEPTION.md)). The typefaces, icons and photos above are files of their own, keep the licences they came under, and bind no other file. Konzilo's parts in `core/` are under the same licence as Konzilo Design, with Konzilo's own site exception ([`core/SITE-EXCEPTION.md`](core/SITE-EXCEPTION.md)). Temml's rules stand among them under the MIT licence, which asks only that its notice go with them. Of the packages, Sätteri and Temml are installed with the tool, both under the MIT licence; the others are used only to develop and test it, and none is published with it.

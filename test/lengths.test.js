@@ -1,6 +1,6 @@
 // Every length is in rem, with px only where truly necessary: docs/spec/tool.md, point 3.
-// This reads every stylesheet, <style> block, inline style and script in the repository, and the CSS
-// the generator emits, and fails on a px length that the two lists below do not allow. A number shown
+// This reads every stylesheet, <style> block, inline style and script of the repository's own, and the values the
+// generator writes in a design, and fails on a px length that the two lists below do not allow. A number shown
 // to people, such as "17 px", has a space and is a word, not CSS.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,8 +8,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse, walk } from 'css-tree';
-import { emitCss } from '../src/css/index.js';
 import { designMd } from '../src/design-md/index.js';
+import { drawnDesign, openDesign } from '../src/design-file/index.js';
+import { derive } from '../src/generator/index.js';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
 
@@ -19,7 +20,7 @@ const DRAWN = [
   { property: /^outline(-width|-offset)?$/, reason: 'a focus ring and its offset' },
   { property: /^text-decoration-thickness$/, reason: 'the thickness of a line under text' },
   { property: /^box-shadow$/, reason: 'a shadow' },
-  { property: /^--kn-(frame-width|shadow-[a-z0-9-]+)$/, reason: 'the frame and the shadows, as the generated CSS holds them' },
+  { property: /^--kz-(frame-width|shadow-[a-z0-9-]+)$/, reason: 'the frame and the shadows, as a design holds them' },
 ];
 
 const HAIRLINE = 'a hairline drawn as a box instead of a border';
@@ -42,10 +43,9 @@ const PLACES = [
   ['tool/preview.js', 'frame.style.width =', WINDOW],
   ['tool/preview.js', 'host.style.width =', WINDOW],
   ['tool/preview.js', "'--desktop-width'", WINDOW],
-  ['presentation/src/reader.js', 'frame.style.width =', WINDOW],
-  ['gallery/src/lab.js', 'frame.style.inlineSize =', WINDOW],
+  ['presentation/reader.js', 'frame.style.width =', WINDOW],
   ['tool/preview.js', 'frame.style.height =', MEASURED],
-  ['presentation/src/reader.js', 'frame.style.height =', MEASURED],
+  ['presentation/reader.js', 'frame.style.height =', MEASURED],
   ['tool/app.js', "'--controls-width'", MEASURED],
   ['tool/app.js', 'optimalLine.style.insetInlineStart =', MEASURED],
   ['tool/app.js', 'widthReadout.style.insetInlineStart =', MEASURED],
@@ -53,10 +53,9 @@ const PLACES = [
   ['tool/app.js', 'left.style.left =', MEASURED],
   ['tool/app.js', 'right.style.left =', MEASURED],
   ['tool/app.js', 'view.style.left =', MEASURED],
-  ['src/css/index.js', "put('frame-width'", 'writes the frame, 0-3px'],
+  ['src/generator/design.js', "'frame-width':", 'writes the frame, 0-3px'],
   ['src/generator/shadow.js', '`${r}px`', 'writes a shadow'],
-  ['presentation/src/samples.js', '<svg xmlns=', 'the own size of a picture file, not a length on a page'],
-  ['src/konzilo/images.js', '${number(px)}px)', 'the display width the editor gave a picture, which the core writes in its sizes in pixels'],
+  ['src/samples/pictures.js', '<svg xmlns=', 'the own size of a picture file, not a length on a page'],
 ];
 
 const used = new Set();
@@ -127,23 +126,26 @@ function scanMarkup(file, source) {
   return found;
 }
 
-const SCANNED = { '.css': scanCss, '.astro': scanMarkup, '.html': scanMarkup, '.js': scanScript, '.mjs': scanScript, '.ts': scanScript };
+const SCANNED = { '.css': scanCss, '.html': scanMarkup, '.js': scanScript };
+// The core's own files, which stand here as its release has them (test/core.test.js).
+const CORE = 'core';
 function filesIn(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
-    if (entry.isDirectory()) return entry.name.startsWith('.') || ['node_modules', 'dist', 'release-assets', 'docs'].includes(entry.name) ? [] : filesIn(path);
+    if (entry.isDirectory()) return entry.name.startsWith('.') || ['node_modules', 'dist', 'release-assets', 'docs'].includes(entry.name) || relative(repo, path) === CORE ? [] : filesIn(path);
     return SCANNED[extname(entry.name)] ? [relative(repo, path)] : [];
   });
 }
 // The tests themselves read computed pixels back from a browser, so of test/ only stylesheets count.
 const sources = filesIn(repo).filter((file) => !file.startsWith('test/') || extname(file) === '.css');
 
+const example = () => openDesign(readFileSync(join(repo, 'examples/example.design.json')));
+
 test('every length in the repository is in rem, apart from what the lists allow, and the lists hold nothing stale', async () => {
-  assert.ok(sources.includes('tool/style.css') && sources.includes('presentation/src/document.css') && sources.includes('gallery/src/gallery.css') && sources.includes('src/components/header.css'));
-  assert.ok(sources.includes('tool/app.js') && sources.includes('tool/pages.js') && sources.includes('presentation/src/chapters/Typography.astro') && sources.includes('gallery/src/pages/lab.astro'));
+  for (const file of ['tool/style.css', 'tool/app.js', 'tool/pages.js', 'tool/frame.html', 'presentation/document.css', 'presentation/html.js', 'gallery/gallery.css', 'src/samples/catalogue.css', 'src/generator/design.js']) assert.ok(sources.includes(file), file);
   const found = sources.flatMap((file) => SCANNED[extname(file)](file, readFileSync(join(repo, file), 'utf8')));
-  const file = JSON.parse(readFileSync(join(repo, 'examples/example.design.json'), 'utf8'));
-  found.push(...scanCss('generated CSS', await emitCss(file)));
+  const { values } = drawnDesign(await example());
+  found.push(...scanCss('a design', `:root {\n${Object.entries(values).map(([name, value]) => `${name}: ${value};`).join('\n')}\n}`));
   assert.deepEqual(found, [], 'Write these in rem, or add them to the lists with the reason. See docs/spec/tool.md, point 3.');
   assert.deepEqual(PLACES.filter((place) => !used.has(place)), [], 'An exception nothing needs any more');
 });
@@ -157,9 +159,9 @@ test('the root gets no font size, so the browser\'s text size setting holds', ()
   }
 });
 
-test('DESIGN.md gives its dimension tokens in rem, which the format accepts', () => {
-  const file = JSON.parse(readFileSync(join(repo, 'examples/example.design.json'), 'utf8'));
-  const [, front] = designMd(file, 'example.design.json').match(/^---\n([\s\S]*?)\n---\n/);
+test('DESIGN.md gives its dimension tokens in rem, which the format accepts', async () => {
+  const { inputs, project } = await example();
+  const [, front] = designMd({ inputs, project, resolved: derive(inputs) }, 'example.design.json').match(/^---\n([\s\S]*?)\n---\n/);
   assert.doesNotMatch(front, /\dpx\b/);
   assert.match(front, /^ {2}control: "[\d.]+rem"$/m);
   assert.match(front, /^ {2}content-wide: "[\d.]+rem"$/m);
@@ -184,6 +186,6 @@ test('the scan itself catches what it is for', () => {
   assert.equal(script('const html = `<i style="box-shadow: inset 0 0 0 1px red; border: 1px solid"></i>`;'), 0);
   assert.equal(script('const words = `${value} px`, text = "17 px wide"; // 12px in a comment'), 0);
   assert.equal(script('/* 12px in a comment */ const icon = `<svg width="1em" height="0.875rem"></svg>`;'), 0);
-  assert.equal(scanMarkup('sample.astro', '<style is:inline>\n.a { gap: 3px; }\n</style>\n<i style="padding: 2px"></i>').length, 2);
-  assert.match(scanMarkup('sample.astro', '<p></p>\n<style>\n.a {\n  gap: 3px;\n}\n</style>')[0], /^sample\.astro:4 /);
+  assert.equal(scanMarkup('sample.html', '<style media="print">\n.a { gap: 3px; }\n</style>\n<i style="padding: 2px"></i>').length, 2);
+  assert.match(scanMarkup('sample.html', '<p></p>\n<style>\n.a {\n  gap: 3px;\n}\n</style>')[0], /^sample\.html:4 /);
 });

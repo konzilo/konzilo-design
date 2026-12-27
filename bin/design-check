@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks a design file: that it is valid, up to date with its inputs, and passes every contrast check.
+# Checks a design file: that Konzilo takes it in, and that its values are those its choices give.
 # Usage: design-check <design-file>
 set -euo pipefail
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../src/cli/design-file.sh"

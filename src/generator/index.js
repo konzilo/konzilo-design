@@ -1,12 +1,10 @@
-import metadata from '../../package.json' with { type: 'json' };
 import { defaultInputs, withDefaults } from './defaults.js';
-import { RECIPES_VERSION, validateInputs } from './validate.js';
+import { validateInputs } from './validate.js';
 import { ramps } from './ramps.js';
 import { typeScale } from './type.js';
 import { typefaceStacks, withTuning } from './typefaces.js';
 import { spacing } from './space.js';
 import { radii } from './shape.js';
-import { fingerprint } from './fingerprint.js';
 import { endpoints } from './fluid.js';
 import { surfaces, contrastCheck, checkSurfaceInputs } from './surface.js';
 
@@ -18,13 +16,12 @@ export * from './typefaces.js';
 export * from './space.js';
 export * from './shape.js';
 export * from './shadow.js';
-export * from './fingerprint.js';
 export * from './fluid.js';
 export * from './validate.js';
 export * from './surface.js';
 export * from './layout.js';
 
-// Live previews need no secure context or asynchronous fingerprinting.
+/** Everything a design's choices give, with how each colour came to be, which the tool, a presentation and DESIGN.md show. */
 export function derive(inputs) {
   const settings = withDefaults(validateInputs(inputs));
   const { breakpoints, ratio, 'body-size': bodySize } = settings.type;
@@ -34,6 +31,8 @@ export function derive(inputs) {
   const contexts = surfaces(settings, palette);
   const typefaces = typefaceStacks(settings.typefaces, settings.type.label, settings.type['heading-1-role']);
   return {
+    // The choices with every one left out filled in, which the design's settings and its words are written from.
+    inputs: settings,
     ramps: palette,
     surfaces: contexts,
     type: withTuning(typeScale(settings.type), typefaces, settings.type),
@@ -58,16 +57,10 @@ export function derive(inputs) {
       'side-margin': endpoints(16, 48),
       narrow: settings.layout.narrow,
       'aside-min': 224,
-      'content-area': 'min(calc(100% - 2 * var(--kn-layout-side-margin)), var(--kn-layout-wide))',
+      'content-area': 'min(calc(100% - 2 * var(--kz-layout-side-margin)), var(--kz-layout-wide))',
     },
     duration: { feedback: 180, movement: 240 },
     easing: { standard: 'cubic-bezier(0.2, 0, 0, 1)' },
-    'generator-version': metadata.version,
-    'recipes-version': RECIPES_VERSION,
     'contrast-check': contrastCheck(contexts),
   };
-}
-
-export async function resolve(inputs) {
-  return { ...derive(inputs), 'inputs-fingerprint': await fingerprint(inputs) };
 }

@@ -1,30 +1,19 @@
 // One general rule from light mode to dark mode (owner, 2026-11-05): docs/spec/plates.md.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
 import {
-  BAND_MINIMUM, BAND_STEPS, MODES, RANK_KINDS, ROLE_TARGETS, TINT_CEILING, checkContrast, contrast, contrastCheck, defaultInputs, derive, grayChroma, hexToOklch, ramp, ramps, resolve, validateDesignFile,
+  BAND_MINIMUM, BAND_STEPS, MODES, RANK_KINDS, ROLE_TARGETS, TINT_CEILING, contrast, contrastCheck, defaultInputs, derive, grayChroma, hexToOklch, ramp, ramps,
 } from '../src/generator/index.js';
-import { coreCss, emitCss } from '../src/css/index.js';
 
 const SEEDS = ['#6366F1', '#168b83', '#ffd400', '#c6e000', '#ff8800', '#e02020', '#16a34a', '#0b2f6b', '#a21caf', '#000000', '#0a0a0a', '#333333', '#808080', '#ffffff', '#f8f8f8', '#ffe9b0', '#00ffff', '#ff00ff', '#1a0033', '#7a3e9d'];
 const FURTHER = { secondary: '#7a3e9d', tertiary: '#168b83' };
-const cli = fileURLToPath(new URL('../bin/konzilo-design.js', import.meta.url));
 const designs = () => SEEDS.flatMap((primary) => [{ primary }, { primary, ...FURTHER }].map((brand) => [`${JSON.stringify(brand)}`, { 'brand-colors': brand }]));
 const isPicture = (kind) => kind.startsWith('picture-');
 const isBand = (kind) => kind !== 'page' && !isPicture(kind);
-const file = async (inputs = defaultInputs()) => ({ format: 1, inputs, project: {}, resolved: await resolve(inputs) });
 
 test('over the seed list, in both modes, every band stands apart from the page and every contrast pair passes', async () => {
   for (const [name, inputs] of designs()) {
-    const resolved = await resolve(inputs);
-    validateDesignFile({ format: 1, inputs, project: {}, resolved });
-    assert.equal(checkContrast(resolved), true, name);
+    const resolved = derive(inputs);
     assert.equal(resolved['contrast-check'].status, 'passed', name);
     for (const [kind, modes] of Object.entries(resolved.surfaces)) for (const mode of MODES) {
       const { pairs } = resolved['contrast-check'].matrix[kind][mode];
@@ -192,44 +181,18 @@ test('a foreground is solved over every fill it is checked on, and moves only wh
   for (const primary of ['#a4a4a4', '#a5a5a5', '#2fb99a', '#f175f9', '#a7ac3b', '#c69d61']) assert.equal(derive({ 'brand-colors': { primary } })['contrast-check'].status, 'passed', primary);
 });
 
-test('check and every export refuse a band that equals the page, or a stale band pair', async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), 'kn-dark-mode-'));
-  t.after(() => rm(directory, { recursive: true }));
-  const check = async (design, name) => {
-    const path = join(directory, `${name}.design.json`);
-    await writeFile(path, JSON.stringify(design));
-    return spawnSync(process.execPath, [cli, 'check', path], { encoding: 'utf8' });
-  };
-  assert.equal((await check(await file(), 'whole')).status, 0);
+test('a band that equals the page fails the check, in either mode', () => {
   for (const [kind, mode] of [['tint', 'light'], ['tint', 'dark'], ['raised', 'dark'], ['inverse', 'dark'], ['brand', 'light'], ['status-info', 'dark']]) {
-    const design = await file();
-    design.resolved.surfaces[kind][mode].roles.background = design.resolved.surfaces.page[mode].roles.background;
-    // A report written honestly for that design still fails, like any other contrast failure.
-    design.resolved['contrast-check'] = contrastCheck(design.resolved.surfaces);
-    assert.equal(design.resolved['contrast-check'].status, 'failed');
-    assert.equal(design.resolved['contrast-check'].matrix[kind][mode].pairs['background-page'].ratio, 1);
-    assert.equal(design.resolved['contrast-check'].matrix[kind][mode].pairs['background-page'].passed, false);
-    const run = await check(design, `${kind}-${mode}`);
-    assert.equal(run.status, 1, `${kind}/${mode}`);
-    assert.match(run.stderr, /contrast check failed/);
-    await assert.rejects(emitCss(design), /contrast check failed/);
-  }
-  for (const tamper of [
-    (r) => { r.surfaces.page.light.roles.background = r.surfaces.tint.light.roles.background; },
-    (r) => { r['contrast-check'].matrix.tint.light.pairs['background-page'].ratio += 0.01; },
-    (r) => { r['contrast-check'].matrix.tint.light.pairs['background-page'].target = 1.1 + 0.01; },
-    (r) => { delete r['contrast-check'].matrix.tint.dark.pairs['background-page']; },
-    (r) => { r['contrast-check'].matrix.page.light.pairs['background-page'] = r['contrast-check'].matrix.tint.light.pairs['background-page']; },
-  ]) {
-    const design = await file();
-    tamper(design.resolved);
-    await assert.rejects(emitCss(design), /contrast check failed|expected 1.1/);
+    const { surfaces } = derive(defaultInputs());
+    surfaces[kind][mode].roles.background = surfaces.page[mode].roles.background;
+    const report = contrastCheck(surfaces);
+    assert.equal(report.status, 'failed', `${kind}/${mode}`);
+    assert.equal(report.matrix[kind][mode].pairs['background-page'].ratio, 1);
+    assert.equal(report.matrix[kind][mode].pairs['background-page'].passed, false);
   }
 });
 
-test('the schema and the check share the minimum, and it stays below every band the ramps solve', async () => {
-  const schema = (await import('../schema/design-file.schema.json', { with: { type: 'json' } })).default;
-  assert.equal(schema.$defs['contrast-background-page'].properties.target.const, BAND_MINIMUM);
+test('the check’s minimum stays below every band the ramps solve', () => {
   assert.equal(ROLE_TARGETS['background-page'], BAND_MINIMUM);
   assert.ok(BAND_MINIMUM < 1.11 && BAND_MINIMUM >= 1.05);
   for (const seed of SEEDS) for (const temperature of [-100, 0, 100]) {
@@ -251,45 +214,4 @@ test('the Temperature slider has half its strength: at plus and minus 100 the gr
   }
   assert.equal(grayChroma(0), 0);
   assert.deepEqual(ramps({ primary: '#168b83' }, 100).gray, Object.fromEntries(ramp('#808080', { chroma: 0.01, hue: 80, anchor: false }).map(({ step, hex }) => [step, hex])));
-});
-
-test('in a browser, inverse keeps its dark scheme in both modes while its colours follow the nearest mode', { timeout: 60000 }, async () => {
-  const { surfaces, ...rest } = derive({ 'brand-colors': { primary: '#168b83' } });
-  const css = coreCss({ surfaces, ...rest });
-  // light-dark() would always pick the dark value here, because the kind sets its own colour scheme.
-  assert.match(css, /\[data-kn-surface="inverse"\] \{[^}]*--kn-background: var\(--kn-in-light, #[0-9a-f]{6}\) var\(--kn-in-dark, #[0-9a-f]{6}\);/);
-  assert.doesNotMatch(css.match(/\[data-kn-surface="inverse"\] \{[^}]*\}/)[0], /light-dark\(/);
-  assert.match(css.match(/\[data-kn-surface="tint"\] \{[^}]*\}/)[0], /--kn-background: light-dark\(/);
-  const rgb = (hex) => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(', ')})`;
-  const browser = await chromium.launch();
-  try {
-    const page = await browser.newPage();
-    const read = (selector) => page.locator(selector).evaluate((node) => {
-      const style = getComputedStyle(node);
-      return { background: style.backgroundColor, scheme: style.colorScheme, inherited: getComputedStyle(node.querySelector('i')).getPropertyValue('--kn-background').trim(), muted: style.getPropertyValue('--kn-text-muted').trim() };
-    });
-    for (const mode of MODES) {
-      const other = mode === 'light' ? 'dark' : 'light';
-      await page.setContent(`<!doctype html><html data-kn-mode="${mode}"><head><style>${css}</style></head><body>
-        <div id="plain" data-kn-surface="inverse"><i></i></div>
-        <div data-kn-mode="${other}"><div id="nested" data-kn-surface="inverse"><i></i></div></div>
-        <div id="own" data-kn-surface="inverse" data-kn-mode="${other}"><i></i></div>
-        <div id="tint" data-kn-surface="tint"><i></i></div>
-      </body></html>`);
-      const plain = await read('#plain');
-      assert.equal(plain.background, rgb(surfaces.inverse[mode].roles.background), `${mode}: plain`);
-      assert.equal(plain.inherited, surfaces.inverse[mode].roles.background, `${mode}: inherited`);
-      assert.equal(plain.muted, surfaces.inverse[mode].roles['text-muted'], `${mode}: muted`);
-      assert.equal(plain.scheme, 'dark', `${mode}: scheme`);
-      for (const selector of ['#nested', '#own']) {
-        const local = await read(selector);
-        assert.equal(local.background, rgb(surfaces.inverse[other].roles.background), `${mode}: ${selector}`);
-        assert.equal(local.scheme, 'dark', `${mode}: ${selector} scheme`);
-      }
-      assert.equal((await read('#tint')).background, rgb(surfaces.tint[mode].roles.background), `${mode}: tint`);
-      assert.equal((await read('#tint')).scheme, mode, `${mode}: tint scheme`);
-    }
-  } finally {
-    await browser.close();
-  }
 });

@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Konzilo draws every component itself, and Konzilo Design is the tool that makes a design for it. The package is named `@konzilo/design`.
+
+### Added
+
+- **Export design.** The tool gives a zip that a Konzilo site takes in with `konzilo design import`, or on its page for the design: the design in Konzilo's format, the typefaces it uses with their licences, its logo, its logo for dark ground and its icon. `konzilo-design export <design>` does the same without a window. Before a design is saved or exported, Konzilo's own check says whether a site would take it in, and the tool says what is wrong if not (konzilo/konzilo-design#83).
+- **The tool starts with no design,** on Konzilo's default design. It has no file until you save it: **Save…**, or Cmd+S or Ctrl+S, asks for a name and a folder once, and from then on every change is saved by itself. A zip that the tool or a site has exported opens in the same way.
+- **An icon** in the design, beside the logos: what a browser's tab shows.
+- `konzilo-design` alone opens the tool, and so does `konzilo-design <design>`. `konzilo-design --version` says the tool's version and the Konzilo release it makes designs for.
+
+### Changed
+
+- **Konzilo's core draws everything the tool shows:** the preview, the pages of the components, the presentation and the gallery, with the components, the stylesheet and the scripts that a site has. The package carries those parts of the core, at the release it names, and has none of its own. So the tool shows components as they are on a site of that release, and some look otherwise than in the package's earlier ones.
+- **A design is written in Konzilo's format:** `values` and `settings` in place of `resolved`, its images as files beside it, and the tool's choices and sample content under `tool`. Every custom property and class begins `kz-`. A design from an earlier version opens as it is, and the tool saves it in the new format after a backup; `konzilo-design resolve <design>` does it without a window.
+- A new design starts from Konzilo's default design, with its sample content, in place of the made-up company Placeholdr.
+- `konzilo-design check` says whether Konzilo takes the design in, and whether its values are those its choices give.
+- The presentation is written without a build, and its Details page has Konzilo's image contexts in place of a table for each component.
+- An address in the client's footer words is a link where Konzilo's own footer takes it: `https:`, `http:`, `mailto:`, `tel:`, a path from the site's root, or a fragment. A path without a slash first shows as typed.
+- Node.js 26 or later is needed, as for Konzilo.
+
+### Removed
+
+- The components, the directives, the post lists' presentations, the page's parts and their stylesheets, with the package's exports of them. Konzilo has them.
+- `wire`, `fromDesign`, and the commands `css`, `components-css`, `fonts` and `logos`. A site imports a design and has nothing of this package in it.
+- The design file's fingerprint and its recipes' version.
+
+### Sites
+
+- A site takes a design as Konzilo's own documents say, and no longer installs this package.
+
 ## [0.34.0] – 2026-12-16
 
 ### Added

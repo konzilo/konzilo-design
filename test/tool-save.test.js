@@ -1,16 +1,16 @@
 // A change is saved after a short pause, and a page that goes away within that pause still saves it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
-import { resolve } from '../src/generator/index.js';
-import { newDesign } from '../tool/new-design.js';
+import { openFile } from '../tool/design.js';
 import { startTool } from '../tool/server.js';
 import { failContrastOn, failingColour } from './helpers/failing-contrast.js';
+import { writePlainDesign } from './helpers/plain-design.js';
 
-const read = async (path) => JSON.parse(await readFile(path, 'utf8'));
+const read = async (path) => openFile(path);
 const loaded = (page) => page.waitForFunction(() => document.getElementById('status-text').textContent === 'Saved');
 const cta = 'inputs.header.cta';
 const openHeader = async (page, url) => {
@@ -28,13 +28,11 @@ const until = async (check, what) => {
 };
 
 test('a page reloaded, left or closed within the pause still saves its change, whatever its logos weigh', { timeout: 180000 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'kn-save-'));
+  const directory = await mkdtemp(join(tmpdir(), 'konzilo-save-'));
   const path = join(directory, 'save.design.json');
   // A made-up logo far larger than the 64 KiB a request sent on the way out may carry.
-  const model = await newDesign();
-  model.project.logo = `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><!--${'x'.repeat(200000)}--><rect width="8" height="8"/></svg>`).toString('base64')}`;
-  await writeFile(path, `${JSON.stringify({ ...model, resolved: await resolve(model.inputs) }, null, 2)}\n`);
-  const logo = model.project.logo;
+  const logo = `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><!--${'x'.repeat(200000)}--><rect width="8" height="8"/></svg>`).toString('base64')}`;
+  await writePlainDesign(path, { logo });
   const tool = await startTool({ designFile: path, port: 0, open: false });
   const browser = await chromium.launch();
   try {
@@ -93,7 +91,7 @@ test('a page reloaded, left or closed within the pause still saves its change, w
     await page.locator('[data-remove-logo="logo"]').click();
     await page.reload();
     await loaded(page);
-    assert.equal((await read(path)).project.logo, null, 'removed on the way out');
+    assert.equal((await read(path)).project.logo, undefined, 'removed on the way out');
 
     // A setting that fails the contrast check stays out of the file.
     const before = await readFile(path, 'utf8');
@@ -112,7 +110,7 @@ test('a page reloaded, left or closed within the pause still saves its change, w
 });
 
 test('a page going away cannot save over a design opened since then', { timeout: 240000 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'kn-save-'));
+  const directory = await mkdtemp(join(tmpdir(), 'konzilo-save-'));
   const first = join(directory, 'first.design.json');
   const second = join(directory, 'second.design.json');
   let tool = await startTool({ designFile: first, port: 0, open: false });

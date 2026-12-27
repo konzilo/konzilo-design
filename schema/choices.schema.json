@@ -1,0 +1,1007 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The choices a design is made from in Konzilo Design",
+  "description": "What a design keeps under `tool`: `inputs`, from which the generator writes its values and settings, and `project`, its sample content. Konzilo gives both back unread.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "inputs",
+    "project"
+  ],
+  "properties": {
+    "inputs": {
+      "$ref": "#/$defs/inputs"
+    },
+    "project": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string",
+          "default": "1.0"
+        },
+        "introduction": {
+          "type": "string"
+        },
+        "slogan": {
+          "type": "string"
+        },
+        "brief": {
+          "type": "string"
+        },
+        "menu": {
+          "type": "array",
+          "description": "The client's own menu, which the tool's preview and the presentation show in place of the sample menu: the top level is the link menu and the large menu's headings, and the items under each its links. Not design: it changes no value, and no site reads it.",
+          "items": {
+            "$ref": "#/$defs/menu-item"
+          }
+        },
+        "cta": {
+          "type": "object",
+          "description": "The client's own call to action, the button the header ends with where the design has one (inputs.header.cta), which the tool's preview and the presentation show in place of the sample's, Contact: its words and where it leads, each left out keeping the sample's. Not design: it changes no value, and no site reads it.",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The button's words, such as Book a visit."
+            },
+            "href": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Where the button leads, such as /contact or a full address. Left out, a fragment named for its words, as the menu's links have."
+            }
+          },
+          "additionalProperties": false
+        },
+        "footer": {
+          "type": "object",
+          "description": "The client's own words in the footer's cells, each in place of the sample's where the tool's preview and the presentation show the footer; a cell left out keeps the sample's. The upper band's A1 is the brand, which the identity gives. Not design: it changes no value, and no site reads it.",
+          "properties": {
+            "upper": {
+              "type": "object",
+              "properties": {
+                "b1": {
+                  "type": "array",
+                  "description": "Social media, one network a line, such as LinkedIn or Email; a network the library has an icon for shows as its icon, any other as its name.",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "a2": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "A short statement presenting the brand. Each line stands on a line of its own."
+                },
+                "b2": {
+                  "type": "array",
+                  "description": "Links for navigation, by their words. Left out, the top level of the menu shown.",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "lower": {
+              "type": "object",
+              "properties": {
+                "a1": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The address. Each line stands on a line of its own."
+                },
+                "b1": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The registration number and registered office. Each line stands on a line of its own."
+                },
+                "a2": {
+                  "type": "array",
+                  "description": "Links to policies, by their words.",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "b2": {
+                  "type": "array",
+                  "description": "Links to change privacy settings and revoke consents, by their words.",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "contact": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "explanations": {
+          "type": "object",
+          "properties": {
+            "colour": {
+              "type": "string"
+            },
+            "typefaces": {
+              "type": "string"
+            },
+            "type-scale": {
+              "type": "string"
+            },
+            "space-shape": {
+              "type": "string"
+            },
+            "shadow": {
+              "type": "string"
+            },
+            "frame": {
+              "type": "string"
+            },
+            "components": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "menu-item": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/menu-item"
+          }
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "role": {
+      "type": "object",
+      "properties": {
+        "weight": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "letter-spacing": {
+          "type": "number",
+          "minimum": -0.5,
+          "maximum": 1
+        },
+        "line-height-shift": {
+          "type": "number",
+          "minimum": -0.2,
+          "maximum": 0.3
+        },
+        "axes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{4}$"
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "inputs": {
+      "type": "object",
+      "properties": {
+        "layout": {
+          "type": "object",
+          "properties": {
+            "wide": {
+              "type": "number",
+              "minimum": 800,
+              "maximum": 1800
+            },
+            "narrow": {
+              "type": "number",
+              "minimum": 480,
+              "maximum": 960
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "header": {
+          "$ref": "#/$defs/header-settings"
+        },
+        "footer": {
+          "$ref": "#/$defs/footer-settings"
+        },
+        "page": {
+          "$ref": "#/$defs/page-settings"
+        },
+        "breadcrumbs": {
+          "$ref": "#/$defs/breadcrumb-settings"
+        },
+        "hero": {
+          "$ref": "#/$defs/hero-settings"
+        },
+        "tabs": {
+          "$ref": "#/$defs/tabs-settings"
+        },
+        "section": {
+          "$ref": "#/$defs/section-settings"
+        },
+        "logos": {
+          "$ref": "#/$defs/logos-settings"
+        },
+        "brand-colors": {
+          "type": "object",
+          "properties": {
+            "primary": {
+              "type": "string",
+              "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+            },
+            "secondary": {
+              "type": "string",
+              "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+            },
+            "tertiary": {
+              "type": "string",
+              "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+            }
+          },
+          "required": [
+            "primary"
+          ],
+          "additionalProperties": false,
+          "dependentRequired": {
+            "tertiary": [
+              "secondary"
+            ]
+          }
+        },
+        "accent-color": {
+          "type": "string",
+          "enum": [
+            "default",
+            "primary"
+          ]
+        },
+        "gray-temperature": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100
+        },
+        "typefaces": {
+          "type": "object",
+          "properties": {
+            "main": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9 ,\"'_-]+$"
+            },
+            "monospace": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9 ,\"'_-]+$"
+            },
+            "heading": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9 ,\"'_-]+$"
+            },
+            "display": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9 ,\"'_-]+$"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "heading-1": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9 ,\"'_-]+$"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "type": {
+          "type": "object",
+          "properties": {
+            "body-size": {
+              "type": "object",
+              "properties": {
+                "min": {
+                  "type": "number",
+                  "minimum": 12,
+                  "maximum": 48
+                },
+                "max": {
+                  "type": "number",
+                  "minimum": 12,
+                  "maximum": 48
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "ratio": {
+              "type": "object",
+              "properties": {
+                "min": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 2
+                },
+                "max": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 2
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "breakpoints": {
+              "type": "object",
+              "properties": {
+                "min": {
+                  "type": "integer",
+                  "minimum": 320,
+                  "maximum": 1920
+                },
+                "max": {
+                  "type": "integer",
+                  "minimum": 320,
+                  "maximum": 1920
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "steps": {
+              "type": "object",
+              "properties": {
+                "heading-6": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 12
+                },
+                "heading-5": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 12
+                },
+                "heading-4": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 12
+                },
+                "heading-3": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 12
+                },
+                "heading-2": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 12
+                },
+                "heading-1": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 12
+                },
+                "display": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 12
+                },
+                "lead": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 12
+                },
+                "small": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 12
+                },
+                "label": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 12
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "label": {
+              "type": "string",
+              "enum": [
+                "main",
+                "monospace"
+              ]
+            },
+            "heading-1-color": {
+              "type": "string",
+              "enum": [
+                "text",
+                "accent"
+              ]
+            },
+            "heading-1-role": {
+              "type": "string",
+              "enum": [
+                "heading",
+                "display"
+              ]
+            },
+            "roles": {
+              "type": "object",
+              "properties": {
+                "main": {
+                  "$ref": "#/$defs/role"
+                },
+                "heading": {
+                  "$ref": "#/$defs/role"
+                },
+                "heading-1": {
+                  "$ref": "#/$defs/role"
+                },
+                "display": {
+                  "$ref": "#/$defs/role"
+                },
+                "label": {
+                  "$ref": "#/$defs/role"
+                },
+                "monospace": {
+                  "$ref": "#/$defs/role"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "shadow": {
+          "type": "object",
+          "properties": {
+            "strength": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "hardness": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "angle": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "elevation": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^(?:default|primary|secondary|tertiary|gray|black|#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})$"
+            },
+            "targets": {
+              "type": "object",
+              "properties": {
+                "box": {
+                  "type": "boolean"
+                },
+                "header": {
+                  "type": "boolean"
+                },
+                "panel": {
+                  "type": "boolean"
+                },
+                "page": {
+                  "type": "boolean"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "frame": {
+          "type": "object",
+          "properties": {
+            "width": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^(?:default|border|primary|secondary|tertiary|gray|black|#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})$",
+              "description": "The shadow's colour choices, and border: each Surface's own border role, a quiet edge that follows the Surface and the mode."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "corner-profile": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "density-profile": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "brand-colors"
+      ],
+      "additionalProperties": false
+    },
+    "header-settings": {
+      "type": "object",
+      "properties": {
+        "arrangement": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "attachment": {
+          "type": "string",
+          "enum": [
+            "flow",
+            "sticky"
+          ]
+        },
+        "start": {
+          "type": "string",
+          "enum": [
+            "below",
+            "under"
+          ]
+        },
+        "autohide": {
+          "type": "boolean"
+        },
+        "surface": {
+          "type": "string",
+          "enum": [
+            "page",
+            "brand",
+            "brand-secondary",
+            "brand-tertiary"
+          ]
+        },
+        "translucent": {
+          "type": "boolean"
+        },
+        "identity": {
+          "type": "string",
+          "enum": [
+            "logo",
+            "name",
+            "both"
+          ]
+        },
+        "brand-axis": {
+          "type": "string",
+          "enum": [
+            "row",
+            "column"
+          ]
+        },
+        "slogan-place": {
+          "type": "string",
+          "enum": [
+            "beside",
+            "below"
+          ]
+        },
+        "logo-height": {
+          "type": "number",
+          "minimum": 24,
+          "maximum": 64
+        },
+        "link-menu": {
+          "type": "boolean"
+        },
+        "menu-button": {
+          "type": "string",
+          "enum": [
+            "word",
+            "icon",
+            "off"
+          ]
+        },
+        "language": {
+          "type": "boolean",
+          "description": "Whether the sample site is in several languages, so that its header shows the choice between them. No setting of a design: a site shows it wherever it has more than one language."
+        },
+        "search": {
+          "type": "boolean"
+        },
+        "cta": {
+          "type": "boolean"
+        },
+        "numbered": {
+          "type": "boolean"
+        },
+        "menu-above": {
+          "type": "boolean"
+        },
+        "menu-below": {
+          "type": "boolean"
+        },
+        "search-surface": {
+          "type": "string",
+          "enum": [
+            "page",
+            "raised",
+            "tint",
+            "brand",
+            "inverse",
+            "tint-secondary",
+            "tint-tertiary",
+            "brand-secondary",
+            "brand-tertiary"
+          ]
+        },
+        "search-blur": {
+          "type": "boolean"
+        },
+        "search-heading": {
+          "type": "boolean"
+        },
+        "search-links": {
+          "type": "boolean"
+        },
+        "search-close": {
+          "type": "boolean"
+        },
+        "search-placeholder": {
+          "type": "string",
+          "enum": [
+            "none",
+            "word",
+            "icon"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "footer-settings": {
+      "type": "object",
+      "properties": {
+        "attachment": {
+          "type": "string",
+          "enum": [
+            "flow",
+            "reveal"
+          ]
+        },
+        "fill": {
+          "type": "string",
+          "enum": [
+            "column",
+            "row"
+          ]
+        },
+        "b-align": {
+          "type": "string",
+          "description": "How the text in column B's boxes is aligned on a wide screen: at the start, or at the end, where the boxes stand. On a narrow screen it is at the start.",
+          "enum": [
+            "start",
+            "end"
+          ]
+        },
+        "upper": {
+          "$ref": "#/$defs/footer-band-settings"
+        },
+        "lower": {
+          "$ref": "#/$defs/footer-band-settings"
+        },
+        "horizontal-rules": {
+          "type": "boolean"
+        },
+        "vertical-rule": {
+          "type": "boolean"
+        },
+        "rule-extent": {
+          "type": "string",
+          "enum": [
+            "content",
+            "full"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "footer-band-settings": {
+      "type": "object",
+      "properties": {
+        "surface": {
+          "type": "string",
+          "enum": [
+            "page",
+            "raised",
+            "tint",
+            "brand",
+            "inverse",
+            "tint-secondary",
+            "tint-tertiary",
+            "brand-secondary",
+            "brand-tertiary"
+          ]
+        },
+        "cells": {
+          "type": "object",
+          "properties": {
+            "a1": {
+              "type": "boolean"
+            },
+            "b1": {
+              "type": "boolean"
+            },
+            "a2": {
+              "type": "boolean"
+            },
+            "b2": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "page-settings": {
+      "type": "object",
+      "properties": {
+        "shadow": {
+          "type": "boolean"
+        },
+        "edge-line": {
+          "type": "boolean"
+        },
+        "band-line": {
+          "type": "boolean",
+          "description": "A hairline between two adjacent bands on one background, each then keeping its full band space; off by default."
+        },
+        "fill-light": {
+          "type": "string",
+          "pattern": "^[-#(),.%/ a-zA-Z0-9]+$"
+        },
+        "fill-dark": {
+          "type": "string",
+          "pattern": "^[-#(),.%/ a-zA-Z0-9]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "breadcrumb-settings": {
+      "type": "object",
+      "properties": {
+        "show": {
+          "type": "boolean"
+        },
+        "separator": {
+          "type": "string",
+          "enum": [
+            "slash",
+            "chevron",
+            "arrow",
+            "dot"
+          ]
+        },
+        "home": {
+          "type": "string",
+          "enum": [
+            "word",
+            "name",
+            "icon"
+          ]
+        },
+        "current": {
+          "type": "boolean"
+        },
+        "narrow": {
+          "type": "string",
+          "enum": [
+            "whole",
+            "parent",
+            "fit"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "hero-settings": {
+      "type": "object",
+      "properties": {
+        "picture": {
+          "type": "string",
+          "enum": [
+            "none",
+            "behind",
+            "start",
+            "end",
+            "start-bleed",
+            "end-bleed"
+          ]
+        },
+        "surface": {
+          "type": "string",
+          "enum": [
+            "none",
+            "page",
+            "raised",
+            "tint",
+            "brand",
+            "inverse",
+            "accent",
+            "tint-secondary",
+            "tint-tertiary",
+            "brand-secondary",
+            "brand-tertiary",
+            "accent-secondary",
+            "accent-tertiary"
+          ]
+        },
+        "overlay": {
+          "type": "string",
+          "enum": [
+            "dark",
+            "light"
+          ]
+        },
+        "height": {
+          "type": "string",
+          "enum": [
+            "third",
+            "half",
+            "two-thirds",
+            "full"
+          ]
+        },
+        "place": {
+          "type": "string",
+          "enum": [
+            "top",
+            "center",
+            "bottom"
+          ]
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "start",
+            "center",
+            "end"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "heading-1",
+            "display"
+          ]
+        },
+        "h1": {
+          "type": "string",
+          "enum": [
+            "hero",
+            "below"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "tabs-settings": {
+      "type": "object",
+      "description": "The design's choices for every tabs (docs/spec/directives.md, `tabs`). Left out, the rule stands below the tabs.",
+      "properties": {
+        "rule-place": {
+          "type": "string",
+          "description": "Where the rule across the whole width stands: below the row of tabs, over the open panel, or above it, the open tab marked on it.",
+          "enum": [
+            "below",
+            "above"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "section-settings": {
+      "type": "object",
+      "description": "The design's choices for every section (docs/spec/directives.md, `section`). Left out, every section's picture stands at the start.",
+      "properties": {
+        "picture-side": {
+          "type": "string",
+          "description": "Where a section's picture beside its text stands: at the start, alternating from one such section to the next, or alternating with pictures that meet corner to corner, within the content area or out to the window's edge.",
+          "enum": [
+            "start",
+            "alternate",
+            "corners",
+            "corners-bleed"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "logos-settings": {
+      "type": "object",
+      "description": "The design's choices for every logo the page shows in its content, a hero's logo and each logo of a list of logos (docs/spec/directives.md, `hero` and `type=\"logos\"`); not the header's and the footer's, which are the design's own. Left out, they are drawn in one colour.",
+      "properties": {
+        "colors": {
+          "type": "string",
+          "description": "The colours a logo is drawn in: one, the text colour of the Surface it stands on, by its own shape, so that it holds on every Surface and in both modes; or its own, as its file has them. A picture with no transparency, such as a photo, is drawn as it is either way.",
+          "enum": [
+            "one",
+            "own"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  }
+}

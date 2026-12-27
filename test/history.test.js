@@ -5,8 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { capture, thaw, createHistory, historyAction, LIMIT } from '../tool/history.js';
+import { openFile } from '../tool/design.js';
 import { startTool } from '../tool/server.js';
 import { failContrastOn, failingColour } from './helpers/failing-contrast.js';
+import { writePlainDesign } from './helpers/plain-design.js';
 
 const design = () => ({
   inputs: { type: { steps: { lead: 1 }, roles: { label: { features: ['ss02'] } } }, shadow: { angle: 0 } },
@@ -140,8 +142,9 @@ test('the shortcuts are Cmd or Ctrl with Z, with Shift to go forward, and Ctrl+Y
 });
 
 test('in the tool one gesture is one step, the file on disk follows, and what is only a way of looking stays out', { timeout: 240000 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'kn-history-'));
+  const directory = await mkdtemp(join(tmpdir(), 'konzilo-history-'));
   const path = join(directory, 'history.design.json');
+  await writePlainDesign(path);
   const tool = await startTool({ designFile: path, port: 0, open: false });
   const browser = await chromium.launch();
   try {
@@ -154,7 +157,7 @@ test('in the tool one gesture is one step, the file on disk follows, and what is
 
     const undo = page.locator('#undo');
     const redo = page.locator('#redo');
-    const onDisk = async () => JSON.parse(await readFile(path, 'utf8'));
+    const onDisk = async () => openFile(path);
     const saved = async () => {
       await page.waitForFunction(() => document.getElementById('status').dataset.state === 'saved');
       await page.waitForTimeout(50);
@@ -289,7 +292,7 @@ test('in the tool one gesture is one step, the file on disk follows, and what is
     assert.equal((await saved()).inputs['corner-profile'], held);
 
     // A read-only sample has no text to undo, so there the keys stay the design's.
-    await page.locator('[data-page="corners"] .kn-field-control').focus();
+    await page.locator('[data-page="corners"] .kz-field-control').focus();
     await page.keyboard.press('Control+z');
     assert.equal((await saved()).inputs['corner-profile'], before);
     await page.keyboard.press('Control+y');
@@ -561,7 +564,7 @@ test('in the tool one gesture is one step, the file on disk follows, and what is
     const original = (await onDisk()).project.logo;
     const remove = page.locator('[data-remove-logo="logo"]');
     await remove.click();
-    assert.equal((await saved()).project.logo, null);
+    assert.equal((await saved()).project.logo, undefined);
     assert.equal(await logo.isHidden(), true);
     await undo.click();
     assert.equal((await saved()).project.logo, original);

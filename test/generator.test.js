@@ -1,15 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import {
-  defaultInputs, resolve, fluid, typeScale, spacing, radii, LEVELS, REFERENCE,
+  defaultInputs, fluid, typeScale, spacing, radii, LEVELS, REFERENCE,
   shadow, shadowsForSurface, hexToRgb, rgbToHex, hexToOklch, oklchToHex,
   fitChroma, inGamut, oklchToLinearRgb, luminance, contrast, ramp, TARGETS,
-  canonicalJson, fingerprint, checkFingerprint, validateDesignFile, derive,
+  derive,
 } from '../src/generator/index.js';
-import { emitCss } from '../src/css/index.js';
-import { groundPlates } from '../src/directives/surfaces.js';
+import { choicesOf, designOf } from '../src/generator/design.js';
 
 const referenceInk = '#202124';
 const expectedShadows = {
@@ -22,7 +20,6 @@ const expectedShadows = {
 };
 const shadowSettings = () => ({ ...defaultInputs().shadow, ...REFERENCE });
 const surface = { text: referenceInk, colors: { primary: '#168b83' } };
-const design = async (inputs = defaultInputs()) => ({ format: 1, inputs, project: {}, resolved: await resolve(inputs) });
 
 test('all six shadows at the reference positions match character for character', () => {
   assert.deepEqual(shadowsForSurface(shadowSettings(), surface), expectedShadows);
@@ -38,8 +35,8 @@ test('each target disables its own elevations', () => {
   }
 });
 
-test('shadows are off by default and at strength zero, even at full hardness', async () => {
-  assert.ok(Object.values((await resolve(defaultInputs())).shadow).every((s) => s === 'none'));
+test('shadows are off by default and at strength zero, even at full hardness', () => {
+  assert.ok(Object.values((derive(defaultInputs())).shadow).every((s) => s === 'none'));
   assert.equal(shadow(LEVELS.box, { ...REFERENCE, strength: 0, hardness: 100 }, referenceInk), 'none');
 });
 
@@ -127,84 +124,26 @@ test('ramps solve contrast with byte-quantisation tolerance and retain exactly o
   assert.notEqual(ramp('#168b83', { tint: 0.5 })[0].hex, anchored[0].hex);
 });
 
-test('canonical fingerprint is SHA-256, independent of object order but sensitive to array order', async () => {
-  const a = { z: [3, 2], a: { y: 1, x: 'é' } };
-  const b = { a: { x: 'é', y: 1 }, z: [3, 2] };
-  assert.equal(canonicalJson(a), '{"a":{"x":"é","y":1},"z":[3,2]}');
-  assert.equal(await fingerprint(a), await fingerprint(b));
-  assert.equal(await fingerprint(a), createHash('sha256').update(canonicalJson(a)).digest('hex'));
-  assert.notEqual(await fingerprint(a), await fingerprint({ ...a, z: [2, 3] }));
-  for (const invalid of [undefined, NaN, { x: undefined }, new Date(), Array(2)]) assert.throws(() => canonicalJson(invalid));
-  const cyclic = {}; cyclic.self = cyclic;
-  assert.throws(() => canonicalJson(cyclic));
-});
-
-test('consumers refuse stale inputs; presentation identity is outside the fingerprint', async () => {
-  const file = await design();
-  file.project.name = 'Example presentation';
-  assert.equal(await checkFingerprint(file), true);
-  file.inputs.type['body-size'].max = 20;
-  await assert.rejects(checkFingerprint(file), /fingerprint mismatch/);
-  await assert.rejects(emitCss(file), /fingerprint mismatch/);
-});
-
-test('defaults, explicit colour policies, frame and completed contrast metadata', async () => {
+test('defaults, explicit colour policies, frame and completed contrast metadata', () => {
   const inputs = { 'brand-colors': { primary: '#168b83', secondary: '#aa6633' }, shadow: { strength: 50, color: 'secondary' }, frame: { width: 2 } };
-  const r = await resolve(inputs);
+  const r = derive(inputs);
   assert.equal(r.frame.color, '#aa6633');
   assert.equal(r.frame.width, 2);
   assert.equal(r['contrast-check'].status, 'passed');
   assert.ok(r.shadow.box.includes('rgb(170 102 51'));
-  const file = { format: 1, inputs, project: {}, resolved: r };
-  assert.equal(validateDesignFile(file), file);
-  assert.ok((await emitCss(file)).includes('--kn-frame-width: 2px;'));
   assert.equal(Object.keys(r.surfaces).length, 15); // eight base kinds, four status kinds and the secondary's tint, brand and accent
 });
 
-test('inputs reject unknown controls, invalid ranges and unavailable colour choices', async () => {
+test('inputs reject unknown controls, invalid ranges and unavailable colour choices', () => {
   for (const changes of [{ 'corner-profile': 101 }, { 'density-profile': -1 }, { frame: { width: 4 } }, { shadow: { angle: 91 } }, { type: { steps: { display: 0.5 } } }, { typefaces: { body: 'x; color: red' } }, { tint: 0.5 }, { 'brand-colors': { primary: 'teal' } }, { 'brand-colors': { primary: '#168b83', tertiary: '#123' } }, { 'accent-color': 'secondary' }, { 'accent-color': 'tertiary' }]) {
-    await assert.rejects(resolve({ ...defaultInputs(), ...changes }), TypeError);
+    assert.throws(() => derive({ ...defaultInputs(), ...changes }), TypeError);
   }
-  await assert.rejects(resolve({ 'brand-colors': { primary: '#168b83' }, shadow: { color: 'tertiary' } }), /Unavailable colour/);
+  assert.throws(() => derive({ 'brand-colors': { primary: '#168b83' }, shadow: { color: 'tertiary' } }), /Unavailable colour/);
 });
 
-test('CSS emits only namespaced identifiers and the five logical width selectors, without root font size', async () => {
-  const css = await emitCss(await design());
-  const names = [...css.matchAll(/--[a-z][a-z0-9-]*/g)].map(([name]) => name);
-  assert.ok(names.length > 80);
-  assert.ok(names.every((name) => name.startsWith('--kn-')));
-  const attributes = [...css.matchAll(/\[(data-[a-z-]+)/g)].map(([, name]) => name);
-  assert.ok(attributes.every((name) => name.startsWith('data-kn-')));
-  assert.deepEqual([...css.matchAll(/\[data-kn-width="([a-z-]+)"\]/g)].map(([, value]) => value), ['narrow', 'wide', 'full', 'bleed-start', 'bleed-end']);
-  // No class, but the parts that take another plate on some ground (plates.md, A plate finds its ground).
-  assert.ok(!/\.[a-z][a-z0-9-]*/i.test(groundPlates().reduce((rest, { selector }) => rest.replaceAll(selector, ''), css)));
-  assert.ok(!/font-size\s*:/.test(css));
-  assert.match(css, /--kn-background:/);
-  assert.ok(css.includes('--kn-radius-card: 0.1875rem;'));
-  assert.ok(css.includes('prefers-reduced-motion'));
-  for (let i = 1; i <= 8; i++) assert.ok(css.includes(`--kn-space-${i}: clamp(`));
-});
-
-test('checked-in neutral example is current, schema-valid and fully reproducible', async () => {
-  const example = JSON.parse(await readFile(new URL('../examples/example.design.json', import.meta.url), 'utf8'));
-  validateDesignFile(example);
-  assert.equal(await checkFingerprint(example), true);
-  // The generator's version is the package's, which every release raises, so the example need not follow it.
-  const { 'generator-version': version, ...resolved } = await resolve(example.inputs);
-  const { 'generator-version': written, ...stored } = example.resolved;
-  assert.deepEqual(resolved, stored);
-  assert.match(written, /^\d+\.\d+\.\d+$/);
-});
-
-// band-run was retired on 2026-11-25. A site's file resolved before it holds it still, and a site reads the file as it is,
-// so the file stays valid and needs no new resolve; its CSS writes the role, which nothing reads.
-test('a file resolved before band-run was retired still holds a design a site can read', async () => {
-  const example = JSON.parse(await readFile(new URL('../examples/example.design.json', import.meta.url), 'utf8'));
-  example.resolved.space.roles['band-run'] = { min: 35, max: 40, css: 'clamp(2.1875rem, 2.0982rem + 0.4464vw, 2.5rem)' };
-  delete example.resolved.page['band-line'];
-  validateDesignFile(example);
-  const css = await emitCss(example);
-  assert.match(css, /--kn-page-band-line: false;/);
+test('the example in the repository holds the values that its choices give', () => {
+  const example = JSON.parse(readFileSync(new URL('../examples/example.design.json', import.meta.url), 'utf8'));
+  assert.deepEqual(designOf(choicesOf(example), { konzilo: example.konzilo }), example);
 });
 
 test('an input may choose a further colour\'s plate only where the design has that colour', () => {

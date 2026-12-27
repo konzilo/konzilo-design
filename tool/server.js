@@ -1,105 +1,26 @@
+// The tool's server: one design, the pages that show it, and its file, for the windows of one user on this computer.
 import http from 'node:http';
-import { access, readFile, readdir, writeFile, rename, mkdir, mkdtemp, rm, unlink } from 'node:fs/promises';
-import {
-  resolve as pathResolve,
-  basename,
-  dirname,
-  extname,
-  join,
-  isAbsolute,
-} from 'node:path';
+import { access, readFile } from 'node:fs/promises';
+import { basename, dirname, extname, join, resolve as pathResolve } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
 import { watch } from 'node:fs';
 import { userInfo } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { backUp } from '../src/cli/backup.js';
+import { exportZip, fileOfDesign, savedDesign } from '../src/design-file/index.js';
+import { PICTURE_SLOTS } from '../src/samples/pictures.js';
+import { OWN_PICTURES_PATH, ownPictureUrls, readOwnPicture, removeOwnPicture, saveOwnPicture } from '../presentation/own-pictures.js';
+import { copyFor } from '../presentation/copy-override.js';
 import { openBrowser } from './browser.js';
-import { acceptLive, refuse } from './live.js';
-import { buildPresentation, repo } from './build.js';
-import { newDesign, backUp } from './new-design.js';
+import { exportName, newDocument, openFile, placeFor, saveFile, suggestedName } from './design.js';
 import { writeDesignMd } from './design-md.js';
+import { createDrawing, DESIGN_FILES, STYLES } from './drawing.js';
+import { withStates } from '../src/samples/catalogue.js';
+import { acceptLive, refuse } from './live.js';
+import { withKeptImages } from './logic.js';
 import { createPresentation } from './presentation.js';
-import {
-  DESIGN_FORMAT,
-  RECIPES_VERSION,
-  recipesOf,
-  resolve,
-  validateDesignFile,
-  validateInputs,
-  warnRetired,
-  withFormat,
-  checkContrast,
-} from '../src/generator/index.js';
-import { withDefaults } from '../src/generator/defaults.js';
-import { withKeptLogos } from './logic.js';
-import { componentsCss } from '../src/css/components.js';
-import { PICTURE_SLOTS } from '../presentation/src/samples.js';
-import { OWN_PICTURES_PATH, ownPictureUrls, readOwnPicture, removeOwnPicture, saveOwnPicture } from '../presentation/own-pictures.mjs';
-import { copyFor } from '../presentation/copy-override.mjs';
 
-// The design as the tool shows it: its inputs, resolved afresh by this package's recipes whenever it is drawn. A file
-// whose values other recipes made says so in `recipes`, the file's version and the package's, for the page's notice;
-// opening writes nothing, and the next save writes this package's values and recipes version.
-export async function loadDesign(path) {
-  try {
-    // A file from before formats had numbers opens as it is, and its next save writes the number.
-    const file = withFormat(JSON.parse(await readFile(path, 'utf8')));
-    const resolved = await resolve(file.inputs);
-    validateDesignFile({ ...file, resolved });
-    const recipes = recipesOf(file);
-    warnRetired(file, path);
-    return {
-      // A key this version no longer reads is left out, so the next save writes none.
-      inputs: withDefaults(validateInputs(file.inputs)),
-      project: { version: '1.0', ...file.project },
-      ...(file.resolved && recipes !== RECIPES_VERSION ? { recipes: { file: recipes, package: RECIPES_VERSION } } : {}),
-    };
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-    return newDesign();
-  }
-}
-async function embedLogos(model, path) {
-  model = structuredClone(model);
-  for (const key of ['logo', 'logo-dark']) {
-    const value = model.project[key];
-    if (!value || value.startsWith('data:')) continue;
-    if (isAbsolute(value) || /^[a-z]+:/i.test(value))
-      throw new Error(`${key}: use a data URI or a relative SVG/PNG path`);
-    const target = pathResolve(dirname(path), value);
-    const extension = extname(target).toLowerCase();
-    if (!['.svg', '.png'].includes(extension))
-      throw new Error(`${key}: expected SVG or PNG`);
-    model.project[key] =
-      `data:${extension === '.svg' ? 'image/svg+xml' : 'image/png'};base64,${(await readFile(target)).toString('base64')}`;
-  }
-  return model;
-}
-// A save that would change nothing does not touch the file, so `beforeWrite` runs only for a real write.
-export async function saveDesign(path, model, { beforeWrite } = {}) {
-  const resolved = await resolve(model.inputs);
-  checkContrast(resolved);
-  const file = { format: DESIGN_FORMAT, inputs: model.inputs, project: model.project, resolved };
-  validateDesignFile(file);
-  const text = JSON.stringify(file, null, 2) + '\n';
-  if ((await readFile(path, 'utf8').catch(() => null)) === text) return file;
-  await mkdir(dirname(path), { recursive: true });
-  await beforeWrite?.();
-  // Rename a complete sibling file so an interrupted save cannot truncate the source.
-  const temporary = `${path}.saving-${randomBytes(6).toString('hex')}`;
-  try {
-    await writeFile(temporary, text, {
-      flag: 'wx',
-    });
-    await rename(temporary, path);
-  } finally {
-    await unlink(temporary).catch((error) => {
-      if (error.code !== 'ENOENT') throw error;
-    });
-  }
-  return file;
-}
-// The words the document uses: the presentation's copy and the design's own override, read as the presentation
-// reads them, so a copy file the presentation would refuse stops the tool at its start, with the same message.
-export const loadCopy = (path) => copyFor(path);
+const repo = fileURLToPath(new URL('../', import.meta.url));
 // What a window's save builds on: the design file's text as the window last saw it, as a hash. A save made
 // on another text is refused, whoever changed the file since: another window, a restore, a script or git.
 export const revisionOf = (text) => (text === null ? 'none' : createHash('sha256').update(text).digest('hex').slice(0, 20));
@@ -110,6 +31,8 @@ export async function revisionOnDisk(path) {
   });
   return revisionOf(text);
 }
+const UNSAVED = 'Save the design first.';
+const stylesheet = withStates(STYLES);
 const userName = () => {
   try {
     return userInfo().username;
@@ -117,43 +40,57 @@ const userName = () => {
     return String(process.getuid?.() ?? '');
   }
 };
-// A folder per run, so a second tool or a test run cannot pull the preview from under this one.
-// Runs stopped from outside leave theirs behind, and the next start sweeps them.
-async function previewFolder() {
-  const cache = join(repo, 'node_modules/.cache');
-  await mkdir(cache, { recursive: true });
-  const running = (pid) => {
-    try {
-      process.kill(pid, 0);
-      return true;
-    } catch (error) {
-      return error.code === 'EPERM';
-    }
-  };
-  for (const name of await readdir(cache)) {
-    const pid = /^konzilo-tool-(\d+)-/.exec(name)?.[1];
-    if (pid && !running(Number(pid))) await rm(join(cache, name), { recursive: true, force: true });
+// Which of the files in the package a window may ask for, and which of the core's scripts a page runs.
+const OWN_FILES = /^\/(?:tool\/(?:index\.html|frame\.html|style\.css|(?:app|logic|history|pages|preview|frame)\.js)|src\/generator\/[a-z-]+\.js|src\/fonts\/catalog\.js|src\/samples\/(?:words|groups|pictures|links)\.js|src\/samples\/catalogue\.css|presentation\/page-sketch\.(?:js|css)|schema\/choices\.schema\.json|tool\/tooltips\.js)$/;
+const CORE_SCRIPTS = /^\/konzilo\/(footer-fit|scroll-timeline-polyfill|scroll-state-polyfill)\.js$/;
+const SAMPLE_PICTURE = /^\/pictures\/([a-z0-9-]+\.webp)$/;
+const MAX_DESIGN = 15 * 1024 * 1024;
+const MAX_PICTURE = 15 * 1024 * 1024;
+
+async function bodyOf(req, most, words) {
+  const parts = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > most) throw new Error(words);
+    parts.push(chunk);
   }
-  return mkdtemp(join(cache, `konzilo-tool-${process.pid}-`));
+  return Buffer.concat(parts);
 }
 
-// Serves one design file. Called by itself it runs until `close()`; `tool/serve.js`, which `design-tool` starts,
-// also gives it `idle`, the milliseconds without a window before `onIdle` is called, and `stopKey`, which lets
-// `POST /api/stop` stop it from the command line. `backedUp` says that this run's backup is already made,
-// by the server this one replaces, and `code` is what that command took the code's state to be.
-export async function startTool({ designFile, port = 4174, open = true, idle, onIdle, stopKey, onStop, backedUp: inherited = false, code = '' }) {
-  const path = pathResolve(designFile);
-  const created = !(await access(path).then(() => true, () => false));
-  let model = await loadDesign(path);
+/**
+ * Serves one design: a design's file, a zip that was exported, or, with neither, Konzilo's default design, which has no
+ * file until its first save. A file that does not exist is made, from the default design. Called by itself it runs until
+ * `close()`; `tool/serve.js`, which `design-tool` starts, also gives it `idle`, the milliseconds without a window before
+ * `onIdle` is called, and `stopKey`, which lets `POST /api/stop` stop it from the command line. `backedUp` says that this
+ * run's backup is already made, by the server this one replaces, `code` is what that command took the code's state to be,
+ * and `folder` is where that command was given, which the first save offers.
+ */
+export async function startTool({ designFile, port = 4174, open = true, idle, onIdle, stopKey, onStop, onPlaced, backedUp: inherited = false, code = '', folder = process.cwd() }) {
+  const given = designFile === undefined ? null : pathResolve(designFile);
+  const there = given !== null && (await access(given).then(() => true, () => false));
+  const opened = there ? await openFile(given) : newDocument();
+  // A zip is only ever read, so what is made of it is a design without a file of its own yet.
+  let path = given !== null && extname(given).toLowerCase() === '.zip' ? null : given;
+  if (path === null && given !== null && !there) throw new Error(`No such file: ${given}`);
+  const created = path !== null && !there;
+  let model = { inputs: opened.inputs, project: opened.project };
+  let placed = opened.placed ?? {};
+  // What whoever opened the design should know, told once: the images missing beside it, and a format it leaves.
+  let news = { notes: opened.notes ?? [], brought: opened.brought };
+  // What the windows hold is known by the file's text. A design with no file yet has its document's in its place.
+  const draftRevision = () => revisionOf(JSON.stringify(model));
+  const revisionNow = () => (path === null ? draftRevision() : revisionOnDisk(path));
   // The file's text that `model` holds. When the file has changed outside the tool, the state is read anew from it.
-  let known = await revisionOnDisk(path);
+  let known = await revisionNow();
   // One backup a run: what the file held when this run first changed it. A file this run made has nothing to keep.
-  let backedUp = created || inherited;
-  // Before the preview's build, so a copy file to fix says so at once.
-  const copy = await loadCopy(path);
-  const previewDir = await previewFolder();
-  const { preview, catalogues } = await buildPresentation({ output: previewDir });
-  const components = await componentsCss();
+  let backedUp = path === null || created || inherited;
+  // A copy file to fix says so at once.
+  const copy = await copyFor(path);
+  const drawing = createDrawing({ copy });
+  // Drawn once, in the default design's settings: they look as the design does by its stylesheet.
+  const controls = await drawing.controls(newDocument());
+  let pictures = path === null ? {} : await ownPictureUrls(path);
   const token = randomBytes(24).toString('hex');
   const started = new Date().toISOString();
   let lastPresentation;
@@ -169,6 +106,18 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
   // The last file this server wrote, and which window it was for: that window may send its next save before
   // the answer to the last has reached it, and that one builds on its own change.
   let written = { revision: null, window: null };
+  const take = async (document, beforeWrite) => {
+    if (path === null) savedDesign(document);
+    else ({ placed } = await saveFile(path, document, { placed, beforeWrite }));
+    model = { inputs: document.inputs, project: document.project };
+    news = { notes: [] };
+    known = await revisionNow();
+    return known;
+  };
+  const keepBackup = async () => {
+    if (!backedUp) await backUp(path);
+    backedUp = true;
+  };
   // The windows open now, by their live lines; with none for `idle`, the server is not needed.
   const windows = new Set();
   const broadcast = (message) => {
@@ -188,6 +137,8 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
     while (tasks.size) await Promise.allSettled([...tasks]);
     await writes;
   };
+  // A request to change what is on disk, from a window of this session's.
+  const allowed = (req) => req.headers['x-konzilo-token'] === token;
   const mime = {
     '.html': 'text/html; charset=utf-8',
     '.js': 'text/javascript; charset=utf-8',
@@ -195,6 +146,7 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
     '.json': 'application/json; charset=utf-8',
     '.woff2': 'font/woff2',
     '.webp': 'image/webp',
+    '.svg': 'image/svg+xml',
   };
   const handle = async (req, res) => {
     const json = (status, value) => {
@@ -238,31 +190,46 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
         json(503, { error: 'The tool is stopping.' });
         return;
       }
+      const file = (status, type, bytes, headers = {}) => {
+        res.writeHead(status, { 'Content-Type': type, ...headers });
+        res.end(bytes);
+      };
       if (req.method === 'GET' && url.pathname === '/api/state') {
         await writes;
-        const revision = await revisionOnDisk(path);
+        const revision = await revisionNow();
         if (revision !== known) {
-          model = await loadDesign(path);
+          const read = await openFile(path);
+          model = { inputs: read.inputs, project: read.project };
+          placed = read.placed;
+          news = { notes: read.notes, brought: read.brought };
           known = revision;
         }
-        json(200, { ...(await embedLogos(model, path)), token, copy, path, revision, pictures: await ownPictureUrls(path) });
+        json(200, { ...model, ...news, token, copy, controls, path, revision, pictures, suggested: { folder, name: suggestedName(model.project) } });
         return;
       }
-      if (req.method === 'GET' && url.pathname === '/tool/components.css') {
-        res.writeHead(200, { 'Content-Type': mime['.css'] });
-        res.end(components);
+      if (req.method === 'POST' && url.pathname === '/api/draw') {
+        const asked = JSON.parse((await bodyOf(req, MAX_DESIGN, 'The design is larger than 15 MB.')).toString('utf8'));
+        json(200, await drawing.draw({ ...asked, own: pictures }));
         return;
       }
-      if (req.method === 'GET' && url.pathname === '/preview.html') {
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(preview);
+      if (req.method === 'GET' && url.pathname === '/konzilo.css') {
+        file(200, mime['.css'], stylesheet);
         return;
       }
-      // Each component page of the tool has a preview of its own.
-      const catalogue = req.method === 'GET' && /^\/catalogue\/([a-z]+)\.html$/.exec(url.pathname)?.[1];
-      if (catalogue && Object.hasOwn(catalogues, catalogue)) {
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(catalogues[catalogue]);
+      const script = req.method === 'GET' && CORE_SCRIPTS.exec(url.pathname)?.[1];
+      if (script) {
+        file(200, mime['.js'], await readFile(join(repo, 'core/src/design/frame', `${script}.js`)));
+        return;
+      }
+      if (req.method === 'GET' && url.pathname.startsWith(DESIGN_FILES)) {
+        const bytes = fileOfDesign(url.pathname.slice(DESIGN_FILES.length));
+        if (bytes) file(200, mime[extname(url.pathname)], bytes, { 'Cache-Control': 'max-age=3600' });
+        else json(404, { error: 'Not found.' });
+        return;
+      }
+      const sample = req.method === 'GET' && SAMPLE_PICTURE.exec(url.pathname)?.[1];
+      if (sample) {
+        file(200, mime['.webp'], await readFile(join(repo, 'presentation/pictures', sample)), { 'Cache-Control': 'max-age=3600' });
         return;
       }
       if (req.method === 'GET' && url.pathname === '/api/presentation-file') {
@@ -277,7 +244,7 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
         res.end(lastPresentation);
         return;
       }
-      if (req.method === 'GET' && url.pathname.startsWith(OWN_PICTURES_PATH)) {
+      if (req.method === 'GET' && path !== null && url.pathname.startsWith(OWN_PICTURES_PATH)) {
         const picture = await readOwnPicture(path, url.pathname.slice(OWN_PICTURES_PATH.length));
         if (!picture) {
           json(404, { error: 'Not found.' });
@@ -290,8 +257,12 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
       }
       if (url.pathname === '/api/picture' && ['POST', 'DELETE'].includes(req.method)) {
         const slot = url.searchParams.get('slot');
-        if (req.headers['x-konzilo-token'] !== token) {
+        if (!allowed(req)) {
           json(403, { error: 'Invalid local session.' });
+          return;
+        }
+        if (path === null) {
+          json(409, { error: UNSAVED });
           return;
         }
         if (!PICTURE_SLOTS.includes(slot)) {
@@ -299,29 +270,22 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
           return;
         }
         if (req.method === 'DELETE') await removeOwnPicture(path, slot);
-        else {
-          const parts = [];
-          let size = 0;
-          for await (const chunk of req) {
-            size += chunk.length;
-            if (size > 15 * 1024 * 1024) throw new Error('A picture may be at most 15 MB.');
-            parts.push(chunk);
-          }
-          await saveOwnPicture(path, slot, Buffer.concat(parts));
-        }
+        else await saveOwnPicture(path, slot, await bodyOf(req, MAX_PICTURE, 'A picture may be at most 15 MB.'));
+        pictures = await ownPictureUrls(path);
         broadcast({ type: 'pictures', by: req.headers['x-konzilo-window'] });
-        json(200, { pictures: await ownPictureUrls(path) });
+        json(200, { pictures });
         return;
       }
-      if (
-        req.method === 'POST' &&
-        ['/api/save', '/api/presentation', '/api/design-md'].includes(url.pathname)
-      ) {
-        if (
-          req.headers['x-konzilo-token'] !== token ||
-          !req.headers['content-type']?.startsWith('application/json')
-        ) {
+      if (req.method === 'POST' && ['/api/save', '/api/save-as', '/api/export', '/api/presentation', '/api/design-md'].includes(url.pathname)) {
+        if (!allowed(req) || !req.headers['content-type']?.startsWith('application/json')) {
           json(403, { error: 'Invalid local session.' });
+          return;
+        }
+        const document = JSON.parse((await bodyOf(req, MAX_DESIGN, 'The design is larger than 15 MB.')).toString('utf8'));
+        const incoming = withKeptImages({ inputs: document.inputs, project: document.project }, model.project);
+        if (url.pathname === '/api/export') {
+          const bytes = exportZip(incoming);
+          file(200, 'application/zip', bytes, { 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(exportName(incoming.project, path))}` });
           return;
         }
         if (busy) {
@@ -329,26 +293,41 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
           return;
         }
         const window = req.headers['x-konzilo-window'] || null;
+        if (url.pathname === '/api/save-as') {
+          await inTurn(async () => {
+            if (path !== null) {
+              json(409, { error: `This design is already saved, as ${path}.` });
+              return;
+            }
+            const target = await placeFor(document.saveAs ?? {}, folder);
+            const taken = await access(target).then(() => true, () => false);
+            if (taken && !document.replace) {
+              json(409, { error: `There is already a file ${target}.`, taken: target });
+              return;
+            }
+            if (taken) await backUp(target);
+            const saved = await saveFile(target, incoming);
+            path = target;
+            placed = saved.placed;
+            model = { inputs: incoming.inputs, project: incoming.project };
+            known = await revisionNow();
+            written = { revision: known, window };
+            follow();
+            onPlaced?.(path);
+            broadcast({ type: 'placed', path, revision: known, by: window });
+            json(200, { path, revision: known });
+          });
+          return;
+        }
+        if (path === null && url.pathname !== '/api/save') {
+          json(409, { error: UNSAVED });
+          return;
+        }
         const base = req.headers['x-konzilo-base'];
         const saved = await inTurn(async () => {
-          let body = '';
-          for await (const chunk of req) {
-            body += chunk;
-            if (body.length > 15 * 1024 * 1024)
-              throw new Error('Design file exceeds 15 MB.');
-          }
-          const now = await revisionOnDisk(path);
+          const now = await revisionNow();
           if (base !== now && !(window && written.revision === now && written.window === window)) return { conflict: now };
-          const incoming = withKeptLogos(JSON.parse(body), model.project);
-          await saveDesign(path, incoming, {
-            beforeWrite: async () => {
-              if (!backedUp) await backUp(path);
-              backedUp = true;
-            },
-          });
-          model = { inputs: incoming.inputs, project: incoming.project };
-          const revision = await revisionOnDisk(path);
-          known = revision;
+          const revision = await take(incoming, keepBackup);
           if (revision !== now) {
             written = { revision, window };
             broadcast({ type: 'saved', revision, by: window });
@@ -383,18 +362,11 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
         return;
       }
       const pathname = url.pathname === '/' ? '/tool/index.html' : url.pathname;
-      const allowed =
-        /^\/(?:presentation\/pictures\/[a-z0-9-]+\.webp|tool\/(?:index\.html|style\.css|app\.js|logic\.js|history\.js|pages\.js|preview\.js)|src\/(?:generator|css)\/[a-z-]+\.js|src\/design-md\/components\.js|src\/directives\/surfaces\.js|presentation\/src\/(?:catalog|catalogue|links|page-sketch)\.js|presentation\/src\/page-sketch\.css|src\/fonts\/(?:fonts\.css|catalog\.js|[A-Za-z0-9-]+\.woff2)|schema\/design-file\.schema\.json|package\.json|gallery\/src\/tooltips\.js|presentation\/src\/samples\.js)$/;
-      if (!allowed.test(pathname)) {
+      if (!OWN_FILES.test(pathname)) {
         json(404, { error: 'Not found.' });
         return;
       }
-      const source = await readFile(join(repo, pathname.slice(1)));
-      res.writeHead(200, {
-        'Content-Type': mime[extname(pathname)] || 'application/octet-stream',
-        ...(extname(pathname) === '.webp' ? { 'Cache-Control': 'max-age=3600' } : {}),
-      });
-      res.end(source);
+      file(200, mime[extname(pathname)], await readFile(join(repo, pathname.slice(1))));
     } catch (error) {
       if (!res.headersSent) json(400, { error: error.message });
       else res.end();
@@ -415,7 +387,7 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
     const url = new URL(req.url, `http://${host}`);
     if (url.pathname !== '/api/live') return refuse(socket, 404);
     // A window left open for another design, now that this one has its port, is not one of this server's.
-    if (url.searchParams.get('path') !== path) return refuse(socket, 409);
+    if (url.searchParams.get('path') !== (path ?? '')) return refuse(socket, 409);
     if (stopping) return refuse(socket, 503);
     const window = acceptLive(req, socket, head);
     if (!window) return undefined;
@@ -438,41 +410,46 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
     server.listen(port, '127.0.0.1', done);
   });
   if (created) {
-    await saveDesign(path, model).catch((error) => {
+    await take(model).catch((error) => {
       server.close();
       throw error;
     });
-    known = await revisionOnDisk(path);
   }
   // A change from outside the tool, such as a restore or git, reaches the windows as another window's does.
   // It is looked at in the writes' turn, so the tool's own write is known before its folder event is.
   let announced = null;
   let lookTimer = null;
-  const watcher = watch(dirname(path), (event, name) => {
-    if (name && name !== basename(path)) return;
-    clearTimeout(lookTimer);
-    lookTimer = setTimeout(() => inTurn(async () => {
-      const now = await revisionOnDisk(path);
-      if (now === known || now === announced) return;
-      announced = now;
-      broadcast({ type: 'changed', revision: now });
-    }).catch(() => {}), 150);
-  });
-  watcher.on('error', () => {});
+  let watcher = null;
+  function follow() {
+    watcher = watch(dirname(path), (event, name) => {
+      if (name && name !== basename(path)) return;
+      clearTimeout(lookTimer);
+      lookTimer = setTimeout(() => inTurn(async () => {
+        const now = await revisionOnDisk(path);
+        if (now === known || now === announced) return;
+        announced = now;
+        broadcast({ type: 'changed', revision: now });
+      }).catch(() => {}), 150);
+    });
+    watcher.on('error', () => {});
+  }
+  if (path !== null) follow();
   const url = `http://127.0.0.1:${server.address().port}`;
   if (open) openBrowser(url);
   waitForWindows();
   return {
     server,
     url,
-    path,
+    get path() {
+      return path;
+    },
     created,
     get windows() {
       return windows.size;
     },
-    // Lets what is under way finish, says goodbye to the windows, and frees the port and the preview folder.
+    // Lets what is under way finish, says goodbye to the windows, and frees the port.
     close: async () => {
-      watcher.close();
+      watcher?.close();
       clearTimeout(lookTimer);
       await drain();
       await Promise.all([...windows].map((window) => window.close()));
@@ -481,7 +458,6 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
       );
       server.closeAllConnections();
       await closed;
-      await rm(previewDir, { recursive: true, force: true });
     },
   };
 }

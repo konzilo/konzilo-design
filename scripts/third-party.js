@@ -16,14 +16,19 @@ const root = new URL('../', import.meta.url);
 // By code units, since a sort by the machine's language would differ between machines.
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
+// Konzilo itself, whose parts the package carries, is no one else's work.
+export const CORE = '@konzilo/core';
+
 // A package's name is what follows the last `node_modules/` of its path in the lock.
 // One that is installed at two places in the same version has one line.
 export const packages = (lock) => {
   const lines = new Map();
-  for (const [path, { version, license }] of Object.entries(lock.packages)) {
+  for (const [path, { version, license, dev = false }] of Object.entries(lock.packages)) {
     if (path === '') continue;
     const name = path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length);
-    lines.set(`${name}@${version}`, { name, version, license: license ?? 'none named' });
+    if (name === CORE) continue;
+    const other = lines.get(`${name}@${version}`);
+    lines.set(`${name}@${version}`, { name, version, license: license ?? 'none named', withTool: !dev || other?.withTool === true });
   }
   return [...lines.values()].sort((a, b) => byText(a.name, b.name) || byText(a.version, b.version));
 };
@@ -32,15 +37,15 @@ export const render = (lock) =>
   [
     '# Packages the design system installs',
     '',
-    'Konzilo Design has no runtime dependencies. The package it publishes needs nothing installed beside it; Astro is an optional peer, for a site that uses the Astro components. Every package below is a development dependency, or one of theirs, used to build the gallery and run the tests, and none of them is published with the package.',
+    'Konzilo Design needs two packages installed beside it, `satteri`, which reads Markdown, and `temml`, which writes formulas, as Konzilo does. Those two and what they bring are marked *with the tool* below. Every other package is a development dependency, or one of theirs, among them what `@konzilo/core` itself needs, and is not published with the package.',
     '',
     'The list holds every package that `package-lock.json` names, on every platform, with the version and the licence the lock records. Each comes under its own licence, whose text is in its own folder once it is installed. `scripts/third-party.js` writes this file, and a test fails when it has fallen behind the lock.',
     '',
     '[`ACKNOWLEDGEMENTS.md`](ACKNOWLEDGEMENTS.md) names what Konzilo Design is built on, with thanks.',
     '',
-    '| Package | Version | Licence |',
-    '|---|---|---|',
-    ...packages(lock).map(({ name, version, license }) => `| [\`${name}\`](https://www.npmjs.com/package/${name}) | ${version} | ${license} |`),
+    '| Package | Version | Licence | Installed |',
+    '|---|---|---|---|',
+    ...packages(lock).map(({ name, version, license, withTool }) => `| [\`${name}\`](https://www.npmjs.com/package/${name}) | ${version} | ${license} | ${withTool ? 'with the tool' : 'for development'} |`),
     '',
   ].join('\n');
 

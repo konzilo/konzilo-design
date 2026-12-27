@@ -1,89 +1,44 @@
 # Generator
 
-The generator and framework core. From a design file's inputs it generates ramps,
-the Surface kinds with their context roles in both modes, the contrast
-matrix, typography, space, radii, shadows, frame, layout and motion; the CSS
-emitter turns a resolved file into the framework core's stylesheet.
+From a design's choices the generator makes ramps, the Surface kinds with their context roles in
+both modes, the contrast matrix, typography, space, radii, shadows, frame, layout and motion, and
+writes them as a design in Konzilo's format. What draws a page from that design is Konzilo's core
+(docs/spec/konzilo.md).
 
 ## Module API
 
-The ES modules use JSON module imports and standard JavaScript APIs. Only
-fingerprinting uses Web Crypto.
-They run without runtime dependencies in Node 22+ and modern browsers. Serve the
-repository over HTTP with JavaScript and JSON MIME types for browser imports;
-`derive` and `coreCss` work synchronously without Web Crypto, including on a
-plain HTTP preview. Fingerprinting needs a secure context (HTTPS or localhost).
-Keep `package.json` and the schema at their relative locations when serving the source modules.
+The modules in `src/generator/` are ES modules with JSON module imports and standard JavaScript
+APIs. They need no packages, and run in Node and in a browser, where the tool's window uses them
+while a control is dragged. Serve them over HTTP with JavaScript and JSON MIME types.
 
 ```js
-import { DESIGN_FORMAT, defaultInputs, derive, resolve, checkFingerprint } from './src/generator/index.js';
-import { coreCss, emitCss } from './src/css/index.js';
+import { defaultInputs, derive } from './src/generator/index.js';
+import { choicesOf, designOf } from './src/generator/design.js';
 
 const inputs = defaultInputs();
-const file = { format: DESIGN_FORMAT, inputs, project: {}, resolved: await resolve(inputs) };
-await checkFingerprint(file);
-const css = await emitCss(file);
-const preview = derive(inputs);
-const liveCss = coreCss(preview);
+const made = derive(inputs);
+const design = designOf({ inputs, project: { name: 'Example' } });
+const { inputs: again, project } = choicesOf(design);
 ```
 
-- `defaultInputs()` returns a fresh, complete input object. `resolve(inputs)` is
-  asynchronous and returns only `resolved`; it does not mutate `inputs`. Only
-  `brand-colors.primary` is required. Missing groups and leaves receive defaults;
-  unknown controls, non-finite numbers and values outside the schema are refused.
-- `derive(inputs)` returns everything `resolve` returns except
-  `inputs-fingerprint`, synchronously, with the same validation and defaults.
-  `resolve` builds on it and adds the fingerprint. The live tool checks the
-  returned `contrast-check` before replacing its preview.
-- `coreCss(resolved)` synchronously emits the core from in-memory values. It
-  performs no freshness, schema or contrast checks; stored design files must
-  go through `emitCss`, which applies all three guards and then calls it.
-- `fingerprint(inputs)` returns a lowercase SHA-256 hex digest.
-  `canonicalJson(inputs)` sorts object keys recursively, preserves array order and
-  rejects non-JSON values and cycles. The exact supplied inputs are fingerprinted,
-  before defaults are filled. Presentation identity is outside the fingerprint.
-- `checkFingerprint(file)` resolves to `true` or throws on a missing/mismatched
-  fingerprint. This is a freshness check, not a signature authenticating `resolved`.
-  Consumers must perform it before using stored values; they need no colour or
-  scale generation. A generator version change alone does not invalidate a file; a
-  recipes version change does (`checkRecipes`).
-- `DESIGN_FORMAT` is the design file's format, the required top-level integer that is
-  raised only when the file's shape breaks; the schema holds the number. `checkFormat(file)`
-  returns its argument or refuses a missing or newer format, in words naming both numbers
-  and what to do. `withFormat(file)` is for what writes a file or reads only its inputs: it
-  gives a file with no number this version's, first in the file, and refuses a newer one.
-  docs/spec/konzilo.md, The versions, says how it differs from `project.version`,
-  `resolved.generator-version` and `resolved.recipes-version`.
-- `RECIPES_VERSION` is the recipes version, a whole number starting at 1: the recipes by
-  which the generator turns inputs into resolved values. `derive` and `resolve` write it as
-  `resolved.recipes-version`. `recipesOf(file)` reads a file's, 1 where it has none.
-  `checkRecipes(file, name)` returns its argument or refuses a file of another recipes
-  version, older or newer, in words naming the file, both versions and the way out;
-  `recipesNote(file, name)` gives the one line the presentation and `design-md` print for
-  such a file instead, or null.
-- **Raising the recipes version.** Any change that makes `resolve` give other values for
-  the same inputs, a new key in `resolved` among them, raises it, in the same change:
-  1. raise the one line `export const RECIPES_VERSION = …;` in `src/generator/validate.js` by one;
-  2. run `node scripts/recipes-record.js`, which rewrites `test/fixtures/recipes-record.json`,
-     the record of the example designs' resolved values, for the new version;
-  3. resolve `examples/example.design.json` again, as any change of values asks;
-  4. say in `CHANGELOG.md` that the release stops every site's build until its design file is
-     resolved again, the demo's included, in the lockstep that takes the release up.
-  `test/recipes.test.js` fails where the example designs' values move and the version was not
-  raised, naming the families that moved, and the script refuses to write over values kept
-  for the same version. A test raises the line in a copy of the checkout, so it must stay one line.
-  A design whose inputs changed, as an edit of `examples/example.design.json`, the stress fixture
-  or `tool/new-design.js` changes them, has not moved: its Fingerprint differs from the record's,
-  so the test asks only that the script be run again, and the script records its values without
-  a raise. What an absent key gives is still held, by a design of fixed inputs, one brand colour,
-  in the record beside them.
-- `validateInputs(inputs)` returns the inputs as the generator reads them, without a retired key (below), the
-  argument itself where it holds none, or throws; `validateDesignFile(file)` returns its argument or throws. Their small validator implements only the vocabulary used by this
-  repository's JSON Schema 2020-12; it is not a general schema validator.
-- `emitCss(file, name)` checks the format, freshness, recipes version, schema and the contrast check (re-computing
-  the matrix from the stored colours, so an edited `resolved` is refused), then
-  asynchronously returns CSS using the stored resolved values: the global roles
-  on `:root`, the Surface kinds, the mode selectors and the widths.
+- `defaultInputs()` returns a fresh, complete input object. Only `brand-colors.primary` is
+  required. Missing groups and leaves receive defaults; unknown controls, non-finite numbers and
+  values outside the schema are refused.
+- `derive(inputs)` returns everything the generator makes, by family: `ramps`, `surfaces`, `type`,
+  `type-scale`, `typefaces`, `space`, `radius`, `shadow`, `frame`, `theme`, `layout`, `duration`,
+  `easing` and `contrast-check`, with `inputs`, the choices with their defaults filled in. It is
+  synchronous and does not mutate its argument. No file holds the object: the text below calls it
+  `resolved`, as it was named where a design's file held it, and calls what writes its values, which
+  is `design.js`, the *emitter*. The live tool checks the returned
+  `contrast-check` before replacing its preview.
+- `designOf({ inputs, project }, { konzilo, assets })` returns a design in Konzilo's format, made
+  for the release `konzilo` names: `values` by custom property, `settings` by component, `assets`
+  as given, and the choices under `tool`. It refuses choices whose colours fail the contrast check.
+- `choicesOf(design)` returns the choices and the sample content of a design, checked, or throws
+  where the design has none.
+- `validateInputs(inputs)` and `validateProject(project)` return their argument or throw. Their
+  small validator implements only the vocabulary that `schema/choices.schema.json` uses of JSON
+  Schema 2020-12; it is not a general schema validator.
 - Low-level exports include `hexToRgb`, `rgbToHex`, `hexToOklch`, `rgbToOklch`,
   `oklchToRgb`, `oklchToHex`, `oklchToLinearRgb`, `inGamut`, `fitChroma`,
   `luminance`, `contrast`, `solveLightness`, `ramp`, `ramps`, `typeScale`,
@@ -91,69 +46,55 @@ const liveCss = coreCss(preview);
   `resolveColor`, `shadowsForSurface`, `frameFollows` and `grayChroma`. Constants `STEPS`, `TARGETS`,
   `SCALES`, `BAND_MINIMUM`, `BAND_STEPS`, `BASE_SPACE`, `SPACE_ROLES`, `LEVELS` and `REFERENCE` are also exported.
   Low-level mathematical functions expect valid arguments; input validation occurs
-  at `resolve` and consumer boundaries.
+  at `derive`.
 
-The CLI supports `resolve <file>`, `css <file> [-o out.css]`, `check <file>`,
-`fonts <file> [-o folder]`, `logos <file> [-o folder]`, `components-css [-o out.css]` and, from this repository alone, `wire <site> [--no-install]`, which wires a Konzilo site that the core's `new-site` has just made to a design file (docs/spec/konzilo.md, How a site takes its design). `components-css` flattens `src/components/index.css`
-into one stylesheet without imports, for plain HTML.
-Resolve writes a complete result into the same file, preserving its inputs and
-presentation identity, and its format, or this version's where it has none, save that each
-type role keeps only what its typeface has, as `fitRolesToFaces` below; it says on stdout
-what it changed there; it writes this package's values and recipes version over a file of
-any other. CSS goes to stdout unless an output path is supplied. Check
-validates the format, the file, the fingerprint, the recipes version and the Surface contrast check.
-`check`, `css` and `fonts` refuse a file of another recipes version than the package's, writing nothing. Fonts copies the typefaces the design uses and STIX Two Math, the formulas' font every design has, and logos writes its logos as files, for a Konzilo site's repository (docs/spec/konzilo.md). Errors go to stderr with a nonzero exit status.
+`src/design-file/index.js` is what reads and writes a design's file, with its images and typefaces:
+`savedDesign`, `exportZip`, `openDesign`, and `judgeDesign`, which asks Konzilo's own check. It
+needs Node.
 
-`tool <file> [--port N] [--no-open]` opens the local editor on 127.0.0.1, on the named file or a new design created there, and returns at once; the editor stops by itself when its last window has been closed for 30 seconds. `tool --status` and `tool --stop [<file>]` list and stop the editors running (`tool/README.md`).
-A missing file starts as a new design, with Mona Sans, and is written at once, as the tool starts. `presentation <file>
-[-o out.zip]` generates a ZIP holding one self-contained, browsable HTML presentation.
-The default output is `<stem>-presentation-<YYYY-MM-DD>.zip` beside the input.
-It needs no browser at runtime. It and `design-md` resolve afresh, so a file of another recipes
-version stops neither: each prints one line on stderr that what was drawn comes from this
-package's recipes, and leaves the design file as it was.
-See `tool/README.md` and `presentation/README.md` for controls, copy overrides,
-offline assets, comments and browser verification.
+**Konzilo's default design is the measure.** Its own file has the choices it is made from, and the
+generator gives its values and its settings from them, byte for byte
+(`test/design.test.js`). Where Konzilo changes a value of its default design, the test names
+it, and the generator follows.
+
+The commands are in the README: `konzilo-design check` and `konzilo-design resolve` are the two that
+concern the generator.
 
 Optional `inputs.typefaces.heading-1` selects the first-heading stack and its
 own tuning; otherwise it follows `heading`. Optional `inputs.type.heading-1-color`
-is `text` (the default) or `accent`. The emitter declares `--kn-text-heading-1`
-on every Surface, reading that Surface's chosen role. Explicit choices are stored
-as optional `resolved.typefaces.heading-1` and `resolved.heading-1-color`.
-Absent inputs leave the prior resolved serialization and emitted CSS byte-identical.
-No component rule changes.
+is `text` (the default) or `accent`, which the design has as the setting
+`type.heading-1.color`.
 
 Optional `project.name` and `project.slogan` are strings: the brand's words, which the
-header and footer show by `header.identity`, the presentation and DESIGN.md carry, and a
-site gives its components by `identityProps`. Optional `project.logo` is a string or null.
+header and footer show by `header.identity` in the tool's samples, and the presentation and
+DESIGN.md carry. A site has its own.
 Optional `project.brief` is a string, who the site is for and how it should feel, which
 opens DESIGN.md and is not shown in the presentation.
 
-Optional `project.logo-dark` is a string or null like `logo`. Both accept data
-URIs or SVG/PNG paths relative to the design file; the tool embeds picked files
-and the presentation embeds referenced files at build time. Identity never enters
-the inputs fingerprint. A Konzilo site serves them as files, by `konzilo-design logos`.
+The tool's document also has `project.logo`, `project.logo-dark` and `project.icon`, each a data
+URI, so that a step back brings an image back too. In the design's file they are files beside it,
+named under `assets`.
 
-Optional `project.version` is a string with presentation/tool default `1.0`. It supplies the approval document version independently of `resolved.generator-version`; it never changes generated values or the inputs fingerprint.
+Optional `project.version` is a string with presentation/tool default `1.0`. It is the approval document's version, and changes no value.
 
 Optional `project.introduction`, `project.contact` (`name`, `email`) and
 `project.explanations` are presentation metadata only. Explanation keys are
 `colour`, `typefaces`, `type-scale`, `space-shape`, `shadow` and `components`.
 All leaves are strings. Blank lines separate paragraphs, with no markup. These
-fields are validated by the design-file schema and excluded from the input
-fingerprint and generated CSS. Unknown project and explanation keys are errors.
+fields are validated by the schema and change no value. Unknown project and explanation keys are errors.
 
 Optional `project.menu` and `project.footer` are the client's own menu and footer words,
 which the tool's preview and the presentation show in place of their samples: `menu` a list
 of entries, each with a `label`, an optional `description` and `items` under it, no address;
 `footer` the words of the footer's cells, a cell left out keeping the sample's. The schema
-holds their shape. They are not design: no input, fingerprint, CSS or site reads them.
+holds their shape. They are not design: they change no value, and no site reads them.
 
 Optional `project.cta` is the client's own call to action, the button the header ends with
 where `inputs.header.cta` is on, which the tool's preview and the presentation show in place
 of the sample's, `Contact`: `label`, its words, and `href`, where it leads, each a non-empty
 string and each optional. Words without an address lead to a fragment named for them, as the
 menu's do, and an address alone keeps the sample's words. Like the menu and the footer, it is
-not design: no input, fingerprint, CSS or site reads it.
+not design: it changes no value, and no site reads it.
 
 ## Algorithms and storage
 
@@ -220,18 +161,14 @@ The endpoints belong to the breakpoints `inputs.type.breakpoints`, 390 and 1440p
 default. Between them the body size and the ratio each follow a straight line, so a
 size is `body * ratio ** step` at every width: `sizeAt(scale, step, width)` in
 `src/generator/type.js`. A recipe stores its `step`, and `resolved.type-scale` holds the
-breakpoints, ratio and body size. The emitter writes each size twice. `:root` gets the
-`clamp()` in `size.css`, a straight line on the size between the rounded endpoints, and
-an `@supports` block for `pow()` and `atan2()` replaces it with
-`calc(var(--kn-type-body-size) * pow(var(--kn-type-base), step))`, floored at 0.75rem below
-the body size. `--kn-type-window` is how far the window has come, from 0 to 1, and
-`--kn-type-base` the ratio there. A file resolved before this has neither `step` nor
-`type-scale`, and keeps its clamps. Two breakpoints on one width make a step at that
-width: `size.css` and `--kn-type-window` run over its last pixel, so the wide values hold
-from that width on.
-On paper (issue #46) a `@media print` block on `:root` sets each size to its clamp's
-smaller end, `size.min`, and one inside the `@supports` block sets `--kn-type-window: 0`,
-so every size is its size at the narrow Breakpoint on any sheet (components.md, Print).
+breakpoints, ratio and body size. The design has each size as its formula,
+`calc(var(--kz-type-body-size) * pow(var(--kz-type-base), step))`, floored at 0.75rem below
+the body size. `--kz-type-window` is how far the window has come, from 0 to 1, and
+`--kz-type-base` the ratio there. Two breakpoints on one width make a step at that
+width: `--kz-type-window` runs over its last pixel, so the wide values hold from that width on.
+A recipe also stores the `clamp()` between the two ends, for DESIGN.md and for what shows a
+size's range. On paper every size is its size at the narrow Breakpoint, which Konzilo's
+stylesheet sees to (components.md, Print).
 
 All numeric resolved lengths are pixels at the default browser setting, including
 layout and radii; durations are milliseconds and tracking is in em. Fluid values
@@ -251,10 +188,8 @@ The four roles map to steps 3 (component-gap), 6 (column-gap), 8 (band) and
 4 (plate), and store copies of those resolved values. A fifth, band-run on step
 5, the smaller space of a run of bands on one background, was retired on
 2026-11-25, when two such bands came to share one band's space (page.md, point
-3) and the footer got spaces of its own: nothing reads it any more, so
-`--kn-space-band-run` is no longer written. The schema still accepts it in a
-file resolved before, which a site reads as it is.
-`--kn-space-plate` supplies the inner space of a coloured box. It shared step 6
+3) and the footer got spaces of its own.
+`--kz-space-plate` supplies the inner space of a coloured box. It shared step 6
 with column-gap until the owner found the padding round the text in a card too
 large while the gaps were right (2026-11-12): the gaps stay, and a plate's
 inner space is step 4, between the component gap and band-run's step 5, 25–30px
@@ -281,7 +216,7 @@ Header controls both header elevations; box controls both box elevations; panel
 and page control their own. Target switches are independent of strength. With a
 default colour on a dark Surface, it uses black with an opacity boost of three
 before hardness interpolation. Explicit colours retain their colour and opacity.
-Each Surface supplies its polarity and text colour (see Surfaces). The page's shadow on the footer falls on the footer's first band, so it takes that band's ink (2026-11-12): for each Surface whose `page` shadow differs from the page's, the emitter writes it on the page's main where that Surface is the footer's first band, `[data-kn-surface]:has(> footer > [data-kn-surface="brand"]:first-child) > main`, naming no class as the clear header's rules do; with no shadow, or on a light band, it writes nothing.
+Each Surface supplies its polarity and text colour (see Surfaces). The page's shadow on the footer falls on the footer's first band, so it takes that band's ink (2026-11-12): for each Surface whose `page` shadow differs from the page's, the emitter writes it on the page's main where that Surface is the footer's first band, `[data-konzilo-surface]:has(> footer > [data-konzilo-surface="brand"]:first-child) > main`, naming no class as the clear header's rules do; with no shadow, or on a light band, it writes nothing.
 
 Shadow colour choices are `default` (text), `primary`, `secondary`, `tertiary`,
 `gray` (grey step 500), `black`, or an explicit hex colour. An absent brand rank
@@ -294,8 +229,8 @@ encoding. The frame alone has one more choice, `border`, the quiet edge (owner,
 2026-11-11): each Surface's frame colour is its own `border` role, so a plated card's
 frame follows its kind and the mode, grey 200 on grey 100 in light and grey 800 on
 grey 850 in dark for `raised`. With it the emitter gives every Surface
-`--kn-frame-ring: var(--kn-button-background-hover)`, which a filled button reads
-before `--kn-frame-color`: a filled button is a small plate whose quiet edge is its
+`--kz-frame-ring: var(--kz-button-background-hover)`, which a filled button reads
+before `--kz-frame-color`: a filled button is a small plate whose quiet edge is its
 hover fill, the step beside its fill, where the Surface's border would draw a pale
 line inside a dark button or a dark one round a white button. `frameFollows(surfaces,
 role)` tells whether every Surface's frame is its own role of that name; the emitter
@@ -346,8 +281,8 @@ Each role is a recipe over the ramps (a ramp and step, or white or black).
   Surface but a picture's stores `translucent`, the least opacity, in hundredths and at least `TRANSLUCENT_LEAST`, 0.85, at
   which each of `TRANSLUCENT_ROLES`, text, muted text, link, strong border, focus and button background, holds its target
   over its background laid on black and on white, composited in encoded sRGB as a picture's scrim is
-  (`translucentOpacity`). The emitter writes it as `--kn-background-translucent`, the background's colour at that opacity
-  in each mode, working it out from the roles where a file resolved before it has none, and `checkContrast` refuses a
+  (`translucentOpacity`). The emitter writes it as `--kz-background-translucent`, the background's colour at that opacity
+  in each mode, and `checkContrast` refuses a
   stored value that is not the one its roles give. For the page in light mode it is 0.88 for every design, set by grey 600's
   muted text; in dark mode 0.85.
 - **Rank tints:** `tint-secondary` and `tint-tertiary` exist only when that
@@ -360,7 +295,7 @@ Each role is a recipe over the ramps (a ramp and step, or white or black).
   `RANK_KINDS` gives each further kind its rank and the primary's kind it repeats. `SURFACE_INPUTS` lists the inputs that
   choose a kind, and `checkSurfaceInputs`, which `derive` calls, refuses one in a colour the design does not have.
 - **Alternate backgrounds (decided with the components, 2026-11-02):**
-  `background-alt`, emitted as `--kn-background-alt`, is a fixed fill recipe,
+  `background-alt`, emitted as `--kz-background-alt`, is a fixed fill recipe,
   outside foreground solving, in the table above. A background on step 800 takes the next
   step down, 900 in light mode and 850 in dark: 700 misses `link-alt` at about 4:1 for the teal, yellow, blue, red and near-black test
   seeds. That preserves the approved foregrounds and the 4.5:1 target.
@@ -407,11 +342,11 @@ Each role is a recipe over the ramps (a ramp and step, or white or black).
   allows, and the roles move lighter or darker for it rather than the scrim growing.
   For some brand colours contrast needs as much as 0.58; the owner accepted that on
   2026-11-10 rather than a lower ceiling.
-  The CSS gives each picture kind `--kn-scrim`, the scrim as one colour at that
+  The CSS gives each picture kind `--kz-scrim`, the scrim as one colour at that
   opacity, for a component whose text stands on part of the picture, with two masks
-  for a layer in that colour: `--kn-scrim-fade`, from clear to whole over
-  `--kn-scrim-fade-length`, along `--kn-scrim-fade-direction` (`to bottom` unless a
-  component turns it round), and `--kn-scrim-header`, whole behind a header and then
+  for a layer in that colour: `--kz-scrim-fade`, from clear to whole over
+  `--kz-scrim-fade-length`, along `--kz-scrim-fade-direction` (`to bottom` unless a
+  component turns it round), and `--kz-scrim-header`, whole behind a header and then
   clearing. Masks add up to at most the whole layer, so however they overlap, no
   point of the picture passes the checked opacity.
 - **Contrast check:** `contrastCheck` records every pair per kind and mode with its
@@ -431,30 +366,29 @@ Each role is a recipe over the ramps (a ramp and step, or white or black).
   Surface's background against the page's in the same mode, at `BAND_MINIMUM`, 1.1, just below
   the lowest legitimate value, about 1.11 in light; in dark mode it is about 1.42, and about 1.24 for a seed
   held on 800 darker than its target, which takes 850 down with it. The page and the picture kinds
-  do not have this pair. It joins the same failure and stale-report guards, so a resolved file from
-  before it must be resolved again.
-- **CSS and modes:** `[data-kn-surface="<kind>"]` redeclares the roles as
-  `--kn-<role>`, `--kn-polarity`, the six shadows and the frame colour, and sets
+  do not have this pair. It joins the same failure guard.
+- **CSS and modes:** `[data-konzilo-surface="<kind>"]` redeclares the roles as
+  `--kz-<role>`, `--kz-polarity`, the six shadows and the frame colour, and sets
   `background`, `color` and `color-scheme`; `:root` is the page. A kind whose
   values differ by mode writes them as `light-dark(light, dark)` and takes its
-  `color-scheme` from `--kn-mode`, which `data-kn-mode="light|dark"` sets on any
+  `color-scheme` from `--kz-mode`, which `data-konzilo-mode="light|dark"` sets on any
   element and which inherits. Mode-following kinds therefore follow the nearest
   mode setting, not the polarity of the Surface around them, and a light card in
-  a dark region, or the reverse, needs only `data-kn-mode` on it. Fixed-polarity
+  a dark region, or the reverse, needs only `data-konzilo-mode` on it. Fixed-polarity
   kinds set their own `color-scheme`, and `light-dark()` answers to that scheme and not to the mode, so
   a fixed-polarity kind whose values differ by mode, `inverse` today, writes them as
-  `var(--kn-in-light, light) var(--kn-in-dark, dark)`. The two switches are set wherever `--kn-mode` is: the
+  `var(--kz-in-light, light) var(--kz-in-dark, dark)`. The two switches are set wherever `--kz-mode` is: the
   current mode's is `initial`, giving its fallback, and the other is empty, giving nothing. No Surface
   written for its ground depends on style queries or `if()`. Shadow geometry is shared; only the ink and
-  alpha differ by mode. Each block declares its kind first, `--kn-surface-kind`, which inherits.
+  alpha differ by mode. Each block declares its kind first, `--kz-surface-kind`, which inherits.
 - **On paper** (issue #46; components.md, Print): a last `@media print` block turns every
-  `[data-kn-mode="dark"]`, and a header the page starts under on such a first band, to light Mode, and
+  `[data-konzilo-mode="dark"]`, and a header the page starts under on such a first band, to light Mode, and
   gives every Surface whose light Mode is dark, and a header the page starts under on one, the page's own
-  block, its kind and its `background` and `color` left out, with `--kn-scrim: transparent` and
+  block, its kind and its `background` and `color` left out, with `--kz-scrim: transparent` and
   `background: none`. It sets no `print-color-adjust`.
 - **A part on its ground** (2026-11-12, the assistant's choice; plates.md, A plate finds its ground): for
   each kind on which a part the design puts on a plate takes another, as `surfaceOf` gives it, the emitter
-  writes inside `@container style(--kn-surface-kind: <kind>)` a rule for those parts written with the plate
+  writes inside `@container style(--kz-surface-kind: <kind>)` a rule for those parts written with the plate
   they have alone, which declares the other plate's whole block, its kind included, for each such kind the
   design has. `groundPlates()` in `src/directives/surfaces.js` gives them from `surfaceOf`'s table, with each
   part's selector as directives.md writes it: today `raised` on `raised` and on every coloured band, `tint`,
@@ -464,11 +398,11 @@ Each role is a recipe over the ramps (a ramp and step, or white or black).
   ground is what `surfaceOf` gives there, never the plate it gives alone where the two differ, so they meet
   none.
 - **A clear header** (2026-11-10, the assistant's choice, with the header's rebuild without script,
-  header.md, How it is built): inside `@container style(--kn-header-clear: 1)`, which a Page sets while
+  header.md, How it is built): inside `@container style(--kz-header-clear: 1)`, which a Page sets while
   its sticky header is transparent over its start, each kind's roles, polarity, `color-scheme`, shadows and
   frame colour are written again, without its background, for the header of a page whose first band is
-  that kind, and a first band's `data-kn-mode` for its mode. The selectors name no class:
-  `[data-kn-surface]:has(> main > :first-child[data-kn-surface="<kind>"]) > [data-kn-start="under"]`, the
+  that kind, and a first band's `data-konzilo-mode` for its mode. The selectors name no class:
+  `[data-konzilo-surface]:has(> main > :first-child[data-konzilo-surface="<kind>"]) > [data-konzilo-start="under"]`, the
   page kind matching a first child with no Surface too.
 
 ### Layout, motion and CSS
@@ -479,38 +413,12 @@ grows from 1rem to 3rem. The content-area property stores the decided
 Feedback and movement defaults are 180ms and 240ms, with
 `cubic-bezier(0.2, 0, 0, 1)`; a reduced-motion media query sets both durations to zero.
 
-The core starts with `@layer kn-core, kn-base, kn-components;` and wraps its
-rules in `@layer kn-core`. Component CSS puts the small reset and type
-selectors in `kn-base` and components in `kn-components`. Thus a site's
-unlayered CSS can override every library default, while component interaction
-rules beat the core Surface background regardless of selector specificity.
-Load the generated core and `@kntnt/konzilo-design/components.css` once per
-site. Astro components import no CSS themselves; individual `.astro` files
-are exported under `@kntnt/konzilo-design/components/*`. Astro ^7 is an
-optional peer for consumers using those wrappers. A Konzilo site takes all this
-through `fromDesign` (docs/spec/konzilo.md), and its `konzilo.css` adds a layer of its own after these, `kn-konzilo`.
+The generator writes no stylesheet. Konzilo's core makes one from the design's values and its own
+rules, in layers of its own, so that a site's own CSS overrides them.
 
-`:root` also gets two literals, `--kn-theme-primary`, the primary brand seed exactly,
-and `--kn-theme-base`, the page's background in light mode, from `resolved.theme`. The
-roles beside them are `light-dark()`, which a consumer that reads a colour at build time
-cannot read, and a seed is not always a step of its ramp.
-
-All owned custom properties and attributes use `kn-`. Width selectors implement
-narrow, wide, full, bleed-start and bleed-end with logical margins, so directions
-reverse in RTL. Use them in a full-width band or a parent centred on the viewport
-(including a centred Narrow or Wide container). These selectors supply width
-geometry; the Reading Area component adjusts them for its offset Narrow column,
-occupied Aside rows and caption alignment, in CSS alone. The core writes
-`--kn-reading-columns: 1` on `:root` and, for each window `readingColumnWindows`
-(`src/generator/layout.js`) finds where `contentAreaLine`, `min(w − 2 × margin, Wide)`, holds
-Narrow, the column gap and the Aside minimum, a `@media screen and (width >= …rem)`
-that sets it to 2. It reads the side margin and the column gap back from their
-emitted clamps, so the arithmetic is the browser's; for the defaults the query is
-`(width >= 66.5775rem)`. `reading-area.css` reads the switch by a style query and
-floats the Aside and the Sidenotes, so a Breakout beside a float keeps Narrow and
-the area holds the last note; `test/reading-area.test.js` checks the windows by
-brute force and in every engine. Print retains inline reading order. Viewport breakouts assume that inner containing
-blocks do not clip their overflow; Page clips only horizontal viewport overflow.
+Two values are literals, `--kz-theme-primary`, the primary brand seed exactly, and
+`--kz-theme-base`, the page's background in light mode, since what reads a colour outside a page, as
+a browser's address bar, cannot take a formula, and a seed is not always a step of its ramp.
 
 ## Defaults
 
@@ -535,20 +443,10 @@ and labels.
 A typeface's own tuning is one entry in `TUNING`, `src/generator/typefaces.js`. A
 recipe whose typeface has tuning and which reaches its size stores `features`, with
 `from-window` 0 when always on, or else the window in px where its size crosses
-that size. The emitter writes `--kn-type-<style>-features` for every style, `normal`
-until the tuning applies, and a media query for a crossing.
+that size. The design has the features as the value `--kz-type-<style>-features`, and the window as
+the setting `type.<style>.features-from`.
 
-Optional `inputs.header`, `inputs.footer`, `inputs.page`, `inputs.breadcrumbs` and `inputs.hero` pass with their defaults to `resolved.header`, `resolved.footer`, `resolved.page`, `resolved.breadcrumbs` and `resolved.hero`, for a site to give to its components. They emit no CSS. `inputs.hero` has `height` (`third`, `half`, `two-thirds`, `full`; `half` by default since 2026-11-25, where it was `two-thirds`, so a file without the key resolves to `half`), `picture` (`none`, `behind`, `start`, `end`, `start-bleed`, `end-bleed`), `place` (`top`, `center`, `bottom`), `align` (`start`, `center`, `end`), `surface`, `overlay` and `type`; components.md says what they mean. `inputs.layout.wide` and `.narrow` set the resolved `layout` widths. `inputs.header` has `identity` (`logo`, `name`, `both`), `brand-axis` (`row`, `column`), `slogan-place` (`beside`, `below`) and `logo-height` (24 to 64 default-setting pixels, 36 by default) among its settings; header.md, point 13, says what they mean. `logo-height` alone of the header's settings is written in the core CSS, as `--kn-header-logo-height` on `:root` in rem, since the logo's height is a length the header's and the footer's CSS read wherever a site draws a brand; a file resolved before 0.13.0, with no `logo-height`, gets 2.25rem, the height every logo had then. `footerFromDesign` in `src/components/footer.js` turns the footer's settings and a site's content into the Footer's props, and `footerBrand` in `src/components/brand.js` writes the brand for a cell, following `header.identity` and `header.brand-axis`. `src/components/design-props.js`, exported as `@kntnt/konzilo-design/design-props`, holds both, with `identityProps`, `headerProps`, `heroProps`, `nextHeadingProps`, `breadcrumbProps` and `pageProps` for the other settings: each takes a site's own content as arguments, and the presentation's `frame.js` gives them the sample's. `logoAddresses` and `menuProps` there are for a Konzilo site (docs/spec/konzilo.md).
-
-`inputs.page.band-line` (`true` or `false`, the default) is the one setting of the page the core CSS writes (2026-11-25), as `--kn-page-band-line` on `:root`, since a site writes its bands' HTML itself and the design's choice must reach it without the site doing anything: `band.css` reads it by a style query, and at `true` two adjacent bands on one background each keep their `band` space with a hairline between them (page.md, point 3). A file resolved before it, with no `band-line`, gets `false`, the shared space.
-
-Optional `inputs.tabs` passes with its default to `resolved.tabs` too (2026-11-12). Unlike the frame's settings it is written in the core CSS, since a site writes the tabs' HTML itself, from the directives, and the design's choice must reach it without the site writing anything: `--kn-tabs-rule-place` on `:root` is `tabs.rule-place`, `below` or `above`, or `below` where a file resolved before 0.5.0 has no `tabs`, and `tabs.css` reads it by a style query (directives.md, `tabs`).
-
-Optional `inputs.section` passes with its default to `resolved.section` in the same way (2026-11-25, issue #37), and is written in the core CSS for the same reason, since a site writes its sections' HTML itself: `--kn-section-picture-side` on `:root` is `section.picture-side`, `start` (the default), `alternate`, `corners` or `corners-bleed`, or `start` where a file resolved before it has no `section`, and `section.css` reads it by a style query (directives.md, `section`, The side of the picture).
-
-Optional `inputs.logos` passes with its default to `resolved.logos` in the same way (2026-11-30, issue #9), and is written in the core CSS for the same reason, since a site writes its logos' HTML itself: `--kn-logos-colors` on `:root` is `logos.colors`, `one` (the default) or `own`, or `one` where a file resolved before it has no `logos`, and `logos.css` reads it by a style query (directives.md, `type="logos"`, The colours of the logos).
-
-`inputs.table.caption-place`, which put a table's caption under the table (2026-12-02, issue #60), went on 2026-12-03 (issue #61): a table's caption, its title, always stands above it, and its note, such as the source of its figures, under it (components.md, Tables). A design file that still holds the key, in its inputs or its resolved values, is read as if it did not, with a warning: `retiredNotes(file, name)` in `src/generator/validate.js` gives the lines, and `warnRetired(file, name)` prints them, prefixed `@kntnt/konzilo-design:`, in the same words in `fromDesign`, the CLI and the design tool; `withoutRetired` drops the key, and a group it leaves empty, before the schema checks the file, and `validateInputs` returns the inputs without it, which `derive` reads and the CLI's `resolve` and the tool keep, so the file resolves to what it would without the key, the same values and CSS, and the recipes version stays at 1. `konzilo-design resolve` writes the file without it, and the design tool opens it without it, so its next save writes none. The file's fingerprint stays the one of its inputs as they stand, so a file not yet resolved again still builds.
+Optional `inputs.header`, `inputs.footer`, `inputs.page`, `inputs.breadcrumbs`, `inputs.hero`, `inputs.tabs`, `inputs.section` and `inputs.logos` pass with their defaults to the design's `settings`, by the same names; Konzilo's schema says what each does. Three are values instead: `header.logo-height` (24 to 64 default-setting pixels, 36 by default) is `--kz-header-logo-height` in rem, and `page.fill-light` and `page.fill-dark` are `--kz-page-fill-light` and `--kz-page-fill-dark`. `header.language` stays a choice of the tool's alone, for the sample: a site shows its languages wherever it has several. `inputs.layout.wide` and `.narrow` set the two widths.
 
 Optional `inputs.type.roles` sets a role's look: `main` (body, lead and small text),
 `heading`, `heading-1`, `display`, `label` and `monospace`, each with optional `weight`,
@@ -559,11 +457,9 @@ tuning off. `line-height-shift`, from −0.2 to 0.3 (the tool moves it in steps 
 added to the `line-height` of every style the role serves, each keeping its own, rounded to
 three decimals and never below 1, so +0.1 on `main` gives body and small 1.65 and the lead
 1.5 (issue #13). A first heading takes the shift of the role it follows, and its own
-replaces that where it has one, as its other settings do. No key, or zero, moves nothing,
-so a design without it resolves as before and the recipes version stays. The
-emitter also writes `--kn-type-<style>-stretch` and `--kn-type-<style>-variation`, which
-components read with `normal` as fallback. Without settings the resolved serialization
-and core CSS stay byte-identical.
+replaces that where it has one, as its other settings do. No key, or zero, moves nothing. The
+design has them as `--kz-type-<style>-stretch` and `--kz-type-<style>-variation`, each `normal`
+without a setting.
 
 `fitRolesToFaces(inputs)` fits the role settings to the typefaces each role reads, in place,
 and returns a line for each change: a weight and each axis within the typeface's range, an
@@ -604,7 +500,7 @@ The automated tests retain only neutral values and generic constants.
 
 ## Component review additions (2026-11-02)
 
-***Decided* with the components, 2026-11-02:** add `background-hover` (emitted as `--kn-background-hover`), `info` (`--kn-info`, seed `#1d6fd1`) and four mode-following status kinds. `STATUS_KINDS` exports `status-info`, `status-success`, `status-warning`, `status-error` beside `KINDS`; `kindsFor` always includes them before optional ranked tints. The schema requires every new kind, role and pair, so stored pre-review results need CLI re-resolution.
+***Decided* with the components, 2026-11-02:** add `background-hover` (emitted as `--kz-background-hover`), `info` (`--kz-info`, seed `#1d6fd1`) and four mode-following status kinds. `STATUS_KINDS` exports `status-info`, `status-success`, `status-warning`, `status-error` beside `KINDS`; `kindsFor` always includes them before optional ranked tints. The schema requires every new kind, role and pair, so stored pre-review results need CLI re-resolution.
 
 Each status kind is the tint recipe on its own status ramp: background 100/850, alternate white/975, border 200/800, strong border 500/400, muted text gray-600 / gray-300 (owner, 2026-11-10), accent own-600/300 in light/dark respectively. Status accent deliberately uses that status ramp even when there is a secondary brand seed. Link/focus and Button recipes retain their usual rank/polarity policies. Every ordinary Surface pair applies, including the information status foreground at 4.5:1.
 

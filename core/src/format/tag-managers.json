@@ -1,0 +1,31 @@
+{
+  "matomo": {
+    "label": "Matomo Tag Manager",
+    "name": "Matomo",
+    "purpose": { "text": "site.service.matomo.purpose" },
+    "container": "{address}/js/container_{container}.js",
+    "tracker": {
+      "label": "Matomo",
+      "purpose": { "text": "site.service.matomo.trackerPurpose" },
+      "script": "{address}/matomo.js",
+      "endpoint": "{address}/matomo.php"
+    },
+    "storage": [
+      { "name": "_pk_id.*", "kind": "cookie", "lifetime": "P13M", "party": "first" },
+      { "name": "_pk_ref.*", "kind": "cookie", "lifetime": "P6M", "party": "first" },
+      { "name": "_pk_ses.*", "kind": "cookie", "lifetime": "PT30M", "party": "first" },
+      { "name": "_pk_cvar.*", "kind": "cookie", "lifetime": "PT30M", "party": "first" },
+      { "name": "_pk_hsr.*", "kind": "cookie", "lifetime": "PT30M", "party": "first" },
+      { "name": "mtm_consent_removed", "kind": "cookie", "lifetime": "P30Y", "party": "first" },
+      { "name": "mtm_cookie_consent", "kind": "cookie", "lifetime": "P30Y", "party": "first" },
+      { "name": "MatomoAbTesting", "kind": "localStorage", "lifetime": "persistent", "party": "first" }
+    ],
+    "sources": {
+      "storage": { "url": "https://matomo.org/faq/general/faq_146/", "checked": "2026-10-30" },
+      "container": { "url": "https://github.com/matomo-org/tag-manager/blob/5.x-dev/Context/BaseContext.php", "checked": "2026-10-30" },
+      "id": { "url": "https://github.com/matomo-org/tag-manager/blob/5.x-dev/Model/Container/RandomContainerIdGenerator.php", "checked": "2026-10-30" },
+      "tracker": { "url": "https://developer.matomo.org/api-reference/tracking-javascript", "checked": "2026-11-10" },
+      "consent": { "url": "https://developer.matomo.org/guides/tracking-consent", "checked": "2026-11-10" }
+    }
+  }
+}

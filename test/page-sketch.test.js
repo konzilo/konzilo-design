@@ -1,11 +1,12 @@
-// The page's layout sketch (presentation/src/page-sketch.js) draws the design's own widths, as the CSS gives them, and
+// The page's layout sketch (presentation/page-sketch.js) draws the design's own widths, as the CSS gives them, and
 // follows them when they change: the report draws it once and the design tool at every change.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { derive, defaultInputs, readingColumnWindows } from '../src/generator/index.js';
-import { coreCss } from '../src/css/index.js';
-import { pageWidths, readingBoxes, pageSketch, SKETCH_WINDOWS } from '../presentation/src/page-sketch.js';
+import { designOf } from '../src/generator/design.js';
+import { designCss, wholeDesign } from '../node_modules/@konzilo/core/src/design/index.js';
+import { pageWidths, readingBoxes, pageSketch, SKETCH_WINDOWS } from '../presentation/page-sketch.js';
 
 const copy = JSON.parse(await readFile('presentation/copy.json', 'utf8'));
 const words = {
@@ -38,9 +39,9 @@ test('the sketch draws a wide window and a phone, with the default design\'s wid
   assert.equal(phone.columns, 1);
   close(phone.narrow, phone.content, 'text as wide as the content');
   close(phone.aside, phone.content, 'the Aside above the text, as wide as the content');
-  // The switch to two columns is where the CSS emitter's media query puts it.
+  // The switch to two columns is where the design's stylesheet has it.
   const [{ from }] = readingColumnWindows(resolved.layout, resolved.space.roles['column-gap']);
-  assert.ok(coreCss(resolved).includes(`(width >= ${from}rem)`));
+  assert.ok(designCss(wholeDesign(designOf({ inputs: { ...defaultInputs(), layout: { wide: 1200, narrow: 720 } } }))).includes(`(width >= ${from}rem)`));
   assert.equal(wide.twoFrom, Math.ceil(from * 16));
   assert.equal(wide.twoFrom, 1066);
 });

@@ -2,10 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import schema from '../schema/design-file.schema.json' with { type: 'json' };
+import schema from '../schema/choices.schema.json' with { type: 'json' };
 import { STEPS } from '../src/generator/index.js';
-import { SERVICES } from '../src/directives/actions.js';
-import { icons } from '../src/components/icons.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const quoted = (text) => [...text.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
@@ -22,18 +20,4 @@ test('names.md gives the hero\'s Surfaces and a ramp\'s steps as the schema and 
 test('generator.md names every key of a design file\'s project', () => {
   const text = read('docs/generator.md');
   for (const key of Object.keys(schema.properties.project.properties)) assert.ok(text.includes(`\`project.${key}\``), `project.${key}`);
-});
-
-test('generator.md says the tool writes a new design file as it starts', () => {
-  assert.doesNotMatch(read('docs/generator.md'), /created on first save/);
-});
-
-test('directives.md names the icons of the services as the code has them, none of them still to come', () => {
-  const sentence = read('docs/spec/directives.md').split('\n').find((line) => line.startsWith('`SERVICES` today:'));
-  for (const [name, { icon }] of Object.entries(SERVICES)) {
-    assert.ok(sentence.includes(`\`${name}\``), name);
-    assert.ok(sentence.includes(`\`${icon}\``), icon);
-    assert.ok(icons[icon], `${icon} is in icons.js`);
-  }
-  assert.doesNotMatch(sentence, /to be added/);
 });

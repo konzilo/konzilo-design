@@ -1,7 +1,7 @@
 {
-  "name": "@kntnt/konzilo-design",
+  "name": "@konzilo/design",
   "version": "0.34.0",
-  "description": "A design system generator with a visual tool: from a few inputs, a checked design system for any website, with a presentation, CSS, components and a DESIGN.md export.",
+  "description": "The tool in which a design for Konzilo is made: from a few choices, a checked design with its colours, typefaces and layout, shown on Konzilo's own components, with a presentation and a DESIGN.md.",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "author": "Kntnt Sweden AB",
@@ -15,66 +15,39 @@
   },
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "scripts": {
     "test": "node --test",
-    "gallery": "ASTRO_TELEMETRY_DISABLED=1 astro build --root gallery && node gallery/inline.mjs",
-    "tool": "node bin/konzilo-design.js tool"
+    "gallery": "node gallery/build.js",
+    "tool": "node bin/konzilo-design.js",
+    "core": "node scripts/carry-core.js"
   },
   "bin": {
     "konzilo-design": "./bin/konzilo-design.js"
   },
   "files": [
-    "bin/konzilo-design.js",
+    "ACKNOWLEDGEMENTS.md",
     "SITE-EXCEPTION.md",
-    "src/cli/backup.js",
-    "docs/spec/konzilo.md",
-    "docs/spec/names.md",
+    "THIRD-PARTY.md",
+    "TRADEMARKS.md",
+    "bin/konzilo-design.js",
+    "core",
+    "presentation",
     "schema",
-    "src/components",
-    "src/css",
-    "src/design-md",
-    "src/directives",
-    "src/fonts/catalog.js",
-    "src/generator",
-    "src/konzilo",
-    "src/page-parts",
-    "src/presentations"
+    "src",
+    "tool"
   ],
   "exports": {
-    "./generator": "./src/generator/index.js",
-    "./css": "./src/css/index.js",
-    "./design-md": "./src/design-md/index.js",
-    "./design-props": "./src/components/design-props.js",
-    "./directives": "./src/directives/index.js",
-    "./directives/components.json": "./src/directives/components.json",
-    "./directives/checks": "./src/directives/checks.js",
-    "./directives/*.astro": "./src/directives/astro/*.astro",
-    "./presentations/*.astro": "./src/presentations/*.astro",
-    "./page-parts/*.astro": "./src/page-parts/*.astro",
-    "./components/*": "./src/components/*",
-    "./components.css": "./src/components/index.css",
-    "./konzilo": "./src/konzilo/index.js",
-    "./konzilo.css": "./src/konzilo/konzilo.css",
-    "./body-styles.css": "./src/konzilo/body-styles.css"
+    "./package.json": "./package.json"
   },
   "devDependencies": {
-    "astro": "7.4.13",
+    "@konzilo/core": "file:../scratch/designer/pack-4/konzilo-core-0.44.1.tgz",
     "css-tree": "3.2.1",
-    "playwright-core": "1.64.1",
-    "satteri": "0.10.5"
+    "playwright-core": "1.64.1"
   },
-  "overrides": {
-    "css-select": "7.0.0",
-    "css-what": "8.1.0"
-  },
-  "peerDependencies": {
-    "astro": "^7"
-  },
-  "peerDependenciesMeta": {
-    "astro": {
-      "optional": true
-    }
+  "dependencies": {
+    "satteri": "0.11.7",
+    "temml": "0.14.0"
   }
 }

@@ -1,74 +1,95 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { writeFile, readFile, unlink, mkdtemp, rm } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { copyFile, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { defaultInputs } from '../src/generator/index.js';
+import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { unzip } from '../node_modules/@konzilo/core/src/design/zip.js';
+import standard from '../node_modules/@konzilo/core/src/design/default/design.json' with { type: 'json' };
+import { checkDesign } from '../node_modules/@konzilo/core/src/design/index.js';
 
-const here = (name) => fileURLToPath(new URL(name, import.meta.url));
-
-const cli = new URL('../bin/konzilo-design.js', import.meta.url).pathname;
-
-test('CLI resolves, checks and exports; stale inputs fail both consumers', async (t) => {
-  // Exclusive creation protects any pre-existing file. Cleanup paths are literal and explicit.
-  await writeFile(here('cli-fixture.design.json'), JSON.stringify({ inputs: defaultInputs(), project: {} }), { flag: 'wx' });
-  t.after(() => unlink(here('cli-fixture.design.json')));
-  const before = await readFile(here('cli-fixture.design.json'), 'utf8');
-  t.after(() => unlink(here('cli-fixture.design.bak.json')));
-  execFileSync(process.execPath, [cli, 'resolve', here('cli-fixture.design.json')]);
-  assert.equal(await readFile(here('cli-fixture.design.bak.json'), 'utf8'), before);
-  const file = JSON.parse(await readFile(here('cli-fixture.design.json'), 'utf8'));
-  assert.ok(file.resolved['inputs-fingerprint']);
-  assert.match(execFileSync(process.execPath, [cli, 'check', here('cli-fixture.design.json')], { encoding: 'utf8' }), /fingerprint matches/);
-  assert.match(execFileSync(process.execPath, [cli, 'css', here('cli-fixture.design.json')], { encoding: 'utf8' }), /:root/);
-  // Create the output path exclusively before allowing the CLI to overwrite our own file.
-  await writeFile(here('cli-fixture.css'), '', { flag: 'wx' });
-  t.after(() => unlink(here('cli-fixture.css')));
-  execFileSync(process.execPath, [cli, 'css', here('cli-fixture.design.json'), '-o', here('cli-fixture.css')]);
-  assert.match(await readFile(here('cli-fixture.css'), 'utf8'), /data-kn-width="bleed-end"/);
-  execFileSync(process.execPath, [cli, 'components-css', '-o', here('cli-fixture.css')]);
-  const components = await readFile(here('cli-fixture.css'), 'utf8');
-  assert.match(components, /@layer kn-components/);
-  assert.doesNotMatch(components, /@import/);
-  file.inputs['density-profile'] = 10;
-  await writeFile(here('cli-fixture.design.json'), JSON.stringify(file));
-  for (const command of ['check', 'css']) {
-    const run = spawnSync(process.execPath, [cli, command, here('cli-fixture.design.json')], { encoding: 'utf8' });
-    assert.equal(run.status, 1);
-    assert.match(run.stderr, /fingerprint mismatch/);
-    assert.equal(run.stdout, '');
+const here = (path) => fileURLToPath(new URL(path, import.meta.url));
+const run = (folder, ...args) => spawnSync(process.execPath, [here('../bin/konzilo-design.js'), ...args], { cwd: folder, encoding: 'utf8' });
+const inFolder = (name, work) => test(name, async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'konzilo-design-cli-'));
+  try {
+    await work(folder);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
   }
 });
+const older = { format: 1, inputs: { 'brand-colors': { primary: '#168b83' }, table: { lines: 'rows' } }, project: { name: 'Example' }, resolved: {} };
 
-test('resolve keeps only the role settings a role\'s typeface has, and says which it changed', async (t) => {
-  const folder = await mkdtemp(join(tmpdir(), 'kd-resolve-'));
-  t.after(() => rm(folder, { recursive: true }));
-  const path = join(folder, 'roles.design.json');
-  const inputs = { ...defaultInputs(), typefaces: { ...defaultInputs().typefaces, main: 'Inter' }, type: { ...defaultInputs().type, roles: { display: { weight: 260, axes: { wdth: 112, opsz: 20 } } } } };
-  await writeFile(path, JSON.stringify({ inputs, project: {} }));
-  const said = execFileSync(process.execPath, [cli, 'resolve', path], { encoding: 'utf8' });
-  assert.equal(said, 'The type roles keep only what their typefaces have:\n- display: Inter has no wdth axis, so its setting 112 is left out.\n');
-  const file = JSON.parse(await readFile(path, 'utf8'));
-  assert.deepEqual(file.inputs.type.roles, { display: { weight: 260, axes: { opsz: 20 } } });
-  assert.equal(file.resolved.type.display.stretch, undefined);
-  assert.match(execFileSync(process.execPath, [cli, 'check', path], { encoding: 'utf8' }), /fingerprint matches/);
-  assert.equal(execFileSync(process.execPath, [cli, 'resolve', path], { encoding: 'utf8' }), '', 'nothing more to say');
+inFolder('check says whether Konzilo takes a design in, and whether its values are those its choices give', async (folder) => {
+  await copyFile(here('../examples/example.design.json'), join(folder, 'mine.design.json'));
+  const good = run(folder, 'check', 'mine.design.json');
+  assert.deepEqual([good.status, good.stderr], [0, '']);
+  assert.match(good.stdout, /^mine\.design\.json is a design for Konzilo \d+\.\d+/);
+
+  const design = JSON.parse(await readFile(join(folder, 'mine.design.json'), 'utf8'));
+  design.tool.inputs['brand-colors'].primary = '#1d4ed8';
+  await writeFile(join(folder, 'stale.design.json'), JSON.stringify(design));
+  const stale = run(folder, 'check', 'stale.design.json');
+  assert.equal(stale.status, 1);
+  assert.match(stale.stderr, /values are not those that its choices give.*konzilo-design resolve stale\.design\.json/s);
+
+  design.values['--kz-page-fill-light'] = 'url(https://example.com/a.png)';
+  await writeFile(join(folder, 'refused.design.json'), JSON.stringify(design));
+  const refused = run(folder, 'check', 'refused.design.json');
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /The page’s own colour in light mode cannot be “url\(/);
 });
 
-test('CLI reports incorrect arguments without modifying the design file', () => {
-  for (const args of [[], ['tool'], ['tool', '--no-open'], ['tool', '--status', 'example.json'], ['tool', '--stop', '--port', '4174'], ['tool', '--status', '--stop'], ['tool', '--stop', 'a.json', 'b.json'], ['unknown', 'example.json'], ['check', 'example.json', '-o', 'out.css'], ['css', 'example.json', '-o'], ['components-css', '-o'], ['components-css', 'out.css'], ['components-css', '-o', 'out.css', 'extra'], ['fonts'], ['fonts', 'example.json', '-o'], ['fonts', 'example.json', 'out'], ['logos'], ['logos', 'example.json', '-o'], ['logos', 'example.json', 'out']]) {
-    const run = spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
-    assert.equal(run.status, 1);
-    assert.match(run.stderr, /Usage:/);
-  }
+inFolder('resolve writes the values that the choices give, brings an older file forward, and keeps the file as it was beside it', async (folder) => {
+  const path = join(folder, 'mine.design.json');
+  await writeFile(path, JSON.stringify(older));
+  const told = run(folder, 'check', 'mine.design.json');
+  assert.equal(told.status, 1);
+  assert.match(told.stderr, /older version of the tool.*konzilo-design resolve mine\.design\.json/s);
+  assert.equal(run(folder, 'resolve', 'mine.design.json').status, 0);
+  assert.deepEqual(checkDesign(JSON.parse(await readFile(path, 'utf8')), []), []);
+  assert.deepEqual(JSON.parse(await readFile(join(folder, 'mine.design.bak.json'), 'utf8')), older);
+  assert.equal(run(folder, 'check', 'mine.design.json').status, 0);
+  // A second time there is nothing to change, so the backup stays what it was.
+  assert.equal(run(folder, 'resolve', 'mine.design.json').status, 0);
+  assert.deepEqual(JSON.parse(await readFile(join(folder, 'mine.design.bak.json'), 'utf8')), older);
 });
 
-test('the commands that work on a design file stop and show their usage without one', () => {
-  for (const name of ['design-tool', 'design-presentation', 'design-check', 'design-restore', 'design-md']) {
-    const run = spawnSync(new URL(`../bin/${name}`, import.meta.url).pathname, [], { encoding: 'utf8' });
-    assert.equal(run.status, 2);
-    assert.match(run.stderr, new RegExp(`Usage: ${name} <design-file>`));
+inFolder('resolve says which settings a role’s typeface has not, and leaves them out', async (folder) => {
+  await writeFile(join(folder, 'mine.design.json'), JSON.stringify({ ...older, inputs: { 'brand-colors': { primary: '#168b83' }, typefaces: { main: 'Lora, Georgia, serif' }, type: { roles: { main: { axes: { wdth: 112 } } } } } }));
+  const { status, stdout } = run(folder, 'resolve', 'mine.design.json');
+  assert.equal(status, 0);
+  assert.match(stdout, /The type roles keep only what their typefaces have:\n- /);
+  assert.equal(JSON.parse(await readFile(join(folder, 'mine.design.json'), 'utf8')).tool.inputs.type.roles?.main?.axes, undefined);
+});
+
+inFolder('export writes the zip that konzilo design import takes, beside the design or where it is told', async (folder) => {
+  await writeFile(join(folder, 'mine.design.json'), JSON.stringify(standard));
+  const { status, stdout } = run(folder, 'export', 'mine.design.json');
+  assert.equal(status, 0);
+  assert.match(stdout, /mine\.zip.*konzilo design import/s);
+  const files = unzip(await readFile(join(folder, 'mine.zip')));
+  assert.ok(files.has('design.json') && files.has('typefaces/LICENSE-mona-sans.txt'));
+  assert.deepEqual(checkDesign(JSON.parse(files.get('design.json').toString()), [...files.keys()]), []);
+  assert.equal(run(folder, 'export', 'mine.design.json', '-o', 'other.zip').status, 0);
+  assert.deepEqual((await readdir(folder)).sort(), ['mine.design.json', 'mine.zip', 'other.zip']);
+});
+
+inFolder('a command given wrongly says how it is used, and changes nothing', async (folder) => {
+  await copyFile(here('../examples/example.design.json'), join(folder, 'mine.design.json'));
+  const before = await readFile(join(folder, 'mine.design.json'), 'utf8');
+  for (const args of [['check'], ['resolve'], ['export'], ['check', 'mine.design.json', 'more'], ['export', 'mine.design.json', '-o'], ['unknown'], ['--wrong'], ['tool', '--port', 'x'], ['tool', '--status', 'mine.design.json'], ['tool', 'mine.design.json', 'other.design.json']]) {
+    const { status, stderr } = run(folder, ...args);
+    assert.equal(status, 1, args.join(' '));
+    assert.match(stderr, /Usage: konzilo-design|Port must be/, args.join(' '));
   }
+  assert.deepEqual([run(folder, 'check', 'none.design.json').status, run(folder, 'check', 'none.design.json').stderr], [1, 'No such file: none.design.json\n']);
+  assert.equal(await readFile(join(folder, 'mine.design.json'), 'utf8'), before);
+  assert.deepEqual(await readdir(folder), ['mine.design.json']);
+});
+
+test('it tells its version and how it is used', () => {
+  assert.match(run('.', '--version').stdout, /^\d+\.\d+\.\d+ \(for Konzilo \d+\.\d+/);
+  assert.match(run('.', '--help').stdout, /^Usage: konzilo-design/);
 });

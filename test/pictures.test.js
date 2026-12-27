@@ -1,35 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
-import { derive, defaultInputs } from '../src/generator/index.js';
-import { pictures, flatPictures, PICTURE_SLOTS, PICTURE_URL } from '../presentation/src/samples.js';
-import { ownPictureFiles, ownPictureUrls, picturesFolder, removeOwnPicture, saveOwnPicture } from '../presentation/own-pictures.mjs';
+import { derive } from '../src/generator/index.js';
+import { PICTURE_SLOTS, PICTURE_URL, samplePictures } from '../src/samples/pictures.js';
+import { ownPictureFiles, ownPictureUrls, picturesFolder, removeOwnPicture, saveOwnPicture } from '../presentation/own-pictures.js';
 import { pictureSize } from '../tool/logic.js';
-import { createPresentation } from '../tool/presentation.js';
-import { saveDesign, startTool } from '../tool/server.js';
+import { saveFile } from '../tool/design.js';
+import { startTool } from '../tool/server.js';
+import { plainDocument } from './helpers/plain-design.js';
 
 // A real 2x1 JPEG, the smallest thing a browser will decode as one.
 const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAIBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==', 'base64');
-const scratch = () => mkdtemp(join(tmpdir(), 'kn-pictures-'));
+const scratch = () => mkdtemp(join(tmpdir(), 'konzilo-pictures-'));
 const design = async (directory, hero) => {
   const path = join(directory, 'client.design.json');
-  const inputs = { ...defaultInputs(), typefaces: { ...defaultInputs().typefaces, main: 'Mona Sans' } };
-  if (hero) inputs.hero = { ...inputs.hero, ...hero };
-  await saveDesign(path, { inputs, project: { name: 'Client', version: '1.0' } });
+  const document = plainDocument();
+  document.inputs.hero = { ...document.inputs.hero, ...hero };
+  await saveFile(path, document);
   return path;
 };
 
 test('every sample photo ships, and every place can be told from its address', async () => {
-  const set = pictures(derive(defaultInputs()).ramps);
-  for (const photo of [set.hero, set.panorama, ...set.landscapes]) {
-    assert.ok((await stat(new URL(`..${photo}`, import.meta.url))).size < 400 * 1024, photo);
+  const photos = Object.values(samplePictures(derive(plainDocument().inputs).ramps.primary)).filter((address) => address.startsWith('/'));
+  assert.equal(photos.length, 6);
+  for (const photo of photos) {
+    assert.ok((await stat(new URL(`../presentation${photo}`, import.meta.url))).size < 400 * 1024, photo);
     assert.deepEqual(photo.match(PICTURE_URL), [photo]);
   }
   const own = Object.fromEntries(PICTURE_SLOTS.map((slot) => [slot, `/design-pictures/${slot}.jpg`]));
-  assert.deepEqual(flatPictures(pictures(derive(defaultInputs()).ramps, own)), Object.values(own), 'the list runs in the order of the places');
+  assert.deepEqual(samplePictures(derive(plainDocument().inputs).ramps.primary, own), own);
 });
 
 test('a photo is never made larger, and a large one keeps its shape', () => {
@@ -83,62 +85,13 @@ test('the tool takes a photo only from its own session, and never serves anythin
     assert.deepEqual(Buffer.from(await served.arrayBuffer()), JPEG);
     assert.equal((await fetch(`${tool.url}/design-pictures/..%2Fsecret.jpg`)).status, 404);
     assert.equal((await fetch(`${tool.url}/design-pictures/../secret.jpg`)).status, 404);
-    assert.equal((await fetch(`${tool.url}/presentation/pictures/hero.webp`)).headers.get('content-type'), 'image/webp');
-    assert.equal((await fetch(`${tool.url}/presentation/pictures/README.md`)).status, 404);
+    assert.equal((await fetch(`${tool.url}/pictures/hero.webp`)).headers.get('content-type'), 'image/webp');
+    assert.equal((await fetch(`${tool.url}/pictures/README.md`)).status, 404);
     assert.equal((await send('hero', { 'X-Konzilo-Token': token }, 'DELETE')).status, 200);
     assert.deepEqual(await ownPictureFiles(path), {});
-    assert.ok(!JSON.parse(await readFile(path, 'utf8')).project.pictures, 'nothing of it goes in the design file');
+    assert.ok(!JSON.parse(await readFile(path, 'utf8')).tool.project.pictures, 'nothing of it goes in the design file');
   } finally {
     await tool.close();
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
-test('a presentation carries each picture once, and a design\'s own in place of the sample', { timeout: 240000 }, async () => {
-  const directory = await scratch();
-  const path = await design(directory);
-  await saveOwnPicture(path, 'landscape-1', JPEG);
-  try {
-    const { html } = await createPresentation(path, join(directory, 'out.zip'), { includeHtml: true, date: '2026-11-04' });
-    const own = JPEG.toString('base64');
-    assert.equal(html.split(own).length - 1, 1 + 1, 'in the specimens\' store, and once for the surfaces in the document itself');
-    const hero = (await readFile(new URL('../presentation/pictures/hero.webp', import.meta.url))).toString('base64');
-    assert.equal(html.split(hero).length - 1, 1);
-    assert.ok(!html.includes((await readFile(new URL('../presentation/pictures/landscape-1.webp', import.meta.url))).toString('base64')), 'the sample it replaced is not carried');
-
-    const browser = await chromium.launch();
-    try {
-      const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      const external = [];
-      page.on('request', (request) => { if (!/^(data|about|blob):/.test(request.url())) external.push(request.url()); });
-      await page.setContent(html);
-      await page.evaluate(() => { location.hash = 'opening'; });
-      const frame = async (id) => {
-        const handle = await page.waitForSelector(`[data-specimen-frame="${id}"]`, { state: 'attached' });
-        const content = await handle.contentFrame();
-        await content.waitForFunction(() => document.readyState === 'complete');
-        return content;
-      };
-      assert.match(await page.evaluate(() => getComputedStyle(document.querySelector('.surface-example[data-kn-surface="picture-dark"]')).backgroundImage), /url\("data:image\/jpeg/, 'a picture Surface in the document shows the picture');
-      const hero = await frame('hero');
-      // The hero's picture behind its text, the band's <img> (band.css).
-      const picture = () => hero.evaluate(() => {
-        const image = document.querySelector('.kn-hero > .kn-band-picture');
-        return { src: image.getAttribute('src'), shown: getComputedStyle(image).display !== 'none' && image.naturalWidth > 0 };
-      });
-      await hero.waitForFunction(() => document.querySelector('.kn-hero > .kn-band-picture')?.getAttribute('src').startsWith('data:image/'));
-      assert.deepEqual(external, [], 'nothing is fetched');
-      await page.locator('#opening [data-frame-pictures] [data-value="off"]').click();
-      await hero.waitForFunction(() => getComputedStyle(document.querySelector('.kn-hero > .kn-band-picture')).display === 'none');
-      await page.locator('#opening [data-frame-pictures] [data-value="on"]').click();
-      await hero.waitForFunction(() => getComputedStyle(document.querySelector('.kn-hero > .kn-band-picture')).display !== 'none');
-      const shown = await picture();
-      assert.match(shown.src, /^data:image\//);
-      assert.ok(shown.shown, 'the picture shows again');
-    } finally {
-      await browser.close();
-    }
-  } finally {
     await rm(directory, { recursive: true, force: true });
   }
 });
@@ -167,9 +120,9 @@ test('in the tool a photo reaches both ends, the toggle hides what can go, and c
     });
     await writeFile(upload, Buffer.from(png, 'base64'));
     const ends = [page.frameLocator('#preview'), page.frameLocator('#preview-narrow')];
-    const hero = (end) => end.locator('.kn-hero-media img').first();
+    const hero = (end) => end.locator('.kz-hero-media img').first();
     for (const end of ends) await hero(end).waitFor({ state: 'attached' });
-    assert.match(await hero(ends[0]).getAttribute('src'), /^\/presentation\/pictures\/landscape-1\.webp$/);
+    assert.match(await hero(ends[0]).getAttribute('src'), /^\/pictures\/landscape-1\.webp$/);
     assert.ok(await page.locator('[data-remove-picture="landscape-1"]').isHidden());
 
     await page.locator('[data-picture="landscape-1"]').setInputFiles(upload);
@@ -190,7 +143,7 @@ test('in the tool a photo reaches both ends, the toggle hides what can go, and c
       }).observe(document, { subtree: true, attributes: true, attributeFilter: ['src'] });
     });
     await watch(ends[0]);
-    const colours = () => ends[0].locator('#kn-live-core').evaluate((node) => node.textContent);
+    const colours = () => ends[0].locator('#design').evaluate((node) => node.textContent);
     const coloursBefore = await colours();
     await page.locator('[data-colour-block="primary"] input[type="range"]').last().evaluate((node) => {
       node.value = Number(node.value) > Number(node.min) + 20 ? Number(node.min) + 10 : Number(node.max) - 10;
@@ -205,17 +158,17 @@ test('in the tool a photo reaches both ends, the toggle hides what can go, and c
     const before = await readFile(path, 'utf8');
     await page.locator('[data-pictures="off"]').click();
     for (const end of ends) {
-      await end.locator('html[data-kn-pictures="off"]').waitFor({ state: 'attached' });
-      assert.equal(await end.locator('.kn-hero-media').first().evaluate((node) => getComputedStyle(node).display), 'none');
+      await end.locator('html[data-pictures="off"]').waitFor({ state: 'attached' });
+      assert.equal(await end.locator('.kz-hero-media').first().evaluate((node) => getComputedStyle(node).display), 'none');
     }
     await page.locator('[data-pictures="on"]').click();
-    for (const end of ends) await end.locator('html[data-kn-pictures="on"]').waitFor({ state: 'attached' });
+    for (const end of ends) await end.locator('html[data-pictures="on"]').waitFor({ state: 'attached' });
     assert.equal(await readFile(path, 'utf8'), before);
 
     // Removed, the sample takes the place again.
     await page.evaluate(() => document.querySelector('[data-remove-picture="landscape-1"]').click());
     await page.waitForFunction(() => document.querySelector('[data-remove-picture="landscape-1"]').hidden);
-    await ends[0].locator('.kn-hero-media img[src="/presentation/pictures/landscape-1.webp"]').first().waitFor({ state: 'attached' });
+    await ends[0].locator('.kz-hero-media img[src="/pictures/landscape-1.webp"]').first().waitFor({ state: 'attached' });
     assert.deepEqual(await ownPictureFiles(path), {});
     assert.deepEqual(errors, []);
   } finally {

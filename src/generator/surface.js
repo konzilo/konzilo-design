@@ -277,28 +277,3 @@ export function contrastCheck(surfaces) {
   const passed = Object.values(matrix).every((modes) => Object.values(modes).every(({ pairs }) => Object.values(pairs).every((pair) => pair.passed)));
   return { status: passed ? 'passed' : 'failed', matrix };
 }
-
-// All exports share this guard. Recheck stored colours as well as the report:
-// a fingerprint authenticates inputs, not edits to resolved output.
-export function checkContrast(resolved) {
-  const actual = contrastCheck(resolved.surfaces);
-  if (resolved['contrast-check'].status !== 'passed' || actual.status !== 'passed') throw new Error('Surface contrast check failed');
-  const kinds = Object.keys(resolved.surfaces);
-  if (Object.keys(resolved['contrast-check'].matrix).join() !== kinds.join()) throw new Error('Surface contrast check failed or stale: kinds differ');
-  for (const kind of kinds) for (const mode of MODES) {
-    const surface = resolved.surfaces[kind][mode];
-    if (surface.translucent !== undefined && surface.translucent !== translucentOpacity(surface)) throw new Error(`Surface contrast check failed or stale: ${kind}/${mode}/translucent`);
-    const stored = resolved['contrast-check'].matrix[kind][mode];
-    const computed = actual.matrix[kind][mode];
-    for (const role of new Set([...Object.keys(computed.pairs), ...Object.keys(stored.pairs)])) {
-      const a = stored.pairs[role], b = computed.pairs[role];
-      if (!a || !b || !a.passed || a.ratio < b.target ||
-          ['foreground', 'background', 'ratio', 'target', 'passed'].some((key) => a[key] !== b[key]) ||
-          Object.keys(a.samples).length !== Object.keys(b.samples).length ||
-          Object.keys(b.samples).some((image) => a.samples[image] !== b.samples[image])) {
-        throw new Error(`Surface contrast check failed or stale: ${kind}/${mode}/${role}`);
-      }
-    }
-  }
-  return true;
-}

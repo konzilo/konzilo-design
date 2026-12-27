@@ -1,14 +1,16 @@
 # Konzilo Design
 
-Konzilo Design is a design system generator with a visual tool: from a few inputs it makes a checked design system, and from that a presentation for a client, CSS for any site, a package for Konzilo sites and a `DESIGN.md` for AI agents. This glossary holds the words the specifications, the code and the people use for it. Each definition follows `docs/spec/` and `docs/generator.md`, which say more.
+Konzilo Design is the tool that makes a design for a Konzilo site: from a few choices it makes a checked design, shows it on real pages, and gives a zip that a site takes in, a presentation for a client and a `DESIGN.md` for AI agents. This glossary holds the words the specifications, the code and the people use for it. Each definition follows `docs/spec/` and `docs/generator.md`, which say more. What the words for components and directives mean on a site, Konzilo's own `GLOSSARY.md` says.
 
 The names in code, the custom properties, classes, attributes and design-file keys, are in [`docs/spec/names.md`](docs/spec/names.md), and only there.
 
 ## The project
 
-**Konzilo Design**: This repository, `konzilo/konzilo-design`, and the package released from it, `@kntnt/konzilo-design`: the design tool, the generator, the exports and the Site Parts. `SITE-EXCEPTION.md` calls it the Design System.
+**Konzilo Design**: This repository, `konzilo/konzilo-design`, and the package released from it, `@konzilo/design`, with its command `konzilo-design`: the design tool, the generator and the exports. `SITE-EXCEPTION.md` calls it the Design System.
 
-**Konzilo core**: The website core in `konzilo/konzilo` that Konzilo sites are built on. It depends on nothing here: a site takes its design from this package and hands it to the core. _Avoid_: Konzilo, alone, for this repository.
+**Konzilo core**: The website core in `konzilo/konzilo`, `@konzilo/core`, that Konzilo sites are built on. It decides which components there are, draws them, and holds the format of a design. It depends on nothing here: a site takes in a design as files. _Avoid_: Konzilo, alone, for this repository.
+
+**Carried core**: The folder `core/`: the parts of the Konzilo core that this package draws with, byte for byte as the release it names has them. It is never edited here (`docs/spec/konzilo.md`). _Avoid_: vendored copy, fork.
 
 **Owner**: The person at Kntnt who decides what Konzilo Design is. The specifications mark each point as his statement, a proposal, decided or open.
 
@@ -16,27 +18,37 @@ The names in code, the custom properties, classes, attributes and design-file ke
 
 ## The design and its files
 
-**Design File**: One JSON file, `name.design.json`, that holds a whole design: its Format, Inputs, Project and Resolved. Everything else is made from it. _Avoid_: theme file, config, tokens file.
+**Design**: What gives a Konzilo site its look, in Konzilo's format: its Values, its Settings, the Assets it brings, and the tool's Choices. As a file it is `name.design.json` with its images beside it, and as an Export it is a zip that holds all it needs. _Avoid_: theme file, config, tokens file.
 
-**Format**: The design file's required whole number, `format`, that says how to read it. It is raised only when the file's shape breaks. _Avoid_: version, alone, which may mean `project.version` or the generator's version.
+**Default design**: The design that Konzilo has of its own, which a site has until it takes in another. The tool opens it when it is started with none, and a new design starts from its choices.
 
-**Inputs**: The design file's `inputs`: what the tool's controls set, and the only part a person changes, through the tool. Brand colours, grey temperature, typefaces, type scale, shadows, frame, corners, density, and the frame of every page. _Avoid_: settings, options.
+**Format**: The shape of a design's file, which Konzilo's core decides and checks. A design names the release of Konzilo it is made for, `konzilo`, and a file from before that has a whole number, `format`. _Avoid_: version, alone, which may mean `project.version` or the package's.
 
-**Project**: The design file's `project`: the client's name, logos, slogan, contact, own menu and footer words, the presentation's version and the motivations written for it. It never enters the Fingerprint. _Avoid_: identity, metadata.
+**Choices**: What the tool keeps in a design under `tool`: the Inputs and the Project. Everything else in the design is made from them, and Konzilo keeps them unread. _Avoid_: source, state.
 
-**Resolved**: The design file's `resolved`: every value the generator derived from the inputs, with the generator's version, the recipes version, the Fingerprint and the contrast check's result. A consumer reads it and needs no generator. The recipes version, `recipes-version`, names the recipes that made the values, and is raised whenever a resolve would give other values for the same inputs; a site's build refuses a file resolved by any other than the package's until it is resolved again. _Avoid_: computed values, output.
+**Inputs**: The choices' `inputs`: what the tool's controls set, and the only part a person changes, through the tool. Brand colours, grey temperature, typefaces, type scale, shadows, frame, corners, density, and the frame of every page. _Avoid_: settings, options.
 
-**Fingerprint**: The SHA-256 digest of the inputs, kept in Resolved. A file whose inputs no longer match it is stale and refused. It is a freshness check, not a signature. _Avoid_: hash, checksum.
+**Project**: The choices' `project`: the client's name, slogan, contact, own menu and footer words, the presentation's version and the motivations written for it. It changes no value of the design, and a site does not read it. _Avoid_: identity, metadata.
+
+**Values**: A design's `values`: every colour, size and space, by the custom property it sets. The generator makes them from the inputs, and a value changed by hand is lost at the next save. _Avoid_: computed values, resolved, output.
+
+**Settings**: A design's `settings`: how each component is drawn, by component, such as the header's arrangement. _Avoid_: options; inputs, for these.
+
+**Assets**: A design's `assets`: the typefaces with their licences, the logo, the logo for dark ground and the icon it brings, each a file by its path from the design.
+
+**Resolve**: To make a design's values and settings anew from its choices, which the tool does at every save and `konzilo-design resolve` does without a window. _Avoid_: build, compile.
 
 **Backup**: The copy `name.design.bak.json` that a command or the tool makes before its first write in a session. `design-restore` puts it back. _Avoid_: history.
 
-**Output**: Every file the Tool writes from a design file: its Resolved values, the Presentation, the Export for AI, the CSS, and the fonts and logos the commands copy. The site exception leaves it outside the licence. _Avoid_: build, export, for all of them.
+**Export**: The zip that a site takes in with `konzilo design import`: the design, the typefaces it uses with their licences, its logos and its icon. **Export design** in the tool makes it. _Avoid_: package, build.
+
+**Output**: Every file the Tool writes from a design: the design itself, the Export, the Presentation and the Export for AI. The site exception leaves it outside the licence. _Avoid_: build, export, for all of them.
 
 ## Licence
 
-**Tool**: In the site exception, the part of Konzilo Design that makes designs and Output: the design tool, the generator, the writers of the presentation, `DESIGN.md` and the CSS, the commands and the tests. The licence holds for it. _Avoid_: design tool, which is one part of it.
+**Tool**: In the site exception, the part of Konzilo Design that makes designs and Output: the design tool, the generator, the writers of the presentation and `DESIGN.md`, the commands and the tests. The licence holds for it. _Avoid_: design tool, which is one part of it.
 
-**Site Parts**: The files of Konzilo Design made for websites to use: the stylesheets, the components and the HTML they describe, the page scripts that only show, hide or move what is on the page, the helpers that write that HTML, and the icons. In a Site they are outside the licence. _Avoid_: assets, theme.
+**Site Parts**: In the site exception, the files made for websites to use: the stylesheets, the components and the HTML they describe, the page scripts that only show, hide or move what is on the page, the helpers that write that HTML, and the icons. They are in the Konzilo core now, which has a site exception of its own, and here only as the Carried core. In a Site they are outside the licence. _Avoid_: assets, theme.
 
 **Site**: A website, a theme, a template or a design for one, on any platform, with the files that make it. Software that is not a website, such as another design tool or a page builder, is no Site.
 
@@ -46,11 +58,11 @@ The names in code, the custom properties, classes, attributes and design-file ke
 
 ## Tools and outputs
 
-**Design tool**: The local editor, `bin/design-tool <design-file>`: the presentation's pages with their controls, beside a live preview of the real components at phone and desktop width, which saves every change into the design file at once. _Avoid_: editor, app, the Tool.
+**Design tool**: The local editor, `konzilo-design [<design>]`: the presentation's pages with their controls, beside a live preview that Konzilo's core draws at phone and desktop width. It saves every change at once, once the design has a file. _Avoid_: editor, app, the Tool.
 
-**Generator**: The modules in `src/generator/` that turn Inputs into Resolved: ramps, Surfaces with their Roles, the contrast check, type, space, radii, shadows, frame, layout and motion. It has no dependencies, and runs in Node and in a browser. _Avoid_: compiler, build.
+**Generator**: The modules in `src/generator/` that turn Inputs into Values and Settings: ramps, Surfaces with their Roles, the contrast check, type, space, radii, shadows, frame, layout and motion. It has no dependencies, and runs in Node and in a browser. _Avoid_: compiler, build.
 
-**Contrast check**: The matrix of every Role pair on every Surface in both Modes, checked against WCAG 2.2 at each resolve, with every band against the page. A design that fails is refused, and the tool turns off the Presentation and the Export for AI until it passes. _Avoid_: validation, lint.
+**Contrast check**: The matrix of every Role pair on every Surface in both Modes, checked against WCAG 2.2 each time the values are made, with every band against the page. A design that fails is refused, and the tool saves and exports nothing until it passes. _Avoid_: validation, lint.
 
 **Presentation**: The ZIP with one self-contained HTML file that a client opens offline and reads page by page, for approval before any sketch: the colours, the type, space and shape, then every component, with the details last. The client can leave comments and send them back. _Avoid_: PDF, report, slides.
 
@@ -58,7 +70,7 @@ The names in code, the custom properties, classes, attributes and design-file ke
 
 **DESIGN.md**: Google Labs' open format for describing a design system to AI agents, and the file in that format that the Export for AI holds: every token, every Surface in both Modes and a recipe for each component.
 
-**Gallery**: Every component on one page, `gallery/dist/index.html`, built by `npm run gallery`. _Avoid_: storybook.
+**Gallery**: Every component on one page, in the default design, `gallery/dist/index.html`, built by `npm run gallery`. _Avoid_: storybook.
 
 **Sample page**: The one real page the tool's preview and the presentation show, with sample content and photos, or the client's own menu, call to action, footer words and photos where the design has them, where a component may occur several times. _Avoid_: demo page.
 
@@ -150,13 +162,15 @@ The names in code, the custom properties, classes, attributes and design-file ke
 
 ## Components and directives
 
-**Component**: A recurring part of a page, delivered as CSS on the Roles, an Astro component and plain HTML. It has no design settings of its own: it takes everything from colour, type, space and shape. _Avoid_: block, module, widget.
+The components are Konzilo's, and the words below are those that the specifications here use for them.
+
+**Component**: A recurring part of a page, which Konzilo's core draws as HTML with CSS on the Roles. It has no design settings of its own: it takes everything from colour, type, space and shape. _Avoid_: block, module, widget.
 
 **Runtime**: A small page script that gives a component its behaviour, such as remembering consent, deferring an embed or measuring how far the header gives way, and only shows, hides or moves what is on the page. Behaviour is HTML and CSS wherever that is possible, and a small script is preferred to duplicating markup.
 
 **Polyfill**: A small page script that stands in for an HTML or CSS feature one browser engine lacks, such as scroll-driven animations for the sticky header, so the page looks and behaves the same in all three. It loads only where the browser lacks the feature, sets only what the CSS reads, and goes once every engine has the feature. _Avoid_: shim, fallback.
 
-**Directive**: A component written in a Konzilo content file, as a leaf or a container around blocks. The core's directive list decides which exist and what their HTML means; this design system decides their look and gives each its classes (`docs/spec/directives.md`). _Avoid_: shortcode.
+**Directive**: A component written in a Konzilo content file, as a leaf or a container around blocks. The core decides which exist and how each is drawn (`docs/spec/directives.md` has the record). _Avoid_: shortcode.
 
 **Fact**: An attribute that states something about the text that no selector can see, such as a long deck or headings that are all questions. The directives module computes it at build, and the site writes it. A fact never names a layout.
 
@@ -174,16 +188,12 @@ The names in code, the custom properties, classes, attributes and design-file ke
 
 **Item**: A part of a form that begins at a heading: a card, an accordion's item, a tab, an entry of a table of contents or a choice's answer. Every heading at the level of the form's first begins one, and what stands before the first is the form's intro. _Avoid_: child, entry.
 
-**Intro**: What an editor writes before a form's first item, all of it, the blocks before the first heading of cards, an accordion, tabs, a table of contents and a choice; and, in a styled list, the blocks before its Markdown list. The label is a block of the intro, its first, where that is a line of text. An `intro` part, `.kn-tabs-intro`, `.kn-cards-intro` and `.kn-logos-intro`, is an element of the page and holds the intro less its label: the blocks drawn under the label, which is the whole intro where it gives no label, and no element at all where the label is all the intro holds. _Avoid_: intro, for the part without saying part; preamble, lead.
+**Intro**: What an editor writes before a form's first item, all of it, the blocks before the first heading of cards, an accordion, tabs, a table of contents and a choice; and, in a styled list, the blocks before its Markdown list. The label is a block of the intro, its first, where that is a line of text. An `intro` part, `.kz-tabs-intro`, `.kz-cards-intro` and `.kz-logos-intro`, is an element of the page and holds the intro less its label: the blocks drawn under the label, which is the whole intro where it gives no label, and no element at all where the label is all the intro holds. _Avoid_: intro, for the part without saying part; preamble, lead.
 
 **Line of text**: A paragraph of words, an eyebrow or small print: what a label is written as. First in the intro of tabs, of cards that lead on or of a list of logos it is the label, and every other block there is drawn as what it is; a table of contents takes one and nothing else. _Avoid_: paragraph, for all three.
 
-**One-colour picture**: A picture drawn in one colour by its own shape, a fill in a Role masked by the picture, so that it follows the Surface and the Mode: a card's symbol, in the accent, and a hero's logo and a list's logos, in the text's colour, where the design draws them in one colour. A picture with no transparency, such as a photo, is drawn as it is. `.kn-one-color` and `oneColor`. _Avoid_: icon, silhouette, tinted image.
+**One-colour picture**: A picture drawn in one colour by its own shape, a fill in a Role masked by the picture, so that it follows the Surface and the Mode: a card's symbol, in the accent, and a hero's logo and a list's logos, in the text's colour, where the design draws them in one colour. A picture with no transparency, such as a photo, is drawn as it is. `.kz-one-color` and `oneColor`. _Avoid_: icon, silhouette, tinted image.
 
-**Page context**: What a page's template gives the directives' components and the post lists' presentations once, before its body, with `designPage(Astro, …)`: the design, the post's title, the trail's levels, the site's own words and the page's count of ids, none of which the core hands a component. _Avoid_: props, globals.
-
-**Page part**: A component a site's template places around a body, which no directive gives and the core does not draw: a page's bands and title band, an article's opening, body and "Read more", and a term's opening (`docs/spec/directives.md`, The page parts). _Avoid_: template, which is the site's own.
-
-**Post-list presentation**: How a post list is drawn, `cards`, `featured` or `filtered`: a component a site registers and declares in its site description, which the core hands the list's posts. _Avoid_: presentation, alone, which is the client's ZIP.
+**Post-list presentation**: How a post list is drawn, `cards`, `featured` or `filtered`. _Avoid_: presentation, alone, which is the client's ZIP.
 
 **Following menu**: A table of contents that stays beside the text as the page scrolls, as an article's "In this article", and marks the link of the section being read: by the browser's CSS scroll markers, or where a browser lacks them by a polyfill that marks the same link, so it is the same in every browser. Without script such a browser marks nothing. _Avoid_: scroll-spy.

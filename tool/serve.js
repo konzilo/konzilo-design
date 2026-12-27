@@ -1,12 +1,13 @@
-// The server `design-tool` starts apart from itself: one design file, until no window has had it open for a
-// while, until `design-tool --stop`, or until a signal. Its output goes to the log `design-tool --status` names.
-// Started only by tool/launch.js: node tool/serve.js <design-file> --port N --runtime <folder> --idle <ms> [--backed-up]
+// The server `design-tool` starts apart from itself: one design, until no window has had it open for a while, until
+// `design-tool --stop`, or until a signal. Its output goes to the log `design-tool --status` names. Started only by
+// tool/launch.js: node tool/serve.js [--file <file>] --port N --runtime <folder> --idle <ms> --from <folder> [--backed-up]
 import { randomBytes } from 'node:crypto';
 import { startTool } from './server.js';
 import { codeFingerprint, logPath, removeRecord, writeRecord } from './launch.js';
 
-const [designFile, ...rest] = process.argv.slice(2);
-const option = (name) => rest[rest.indexOf(name) + 1];
+const given = process.argv.slice(2);
+const option = (name) => (given.includes(name) ? given[given.indexOf(name) + 1] : undefined);
+const designFile = option('--file');
 const port = Number(option('--port'));
 const runtime = option('--runtime');
 const idle = Number(option('--idle'));
@@ -29,6 +30,7 @@ const end = (reason) =>
     log('Stopped.');
     process.exit(0);
   })());
+const record = (path) => writeRecord(runtime, port, { pid: process.pid, port, path, key: stopKey, log: logPath(runtime, port), started: new Date().toISOString() }).catch((error) => log(`The record could not be written: ${error.message}`));
 process.on('SIGTERM', () => end('a signal'));
 process.on('SIGINT', () => end('a signal'));
 process.on('SIGHUP', () => end('a signal'));
@@ -41,12 +43,17 @@ try {
     onIdle: () => end(`no window for ${idle / 1000} seconds`),
     stopKey,
     onStop: () => end('asked to by design-tool'),
-    backedUp: rest.includes('--backed-up'),
+    backedUp: given.includes('--backed-up'),
+    folder: option('--from'),
+    onPlaced: (path) => {
+      log(`Saved as ${path}.`);
+      record(path);
+    },
     code,
   });
-  await writeRecord(runtime, port, { pid: process.pid, port, path: tool.path, key: stopKey, log: logPath(runtime, port), started: new Date().toISOString() });
-  log(`${tool.created ? 'Created' : 'Opened'} ${tool.path} at ${tool.url}.`);
-  process.send?.({ ready: true, url: tool.url, created: tool.created });
+  await record(tool.path);
+  log(`${tool.path === null ? 'Opened a design not saved yet' : `${tool.created ? 'Created' : 'Opened'} ${tool.path}`} at ${tool.url}.`);
+  process.send?.({ ready: true, url: tool.url, path: tool.path, created: tool.created });
 } catch (error) {
   log(error.stack || error.message);
   process.exitCode = 1;

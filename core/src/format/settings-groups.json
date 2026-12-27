@@ -1,0 +1,715 @@
+{
+  "search": {
+    "settings": {
+      "separator": {
+        "type": "string",
+        "control": "text",
+        "default": "–"
+      },
+      "description": {
+        "type": "string",
+        "control": "textarea",
+        "translated": true
+      },
+      "image": {
+        "type": "image",
+        "control": "image"
+      }
+    },
+    "parts": {
+      "publisher": {
+        "settings": {
+          "kind": {
+            "type": "string",
+            "control": "select",
+            "options": [
+              "Organization",
+              "Person"
+            ],
+            "default": "Organization"
+          },
+          "name": {
+            "type": "string",
+            "control": "text",
+            "default": {
+              "identity": "title"
+            }
+          },
+          "organisationNumber": {
+            "type": "string",
+            "control": "text"
+          },
+          "vatNumber": {
+            "type": "string",
+            "control": "text"
+          },
+          "tradeRegister": {
+            "type": "string",
+            "control": "text",
+            "translated": true
+          },
+          "supervisoryAuthority": {
+            "type": "string",
+            "control": "textarea",
+            "translated": true
+          },
+          "street": {
+            "type": "string",
+            "control": "text"
+          },
+          "postalCode": {
+            "type": "string",
+            "control": "text"
+          },
+          "locality": {
+            "type": "string",
+            "control": "text",
+            "translated": true
+          },
+          "country": {
+            "type": "string",
+            "control": "country"
+          },
+          "email": {
+            "type": "string",
+            "control": "text"
+          },
+          "telephone": {
+            "type": "string",
+            "control": "text"
+          },
+          "profiles": {
+            "type": "string",
+            "control": "textarea"
+          }
+        }
+      },
+      "home": {
+        "settings": {
+          "title": {
+            "type": "string",
+            "control": "text",
+            "template": true,
+            "default": "{{ site.title }}",
+            "translated": true
+          },
+          "description": {
+            "type": "string",
+            "control": "textarea",
+            "template": true,
+            "default": "{{ site.description }}",
+            "translated": true
+          },
+          "socialTitle": {
+            "type": "string",
+            "control": "text",
+            "template": true,
+            "default": "{{ site.title }}",
+            "translated": true
+          },
+          "socialDescription": {
+            "type": "string",
+            "control": "textarea",
+            "template": true,
+            "default": "{{ site.description }}",
+            "translated": true
+          }
+        }
+      }
+    },
+    "types": {
+      "only": "address",
+      "settings": {
+        "title": {
+          "type": "string",
+          "control": "text",
+          "template": true,
+          "default": "{{ post.title }} {{ sep }} {{ site.title }}",
+          "translated": true,
+          "except": "teaser"
+        },
+        "description": {
+          "type": "string",
+          "control": "textarea",
+          "template": true,
+          "default": "{{ post.auto_description }}",
+          "translated": true
+        },
+        "socialTitle": {
+          "type": "string",
+          "control": "text",
+          "template": true,
+          "default": "{{ post.title }}",
+          "translated": true,
+          "except": "teaser"
+        },
+        "socialDescription": {
+          "type": "string",
+          "control": "textarea",
+          "template": true,
+          "default": "{{ post.auto_description }}",
+          "translated": true
+        },
+        "schema": {
+          "type": "string",
+          "control": "select",
+          "options": [
+            "Article",
+            "BlogPosting",
+            "NewsArticle",
+            "WebPage",
+            "AboutPage",
+            "ContactPage",
+            "CollectionPage",
+            "JobPosting",
+            "Event",
+            "LocalBusiness"
+          ],
+          "structuredDataTypes": true
+        }
+      }
+    }
+  },
+  "metaLine": {
+    "types": {
+      "only": "address",
+      "settings": {
+        "format": {
+          "type": "string",
+          "control": "text",
+          "metaLine": true,
+          "translated": true,
+          "except": "canvas",
+          "defaultFor": {
+            "article": { "text": "site.settings.metaLine.article" }
+          }
+        }
+      }
+    }
+  },
+  "breadcrumbs": {
+    "types": {
+      "only": "address",
+      "settings": {
+        "current": {
+          "type": "boolean",
+          "control": "toggle",
+          "default": false,
+          "defaultFor": {
+            "hierarchical": true
+          }
+        }
+      }
+    }
+  },
+  "ai": {
+    "table": [
+      "home"
+    ],
+    "settings": {
+      "excludedPaths": {
+        "type": "string",
+        "control": "textarea",
+        "patterns": true
+      }
+    },
+    "parts": {
+      "home": {
+        "settings": {
+          "markdown": {
+            "type": "boolean",
+            "control": "toggle",
+            "default": true
+          },
+          "llms": {
+            "type": "boolean",
+            "control": "toggle",
+            "default": true,
+            "requires": "markdown"
+          },
+          "llmsFull": {
+            "type": "boolean",
+            "control": "toggle",
+            "default": true,
+            "requires": "markdown"
+          }
+        }
+      },
+      "signals": {
+        "settings": {
+          "search": {
+            "type": "string",
+            "control": "select",
+            "options": [
+              "grant",
+              "reserve",
+              "defer"
+            ],
+            "default": "defer"
+          },
+          "aiInput": {
+            "type": "string",
+            "control": "select",
+            "options": [
+              "grant",
+              "reserve",
+              "defer"
+            ],
+            "default": "grant"
+          },
+          "aiTrain": {
+            "type": "string",
+            "control": "select",
+            "options": [
+              "grant",
+              "reserve",
+              "defer"
+            ],
+            "default": "defer"
+          }
+        }
+      }
+    },
+    "types": {
+      "only": "address",
+      "settings": {
+        "markdown": {
+          "type": "boolean",
+          "control": "toggle",
+          "default": true
+        },
+        "llms": {
+          "type": "boolean",
+          "control": "toggle",
+          "default": true,
+          "requires": "markdown"
+        },
+        "llmsFull": {
+          "type": "boolean",
+          "control": "toggle",
+          "default": false,
+          "defaultFor": {
+            "page": true
+          },
+          "requires": "markdown"
+        }
+      }
+    }
+  },
+  "consent": {
+    "settings": {
+      "bannerTitle": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.bannerTitle" }
+      },
+      "bannerText": {
+        "type": "string",
+        "control": "textarea",
+        "translated": true,
+        "formerDefaults": [
+          "This site uses only what it needs to work, unless you allow more. With your consent it also loads content from other services, such as videos, which may store data in your browser and use what they learn for their own purposes. You can change or withdraw your consent at any time, from the bottom of every page.",
+          "Webbplatsen använder bara det den behöver för att fungera, om du inte tillåter mer. Med ditt samtycke laddar den också innehåll från andra tjänster, till exempel videor, som kan lagra uppgifter i din webbläsare och använda det de får veta för egna syften. Du kan ändra eller återkalla ditt samtycke när som helst, längst ned på varje sida."
+        ]
+      },
+      "bannerAccept": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.bannerAccept" }
+      },
+      "bannerReject": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.bannerReject" }
+      },
+      "bannerCustomise": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.bannerCustomise" }
+      },
+      "dialogTitle": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.dialogTitle" }
+      },
+      "dialogIntroduction": {
+        "type": "string",
+        "control": "textarea",
+        "translated": true,
+        "default": { "text": "site.settings.consent.dialogIntroduction" }
+      },
+      "dialogAccept": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.dialogAccept" }
+      },
+      "dialogReject": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.dialogReject" }
+      },
+      "dialogSave": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.dialogSave" }
+      },
+      "dialogClose": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.dialogClose" }
+      },
+      "footerChange": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.footerChange" }
+      },
+      "footerWithdraw": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.footerWithdraw" }
+      },
+      "noticeWithdrawn": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.noticeWithdrawn" }
+      },
+      "placeholderQuestion": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.placeholderQuestion" }
+      },
+      "placeholderButton": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.placeholderButton" }
+      },
+      "objectionText": {
+        "type": "string",
+        "control": "textarea",
+        "translated": true,
+        "default": { "text": "site.settings.consent.objectionText" },
+        "formerDefaults": [
+          "We can't see who you are, we don't follow you from one visit to the next, and we don't profile you. All we do is count the visits: how many there are, which pages are read and for how long, from which country, in which language and with which browser, and when in the day. We do so on our legitimate interest in knowing this. If you disagree, you have the right to [object]."
+        ]
+      },
+      "objectionObjected": {
+        "type": "string",
+        "control": "textarea",
+        "translated": true,
+        "default": { "text": "site.settings.consent.objectionObjected" }
+      },
+      "objectionTitle": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.objectionTitle" },
+        "formerDefaults": [
+          "Don't count my visits"
+        ]
+      },
+      "objectionAppeal": {
+        "type": "string",
+        "control": "textarea",
+        "translated": true,
+        "default": { "text": "site.settings.consent.objectionAppeal" },
+        "formerDefaults": [
+          "Do you really want us to stop counting your visits? We can't see who you are, and we don't follow you from one visit to the next. The figures help us understand what is valuable on the site and what we need to do better."
+        ]
+      },
+      "objectionConfirm": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.objectionConfirm" },
+        "formerDefaults": [
+          "Don't count my visits"
+        ]
+      },
+      "objectionCancel": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.objectionCancel" }
+      },
+      "necessaryName": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.necessaryName" }
+      },
+      "necessaryDescription": {
+        "type": "string",
+        "control": "textarea",
+        "translated": true,
+        "default": { "text": "site.settings.consent.necessaryDescription" }
+      },
+      "functionalName": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.functionalName" }
+      },
+      "functionalDescription": {
+        "type": "string",
+        "control": "textarea",
+        "translated": true,
+        "default": { "text": "site.settings.consent.functionalDescription" }
+      },
+      "statisticsName": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.statisticsName" }
+      },
+      "statisticsDescription": {
+        "type": "string",
+        "control": "textarea",
+        "translated": true,
+        "default": { "text": "site.settings.consent.statisticsDescription" }
+      },
+      "statisticsWithoutStorageDescription": {
+        "type": "string",
+        "control": "textarea",
+        "translated": true,
+        "default": { "text": "site.settings.consent.statisticsWithoutStorageDescription" },
+        "formerDefaults": [
+          "Measuring how visitors use the site, so that it can be made better. Each visit is counted from the first page, without storing anything in your browser or reading your device's properties. With your consent, the statistics also store an ID in your browser, so that a visitor who comes back is counted once."
+        ]
+      },
+      "marketingName": {
+        "type": "string",
+        "control": "text",
+        "translated": true,
+        "default": { "text": "site.settings.consent.marketingName" }
+      },
+      "marketingDescription": {
+        "type": "string",
+        "control": "textarea",
+        "translated": true,
+        "default": { "text": "site.settings.consent.marketingDescription" }
+      }
+    }
+  },
+  "tagManager": {
+    "when": [
+      "types.*.address"
+    ],
+    "settings": {
+      "manager": {
+        "type": "string",
+        "control": "select",
+        "options": [
+          "None",
+          "Matomo Tag Manager",
+          "Matomo"
+        ],
+        "default": "None"
+      },
+      "address": {
+        "type": "string",
+        "control": "text",
+        "format": {
+          "pattern": "^https://(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{1,59})(?:/[A-Za-z0-9._~%!$&'()*+,;=:@/-]*)?$",
+          "refusal": "refusal.format-matomo-address"
+        }
+      },
+      "container": {
+        "type": "string",
+        "control": "text",
+        "format": {
+          "pattern": "^[A-Za-z1-9][A-Za-z0-9]{7}$",
+          "refusal": "refusal.format-matomo-container"
+        }
+      },
+      "site": {
+        "type": "integer",
+        "control": "number",
+        "min": 1
+      },
+      "cookieDomain": {
+        "type": "string",
+        "control": "text",
+        "format": {
+          "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$",
+          "refusal": "refusal.format-domain"
+        }
+      },
+      "timeZone": {
+        "type": "string",
+        "control": "text",
+        "format": {
+          "pattern": "^(?:UTC|[A-Za-z]+(?:/[A-Za-z0-9_+-]+){1,2})$",
+          "refusal": "refusal.format-time-zone"
+        }
+      }
+    },
+    "parts": {
+      "provider": {
+        "settings": {
+          "name": {
+            "type": "string",
+            "control": "text"
+          },
+          "country": {
+            "type": "string",
+            "control": "text",
+            "format": {
+              "pattern": "^[A-Z]{2}$",
+              "refusal": "refusal.format-country"
+            }
+          },
+          "privacyPolicy": {
+            "type": "string",
+            "control": "text",
+            "format": {
+              "pattern": "^https://(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{1,59})(?:[/?#][^\\s<>\"{}|\\\\^`]*)?$",
+              "refusal": "refusal.format-privacy-policy"
+            }
+          }
+        }
+      }
+    }
+  },
+  "legalPages": {
+    "when": [
+      "types.*.address"
+    ],
+    "settings": {
+      "privacyPolicy": {
+        "type": "post",
+        "control": "post"
+      },
+      "cookiePolicy": {
+        "type": "post",
+        "control": "post"
+      },
+      "accessibilityStatement": {
+        "type": "post",
+        "control": "post"
+      }
+    }
+  },
+  "forms": {
+    "each": "forms",
+    "settings": {
+      "confirmation": {
+        "type": "string",
+        "control": "textarea",
+        "translated": true,
+        "default": { "text": "site.settings.forms.confirmation" }
+      }
+    }
+  },
+  "startPage": {
+    "when": [
+      "types.*.address"
+    ],
+    "settings": {
+      "page": {
+        "type": "post",
+        "control": "post"
+      }
+    }
+  },
+  "notFound": {
+    "when": [
+      "types.*.address"
+    ],
+    "settings": {
+      "page": {
+        "type": "post",
+        "control": "post"
+      }
+    }
+  },
+  "feeds": {
+    "when": [
+      "types.*.feed",
+      "taxonomies.*.feed"
+    ],
+    "settings": {
+      "item": {
+        "type": "string",
+        "control": "select",
+        "options": [
+          "The summary",
+          "The whole text"
+        ],
+        "default": "The summary"
+      },
+      "posts": {
+        "type": "integer",
+        "control": "number",
+        "min": 1,
+        "default": 10
+      }
+    }
+  },
+  "related": {
+    "when": [
+      "types.article",
+      "taxonomies.*"
+    ],
+    "settings": {
+      "freshness": {
+        "type": "boolean",
+        "control": "toggle",
+        "default": true
+      },
+      "halfLife": {
+        "type": "integer",
+        "control": "number",
+        "min": 1,
+        "default": 90
+      }
+    }
+  },
+  "imageUpload": {
+    "settings": {
+      "longestSide": {
+        "type": "integer",
+        "control": "number",
+        "min": 1,
+        "max": 16383,
+        "default": 3840
+      },
+      "quality": {
+        "type": "integer",
+        "control": "number",
+        "min": 1,
+        "max": 100,
+        "default": 90
+      }
+    }
+  },
+  "shareLinks": {
+    "settings": {
+      "days": {
+        "type": "integer",
+        "control": "number",
+        "min": 1,
+        "default": 3
+      },
+      "recordDays": {
+        "type": "integer",
+        "control": "number",
+        "min": 0,
+        "default": 30
+      }
+    }
+  }
+}

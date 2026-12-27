@@ -1,0 +1,685 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+:where(button, input, textarea) {
+  font: inherit;
+  color: inherit;
+}
+:where(button, input, textarea) {
+  border: 1px solid var(--kz-border-strong);
+  border-radius: var(--kz-radius-control);
+  background: var(--kz-background);
+  padding: .5em .7em;
+  min-width: 0;
+}
+button, summary {
+  cursor: pointer;
+}
+:focus-visible:not(.kz-action, h1) {
+  outline: 2px solid var(--kz-focus);
+  outline-offset: 4px;
+}
+a:not(.kz-action) {
+  color: var(--kz-link);
+}
+p {
+  overflow-wrap: anywhere;
+}
+#sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 16.25rem;
+  padding: 1.5rem 1.375rem 0;
+  display: flex;
+  flex-direction: column;
+  border-inline-end: 1px solid var(--kz-border);
+  z-index: 20;
+}
+#sidebar nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+}
+.sidebar-identity {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--kz-border);
+}
+.sidebar-identity p {
+  margin: 0 0 0.5rem;
+}
+.sidebar-identity img {
+  max-width: 100%;
+  max-height: 3rem;
+}
+.nav-chapter {
+  margin-top: 0.625rem;
+}
+/* Chapters lead and pages follow: a chapter stands in the text colour at the margin, and its pages stand indented
+   under it on a thin guide, muted until one is chosen, so the label's small size never makes a chapter read as the
+   lesser of the two. */
+a.nav-chapter-link {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.1875rem 0.625rem;
+  margin-inline: -0.625rem;
+  color: var(--kz-text);
+  text-decoration: none;
+  border-radius: var(--kz-radius-control);
+}
+.nav-pages {
+  margin-block: 0.25rem 0.5rem;
+  margin-inline-start: 0.25rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 1px solid var(--kz-border);
+}
+.js .nav-chapter:not(.is-active) .nav-pages {
+  display: none;
+}
+.nav-pages a {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.1875rem 0.625rem;
+  margin-inline: -0.625rem;
+  color: var(--kz-text);
+  text-decoration: none;
+  font-size: var(--kz-type-small-size);
+  border-radius: var(--kz-radius-control);
+}
+.nav-pages a:not([aria-current]) {
+  color: var(--kz-text-muted);
+}
+.nav-pages a[aria-current] {
+  font-weight: 600;
+}
+/* The page shown, whether a page under a chapter or a chapter that is a page of its own. */
+.nav-pages a[aria-current], a.nav-chapter-link[aria-current] {
+  background: var(--kz-background-alt);
+  box-shadow: inset 3px 0 var(--kz-accent);
+}
+#main {
+  margin-left: 16.25rem;
+  min-width: 0;
+}
+.document-page {
+  min-height: 100vh;
+  padding: clamp(1.5rem, 4vw, 4rem);
+  padding-bottom: 6.25rem;
+  overflow-wrap: anywhere;
+}
+.js .document-page:not(.is-current) {
+  display: none;
+}
+.prose {
+  max-width: var(--kz-layout-narrow);
+}
+.page-heading {
+  margin-bottom: var(--kz-space-band);
+}
+.page-heading h1 {
+  margin: 1rem 0 1.25rem;
+}
+.page-heading h1:focus {
+  outline: none;
+}
+.page-heading p {
+  margin-block: 0.75rem;
+}
+.page-heading > [data-konzilo-type='label'] {
+  color: var(--kz-text-muted);
+}
+.cover-logo {
+  display: block;
+  max-width: min(100%, 20rem);
+  max-height: 7.5rem;
+  margin-block: 3rem;
+}
+.start-page {
+  display: flex;
+  flex-direction: column;
+}
+.start-page .page-heading {
+  margin-top: 5vh;
+}
+.start-content > p {
+  margin-block: 1.75rem;
+}
+.start-content .kz-actions {
+  margin-block: 1.25rem;
+}
+.motivation {
+  border-inline-start: 2px solid var(--kz-accent);
+  padding-inline-start: 1.5rem;
+  margin-bottom: var(--kz-space-band);
+  white-space: pre-line;
+}
+.motivation > :first-child {
+  margin-top: 0;
+}
+.page-content {
+  min-width: 0;
+}
+.page-turn {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-top: auto;
+  padding-top: 4rem;
+}
+.page-turn a {
+  display: grid;
+  gap: 0.5rem;
+  border-top: 1px solid var(--kz-border-strong);
+  padding-block: 1.25rem;
+  text-decoration: none;
+}
+.page-turn a span {
+  font-weight: 600;
+}
+.page-turn small {
+  color: var(--kz-text-muted);
+}
+.page-turn .next {
+  text-align: end;
+}
+.mobile-bar {
+  display: none;
+}
+.brand-swatches, .surface-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--kz-space-column-gap);
+  margin-block: var(--kz-space-column-gap);
+}
+.brand-column {
+  padding: var(--kz-space-plate);
+  border-radius: var(--kz-radius-card);
+  min-height: 15rem;
+}
+.brand-column h2 {
+  color: inherit;
+}
+.ramp-row {
+  margin-block: 2.5rem;
+}
+.ramp-cells {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  border-radius: var(--kz-radius-control);
+  overflow: hidden;
+}
+.ramp-cells > div {
+  display: grid;
+  align-content: end;
+  gap: 0.75rem;
+  padding: 2.25rem 0.5rem 0.75rem;
+  font-size: var(--kz-type-small-size);
+}
+.ramp-cells span {
+  font-size: var(--kz-type-label-size);
+  letter-spacing: -.04em;
+}
+.surface-grid figure {
+  margin: 0;
+}
+.surface-example {
+  padding: var(--kz-space-plate);
+  border-radius: var(--kz-radius-card);
+}
+.surface-example > :first-child {
+  margin-top: 0;
+}
+.surface-grid figcaption {
+  margin-top: 0.75rem;
+  color: var(--kz-text-muted);
+}
+input[type='checkbox'], input[type='range'] {
+  accent-color: var(--kz-accent);
+}
+/* Nothing in the document is folded away but the reference values on the details page (owner, 2026-11-11): those are
+   disclosures, and a section of explanation elsewhere stands open under the same line. */
+details, .reference {
+  border-block-start: 1px solid var(--kz-border);
+  margin-block: 1.75rem;
+  padding-top: 1.25rem;
+}
+summary {
+  font-weight: 600;
+}
+summary + *, .reference > h2 + * {
+  margin-top: 1.5rem;
+}
+.tuning-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+}
+.scale-control {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.75rem;
+  margin: 2rem 0;
+}
+.scale-control input {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.scale-lines {
+  min-width: 0;
+}
+.scale-line {
+  border-block-start: 1px solid var(--kz-border);
+  padding-block: 1.25rem;
+}
+.scale-line p {
+  margin: 0 0 0.75rem;
+}
+.spacing-steps > div {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-block: 1.25rem;
+}
+.spacing-steps i {
+  display: block;
+  height: 1rem;
+  background: var(--kz-accent);
+}
+/* Each shadow under a plate of its own, with room round it to be seen. */
+.shadow-scenes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
+  gap: 2rem;
+  margin-block: 2rem;
+}
+.shadow-scenes figure {
+  margin: 0;
+}
+.shadow-ground {
+  display: grid;
+  place-items: center;
+  padding: 3rem 2rem;
+  border: 1px solid var(--kz-border);
+}
+.shadow-object {
+  width: 100%;
+  height: 6rem;
+  border: var(--kz-frame-width) solid var(--kz-frame-color);
+  border-radius: var(--kz-radius-card);
+  background: var(--kz-background);
+}
+.shadow-scenes figcaption {
+  margin-top: 0.75rem;
+  color: var(--kz-text-muted);
+}
+.shadow-scenes strong {
+  display: block;
+  color: var(--kz-text);
+}
+.specimen {
+  margin-block: 2.25rem;
+  min-width: 0;
+}
+/* A specimen's stage is its place on the page, and the screen on it is the frame's window, bordered: the whole column at
+   Wide, and at a narrower width only that window, under its name, with the document around it. The frame fits its
+   content at every width (reader.js), and what follows moves with it. */
+.specimen-stage {
+  width: 100%;
+}
+.specimen-screen {
+  overflow: auto;
+  background: var(--kz-background);
+  border: 1px solid var(--kz-border);
+}
+.specimen[data-narrow],
+.specimen[data-narrow] .specimen-screen {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+.specimen-screen iframe {
+  display: block;
+  border: 0;
+  width: 100%;
+  height: 35rem;
+}
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+/* The Details page's image widths and sizes: names and each stretch of a sizes kept whole, a stretch to a line, so the
+   table scrolls in its box where it is wider than the column rather than breaking them anywhere. */
+[data-image-sizes] :is(th, td) {
+  overflow-wrap: normal;
+  vertical-align: top;
+}
+[data-image-sizes] :is(th, td:last-child) {
+  white-space: nowrap;
+}
+[data-image-sizes] [data-sizes] > span {
+  display: block;
+  white-space: nowrap;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th, td {
+  text-align: start;
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--kz-border);
+}
+dd {
+  margin: 0.5rem 0 1.5rem;
+  overflow-wrap: anywhere;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--kz-typeface-monospace);
+  font-size: var(--kz-type-small-size);
+}
+.comment-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(28.75rem, 100%);
+  z-index: 40;
+  padding: 1.5rem;
+  overflow-y: auto;
+  border-inline-start: 1px solid var(--kz-border-strong);
+  box-shadow: var(--kz-shadow-panel);
+}
+.comment-panel header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.comment-panel textarea {
+  width: 100%;
+  display: block;
+  margin-block: 0.75rem;
+  resize: vertical;
+}
+.comment-entry {
+  border-bottom: 1px solid var(--kz-border);
+  padding-block: 1rem;
+}
+.comment-entry p {
+  white-space: pre-wrap;
+}
+.comment-entry button {
+  margin-inline-end: 0.75rem;
+}
+.reader-name {
+  display: grid;
+  gap: 0.75rem;
+}
+.comment-actions button, .comment-entry button, #comment-add, #comment-close {
+  font-size: var(--kz-type-small-size);
+}
+.comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+@media (width < 68.75rem) {
+  .ramp-cells {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (width < 56.25rem) {
+  .mobile-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1.25rem;
+    border-bottom: 1px solid var(--kz-border);
+    background: var(--kz-background);
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    font-size: var(--kz-type-small-size);
+  }
+  .js #sidebar:not(.is-open) {
+    display: none;
+  }
+  #sidebar {
+    top: 3.75rem;
+    width: min(20rem, 100%);
+    box-shadow: var(--kz-shadow-panel);
+  }
+  #main {
+    margin-left: 0;
+  }
+  .document-page {
+    padding: 2rem 1.25rem 6rem;
+  }
+}
+@media (width < 37.5rem) {
+  .brand-swatches, .surface-grid, .tuning-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ramp-cells > div {
+    padding-inline: 0.25rem;
+  }
+  .ramp-cells span {
+    font-size: var(--kz-type-label-size);
+  }
+  .comment-panel {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: 80vh;
+    border-top: 1px solid var(--kz-border-strong);
+  }
+  .page-turn {
+    gap: 1rem;
+  }
+}
+
+.page-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 0.5rem;
+  padding: 0.625rem 0.875rem;
+}
+.toolbar-setting {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+.toolbar-label {
+  color: var(--kz-text-muted);
+}
+@media (width >= 56.25rem) {
+  .page-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+}
+html:not(.js) .page-toolbar {
+  display: none;
+}
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--kz-border-strong);
+  border-radius: var(--kz-radius-control);
+  overflow: hidden;
+  background: var(--kz-background);
+  font-size: var(--kz-type-small-size);
+}
+.segmented button {
+  border: 0;
+  border-radius: 0;
+  padding: 0.35em 0.85em;
+  background: transparent;
+}
+.segmented button + button {
+  border-inline-start: 1px solid var(--kz-border-strong);
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--kz-text);
+  color: var(--kz-background);
+}
+.segmented button:focus-visible {
+  outline-offset: -3px;
+}
+.specimen-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 0.625rem;
+  font-size: var(--kz-type-small-size);
+}
+.specimen-name {
+  font-weight: 600;
+}
+.specimen-note {
+  max-width: var(--kz-layout-narrow);
+  margin-block: 0.625rem 0;
+  color: var(--kz-text-muted);
+}
+.specimen-comment {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--kz-link);
+  text-decoration: underline;
+}
+.comment-toggle {
+  position: fixed;
+  top: 1rem;
+  right: 1.5rem;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5em 0.9em;
+  font-size: var(--kz-type-small-size);
+  border: 1px solid var(--kz-border-strong);
+  box-shadow: var(--kz-shadow-panel);
+}
+.comment-toggle-count {
+  font-weight: 600;
+}
+.face-name {
+  margin: 0 0 var(--kz-space-component-gap);
+  font-size: min(calc(var(--kz-type-display-size) * 2), 16vw);
+  font-weight: var(--kz-type-display-weight);
+  line-height: 1.05;
+  letter-spacing: var(--kz-type-display-letter-spacing);
+  font-feature-settings: var(--kz-type-display-features);
+  font-stretch: var(--kz-type-display-stretch, normal);
+  font-variation-settings: var(--kz-type-display-variation, normal);
+}
+.alphabet {
+  margin-block: var(--kz-space-band);
+}
+.alphabet p {
+  margin: 0;
+  font-size: var(--kz-type-heading-2-size);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  font-feature-settings: var(--kz-type-heading-2-features);
+  font-stretch: var(--kz-type-heading-2-stretch, normal);
+  font-variation-settings: var(--kz-type-heading-2-variation, normal);
+}
+.weights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 4rem;
+  margin-block: var(--kz-space-band);
+}
+.weights p {
+  margin: 0;
+}
+.weight-word {
+  font-size: var(--kz-type-heading-1-size);
+  line-height: 1.2;
+  font-feature-settings: var(--kz-type-heading-1-features);
+  font-stretch: var(--kz-type-heading-1-stretch, normal);
+  font-variation-settings: var(--kz-type-heading-1-variation, normal);
+}
+.tuning {
+  border-block-start: 1px solid var(--kz-border);
+  padding-top: var(--kz-space-component-gap);
+}
+.tuning-pair {
+  margin-top: var(--kz-space-component-gap);
+}
+.tuning-pair p {
+  margin: 0 0 0.5rem;
+}
+.tuning-sample {
+  font-size: var(--kz-type-heading-2-size);
+}
+.face-other {
+  padding-block: var(--kz-space-band);
+  border-block-end: 1px solid var(--kz-border);
+}
+.face-other:first-child {
+  padding-top: 0;
+}
+.face-other:last-child {
+  border-block-end: 0;
+}
+.face-other .face-name {
+  font-size: min(var(--kz-type-display-size), 12vw);
+}
+.face-other .alphabet {
+  margin-block: var(--kz-space-component-gap);
+}
+.face-other .alphabet p {
+  font-size: var(--kz-type-heading-4-size);
+}
+.face-sample {
+  margin-block: var(--kz-space-component-gap);
+}
+.code-sample {
+  padding: 1em 1.25em;
+  background: var(--kz-background-alt);
+  border-radius: var(--kz-radius-control);
+  font-size: var(--kz-type-body-size);
+}
+.scale-end {
+  text-align: end;
+}
+#type-window-value {
+  min-width: 7em;
+  text-align: end;
+}
+#type-window {
+  accent-color: var(--kz-button-background);
+}
+@media (width < 56.25rem) {
+  .comment-toggle {
+    top: auto;
+    bottom: 1rem;
+    right: 1rem;
+  }
+}
+@media (width < 37.5rem) {
+  .comment-toggle-label {
+    position: absolute;
+    width: 0.0625rem;
+    height: 0.0625rem;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

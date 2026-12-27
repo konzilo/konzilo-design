@@ -1,42 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import {
-  resolve, defaultInputs, contrast, KINDS, STATUS_KINDS, MODES, ROLES, ROLE_TARGETS, STEPS, kindsFor, TINT_CEILING, ramps, hexToOklch, solveRole, checkContrast, validateDesignFile, shadowsForSurface, pictureContrast, derive,
+  defaultInputs, contrast, KINDS, STATUS_KINDS, MODES, ROLES, ROLE_TARGETS, STEPS, kindsFor, TINT_CEILING, ramps, hexToOklch, solveRole, shadowsForSurface, pictureContrast, derive,
   STATUS_SEEDS, WARNING_APART, WARNING_NEAR, WARNING_TURN, oklabDistance, fitChroma, oklchToHex, statusRamp, warningSeed,
 } from '../src/generator/index.js';
-import { coreCss, emitCss } from '../src/css/index.js';
-import { groundPlates } from '../src/directives/surfaces.js';
-
-const design = async (inputs = defaultInputs()) => ({ format: 1, inputs, project: {}, resolved: await resolve(inputs) });
 
 test('every kind and mode passes all required pairs for the example, yellow and near-black brands', async () => {
-  const example = JSON.parse(await readFile(new URL('../examples/example.design.json', import.meta.url)));
-  for (const inputs of [example.inputs, { 'brand-colors': { primary: '#fff066' } }, { 'brand-colors': { primary: '#101016', secondary: '#c76532' } }]) {
-    const file = await design(inputs);
-    validateDesignFile(file);
-    assert.equal(checkContrast(file.resolved), true);
-    assert.equal(file.resolved['contrast-check'].status, 'passed');
+  for (const inputs of [defaultInputs(), { 'brand-colors': { primary: '#fff066' } }, { 'brand-colors': { primary: '#101016', secondary: '#c76532' } }]) {
+    const resolved = derive(inputs);
+    assert.equal(resolved['contrast-check'].status, 'passed');
     const kinds = kindsFor(inputs['brand-colors']);
-    assert.deepEqual(Object.keys(file.resolved.surfaces), kinds);
+    assert.deepEqual(Object.keys(resolved.surfaces), kinds);
     for (const kind of kinds) for (const mode of MODES) {
-      const surface = file.resolved.surfaces[kind][mode];
+      const surface = resolved.surfaces[kind][mode];
       assert.deepEqual(Object.keys(surface.roles), ROLES);
       assert.equal(surface.polarity, ['page', 'raised'].includes(kind) || (kind.startsWith('tint') || kind.startsWith('status-')) ? mode : kind === 'picture-light' ? 'light' : 'dark');
-      for (const [role, pair] of Object.entries(file.resolved['contrast-check'].matrix[kind][mode].pairs)) {
+      for (const [role, pair] of Object.entries(resolved['contrast-check'].matrix[kind][mode].pairs)) {
         assert.equal(pair.target, ROLE_TARGETS[role]);
         assert.ok(pair.passed && pair.ratio >= pair.target, `${kind}/${mode}/${role}`);
         if (!surface.scrim || role === 'button-text' || role === 'button-text-hover' || (role.endsWith('-alt') || ['text-hover', 'link-hover'].includes(role))) assert.equal(pair.ratio, contrast(pair.foreground, pair.background));
       }
     }
-    assert.ok((await emitCss(file)).includes('[data-kn-surface="picture-dark"]'));
   }
 });
 
 test('recipes preserve rank use; each further brand colour adds its own plates and changes nothing else', async () => {
   const inputs = { 'brand-colors': { primary: '#168b83', secondary: '#c76532' } };
-  const two = await resolve(inputs);
-  const three = await resolve({ 'brand-colors': { ...inputs['brand-colors'], tertiary: '#8646b0' } });
+  const two = derive(inputs);
+  const three = derive({ 'brand-colors': { ...inputs['brand-colors'], tertiary: '#8646b0' } });
   for (const kind of KINDS) for (const mode of MODES) {
     const a = two.surfaces[kind][mode], b = three.surfaces[kind][mode];
     assert.match(a.recipes.link, /^primary-/);
@@ -62,7 +53,7 @@ test('recipes preserve rank use; each further brand colour adds its own plates a
     assert.match(own.recipes.focus, /^secondary-/);
     for (const role of ['button-background', 'button-text', 'button-background-hover']) assert.equal(own.roles[role], primary.roles[role]);
   }
-  assert.deepEqual(Object.keys((await resolve(defaultInputs())).surfaces), [...KINDS, ...STATUS_KINDS]);
+  assert.deepEqual(Object.keys((derive(defaultInputs())).surfaces), [...KINDS, ...STATUS_KINDS]);
   for (const [kind, rank] of [['tint', 'primary'], ['tint-secondary', 'secondary'], ['tint-tertiary', 'tertiary']]) {
     assert.equal(three.surfaces[kind].light.recipes.background, `${rank}-100`);
     assert.equal(three.surfaces[kind].dark.recipes.background, `${rank}-850`);
@@ -70,7 +61,7 @@ test('recipes preserve rank use; each further brand colour adds its own plates a
     assert.match(three.surfaces[kind].light.recipes.link, /^primary-/);
     assert.match(three.surfaces[kind].light.recipes.focus, /^secondary-/);
   }
-  assert.match((await resolve(defaultInputs())).surfaces.page.light.recipes.focus, /^primary-/);
+  assert.match((derive(defaultInputs())).surfaces.page.light.recipes.focus, /^primary-/);
 });
 
 test('a design with a secondary may keep accent and focus in the primary on every Surface, the status kinds keeping their own accent', async () => {
@@ -92,19 +83,11 @@ test('keeping accent and focus in the primary moves nothing else, and nothing at
     const none = derive({ 'brand-colors': brand });
     assert.deepEqual(derive({ 'brand-colors': brand, 'accent-color': 'default' }), none);
     const primary = derive({ 'brand-colors': brand, 'accent-color': 'primary' });
-    if (!brand.secondary) assert.deepEqual(primary, none);
+    if (!brand.secondary) assert.deepEqual({ ...primary, inputs: null }, { ...none, inputs: null });
     assert.equal(primary['contrast-check'].status, 'passed');
     for (const kind of Object.keys(none.surfaces)) for (const mode of MODES) for (const role of ROLES.filter((name) => !['accent', 'focus'].includes(name)))
       assert.equal(primary.surfaces[kind][mode].roles[role], none.surfaces[kind][mode].roles[role], `${kind}/${mode}/${role}`);
   }
-  // The first heading's accent option reads the role, so it takes the primary with it.
-  const resolved = derive({ 'brand-colors': { primary: '#168b83', secondary: '#c76532' }, 'accent-color': 'primary', type: { 'heading-1-color': 'accent' } });
-  const css = coreCss(resolved);
-  const page = css.slice(css.indexOf('[data-kn-surface="page"] {'));
-  const own = (role) => page.match(new RegExp(`--kn-${role}: ([^;]+);`))[1];
-  assert.equal(own('accent'), `light-dark(${resolved.ramps.primary[600]}, ${resolved.ramps.primary[300]})`);
-  assert.equal(own('focus'), own('accent'));
-  assert.match(css, /--kn-text-heading-1: var\(--kn-accent\)/);
 });
 
 test('solver selects the nearest passing ordered step, records adjustments and leaves impossible recipes failed', async () => {
@@ -115,7 +98,7 @@ test('solver selects the nearest passing ordered step, records adjustments and l
   assert.deepEqual(solveRole('primary-500', palette, 4.5, ratio, 'light'), { recipe: 'primary-400', color: '#000000' });
   assert.equal(solveRole('primary-500', palette, 22, ratio, 'light').recipe, 'primary-500');
   assert.equal(solveRole('white', palette, 4.5, ratio, 'light').color, '#ffffff');
-  const { resolved } = await design();
+  const resolved = derive(defaultInputs());
   let adjustments = 0;
   for (const kind of KINDS) for (const mode of MODES) {
     const surface = resolved.surfaces[kind][mode];
@@ -131,7 +114,7 @@ test('solver selects the nearest passing ordered step, records adjustments and l
 });
 
 test('picture scrims use both image extrema and the worst ratio, in both modes', async () => {
-  const { resolved } = await design();
+  const resolved = derive(defaultInputs());
   for (const kind of ['picture-light', 'picture-dark']) for (const mode of MODES) {
     const surface = resolved.surfaces[kind][mode];
     assert.ok(surface.scrim.opacity > 0 && surface.scrim.opacity < 1);
@@ -163,24 +146,6 @@ test('an overlay is only as strong as text on any picture needs, and every role 
   }
 });
 
-test('exports refuse failed status, a tampered failing pair, altered roles and stale successful reports', async () => {
-  for (const tamper of [
-    (r) => { r['contrast-check'].status = 'failed'; },
-    (r) => { r['contrast-check'].matrix.page.light.pairs.text.ratio = 1; },
-    (r) => { r['contrast-check'].matrix.page.light.pairs.text.passed = false; },
-    (r) => { r.surfaces.page.light.roles.text = '#ffffff'; },
-    (r) => { r['contrast-check'].matrix.page.light.pairs.text.ratio += 0.1; },
-    (r) => { r.surfaces['picture-dark'].light.scrim.opacity = 0; },
-  ]) {
-    const file = await design();
-    tamper(file.resolved);
-    await assert.rejects(emitCss(file), /contrast check failed/);
-  }
-  const file = await design();
-  delete file.resolved['contrast-check'].matrix.brand.dark.pairs.focus;
-  assert.throws(() => validateDesignFile(file), /missing focus/);
-});
-
 test('Surface shadows follow polarity and frames take ink before the dark exception', async () => {
   for (const shadowColor of ['default', 'secondary', '#abc']) {
     const inputs = defaultInputs();
@@ -189,69 +154,28 @@ test('Surface shadows follow polarity and frames take ink before the dark except
     inputs.shadow.hardness = 20;
     inputs.shadow.color = shadowColor;
     inputs.frame.width = 2;
-    const file = await design(inputs);
-    validateDesignFile(file);
+    const resolved = derive(inputs);
     for (const kind of KINDS) for (const mode of MODES) {
-      const surface = file.resolved.surfaces[kind][mode];
-      const colors = { ...inputs['brand-colors'], gray: file.resolved.ramps.gray[500] };
+      const surface = resolved.surfaces[kind][mode];
+      const colors = { ...inputs['brand-colors'], gray: resolved.ramps.gray[500] };
       assert.deepEqual(surface.shadow, shadowsForSurface(inputs.shadow, { polarity: surface.polarity, text: surface.roles.text, colors }));
       assert.equal(surface['frame-color'], shadowColor === 'default' ? surface.roles.text : shadowColor === 'secondary' ? colors.secondary : shadowColor);
     }
-    const css = await emitCss(file);
-    assert.ok(!css.includes('undefined'));
-    if (shadowColor === 'default') assert.match(css, /light-dark\(rgb\([^)]*\), rgb\(0 0 0 \/ 0\.054\)\)/);
-    // Only the quiet edge gives a filled button a ring of its own.
-    assert.doesNotMatch(css, /--kn-frame-ring/);
   }
 });
 
 test('the quiet edge frames each plate in its own border role, in both modes, and a filled button in its hover fill', async () => {
   for (const brand of [{ primary: '#168b83' }, { primary: '#ffd400', secondary: '#7a3e9d', tertiary: '#168b83' }]) {
     const inputs = { ...defaultInputs(), 'brand-colors': brand, frame: { width: 1, color: 'border' }, shadow: { ...defaultInputs().shadow, color: 'secondary' in brand ? 'secondary' : 'black' } };
-    const file = await design(inputs);
-    validateDesignFile(file);
-    for (const [kind, modes] of Object.entries(file.resolved.surfaces)) for (const mode of MODES) {
+    const resolved = derive(inputs);
+    for (const [kind, modes] of Object.entries(resolved.surfaces)) for (const mode of MODES) {
       // It follows neither the shadow's colour nor the text, but the Surface and the mode.
       assert.equal(modes[mode]['frame-color'], modes[mode].roles.border, `${kind}/${mode}`);
     }
-    assert.equal(file.resolved.frame.color, file.resolved.surfaces.page.light.roles.border);
-    const css = await emitCss(file);
-    const rules = css.match(/^(?::root,\n)?\[data-kn-surface="[a-z-]+"\] \{[^}]*\}/gm);
-    assert.equal(rules.length, Object.keys(file.resolved.surfaces).length);
-    for (const rule of rules) assert.match(rule, /--kn-frame-color: [^;]+;\n  --kn-frame-ring: var\(--kn-button-background-hover\);/);
-    // A clear header over a first band takes that band's ring too, and so does a part that takes another plate on a
-    // ground the design has (plates.md, A plate finds its ground), and on paper a dark Surface, which takes the page's
-    // (components.md, Print).
-    const turns = groundPlates().filter(({ ground }) => Object.hasOwn(file.resolved.surfaces, ground)).length;
-    assert.equal(css.match(/--kn-frame-ring/g).length, 2 * rules.length + turns + 1);
+    assert.equal(resolved.frame.color, resolved.surfaces.page.light.roles.border);
   }
   // The shadow has no border role to take.
   assert.throws(() => derive({ 'brand-colors': { primary: '#168b83' }, shadow: { color: 'border' } }), /inputs\.shadow\.color: invalid format/);
-});
-
-test('CSS mode selection inherits independently of fixed polarity, and Surface contexts are complete', async () => {
-  const css = await emitCss(await design());
-  assert.match(css, /:where\(:root\) \{\s*--kn-mode: light;/);
-  for (const mode of MODES) assert.ok(css.includes(`:where([data-kn-mode="${mode}"]) {\n  --kn-mode: ${mode};\n  color-scheme: ${mode};`));
-  // Each local declaration replaces the inherited mode, at any depth, including
-  // the root. A Surface reads that mode directly, never an ancestor selector.
-  assert.ok(!/data-kn-mode[^}]+\[data-kn-surface/s.test(css));
-  for (const kind of kindsFor({ primary: true })) {
-    const body = css.match(new RegExp(`\\[data-kn-surface="${kind}"\\] \\{([^}]+)\\}`))[1];
-    for (const role of ROLES) assert.match(body, new RegExp(`--kn-${role}:`));
-    for (const name of ['header', 'header-panel', 'panel', 'page', 'box', 'box-lifted']) assert.match(body, new RegExp(`--kn-shadow-${name}:`));
-    assert.ok(body.includes('background: var(--kn-background);'));
-    assert.ok(body.includes('color: var(--kn-text);'));
-    if (['page', 'raised'].includes(kind) || (kind.startsWith('tint') || kind.startsWith('status-'))) {
-      assert.match(body, /--kn-polarity: var\(--kn-mode\);/);
-      assert.match(body, /color-scheme: var\(--kn-mode\);/);
-      assert.match(body, /--kn-background: light-dark\(/);
-    } else assert.match(body, new RegExp(`color-scheme: ${kind === 'picture-light' ? 'light' : 'dark'};`));
-    if (kind.startsWith('picture-')) assert.match(body, /background-image: linear-gradient\(rgb\(from #[a-f0-9]{6} r g b \/ [\d.]+\)/);
-  }
-  assert.match(css, /:root,\s*\[data-kn-surface="page"\]/);
-  assert.ok([...css.matchAll(/--[a-z][a-z0-9-]*/g)].every(([name]) => name.startsWith('--kn-')));
-  assert.ok([...css.matchAll(/\[(data-[a-z-]+)/g)].every(([, name]) => name.startsWith('data-kn-')));
 });
 
 test('the tint steps of brand ramps have a chroma ceiling; steps 300 and 800 and the grays keep theirs', () => {
@@ -269,17 +193,11 @@ test('the tint steps of brand ramps have a chroma ceiling; steps 300 and 800 and
   for (const step of [100, 200]) assert.ok(hexToOklch(calm.primary[step]).C < TINT_CEILING[step]);
 });
 
-test('the CSS carries every rank tint present, and only those', async () => {
-  const css = await emitCss(await design({ 'brand-colors': { primary: '#168b83', secondary: '#c76532' } }));
-  assert.ok(css.includes('[data-kn-surface="tint-secondary"]'));
-  assert.ok(!css.includes('[data-kn-surface="tint-tertiary"]'));
-});
-
 test('a translucent layer\'s opacity is the least at which every role it draws holds over any page, and at least a hint', async () => {
   const { TRANSLUCENT_LEAST, TRANSLUCENT_ROLES, translucentOpacity, pictureContrast } = await import('../src/generator/index.js');
   const holds = (surface, opacity) => TRANSLUCENT_ROLES.every((role) => ['#000000', '#ffffff'].every((image) => pictureContrast(surface.roles[role], { color: surface.roles.background, opacity }, image) >= ROLE_TARGETS[role]));
   for (const colors of [{ primary: '#168b83' }, { primary: '#fff066' }, { primary: '#101016', secondary: '#c76532' }, { primary: '#0b2f6b' }]) {
-    const { resolved } = await design({ 'brand-colors': colors });
+    const resolved = derive({ 'brand-colors': colors });
     for (const [kind, modes] of Object.entries(resolved.surfaces)) for (const mode of MODES) {
       const surface = modes[mode];
       if (kind.startsWith('picture-')) { assert.equal(surface.translucent, undefined, `${kind}: a picture has its scrim`); continue; }
@@ -290,18 +208,8 @@ test('a translucent layer\'s opacity is the least at which every role it draws h
     }
   }
   // The page in light mode: grey 600's muted text sets it, the same for every design.
-  const { resolved } = await design();
+  const resolved = derive(defaultInputs());
   assert.equal(resolved.surfaces.page.light.translucent, 0.88);
-  // Each Surface's CSS gives it as a colour, and an edited opacity is refused.
-  const file = await design();
-  assert.match(await emitCss(file), /--kn-background-translucent: light-dark\(rgb\(255 255 255 \/ 0\.88\), rgb\(\d+ \d+ \d+ \/ 0\.85\)\);/);
-  file.resolved.surfaces.page.light.translucent = 0.86;
-  assert.throws(() => checkContrast(file.resolved), /translucent/);
-  // A file resolved before the opacity was stored gets it from its roles.
-  const older = await design();
-  for (const modes of Object.values(older.resolved.surfaces)) for (const mode of MODES) delete modes[mode].translucent;
-  validateDesignFile(older);
-  assert.match(await emitCss(older), /--kn-background-translucent: light-dark\(rgb\(255 255 255 \/ 0\.88\)/);
 });
 
 // The warning apart from the brand's tints: a brand colour near amber gave the warning Surface almost its tint's values.
@@ -340,5 +248,100 @@ test('the warning keeps its seed beside every brand colour not near it, and neve
     const r = derive({ 'brand-colors': colours });
     assert.equal(r['contrast-check'].status, 'passed', hex);
     assert.ok(apartFrom(r, 'status-warning', ['tint', 'tint-secondary']) >= WARNING_NEAR, hex);
+  }
+});
+
+test('fixed button recipes and all three contrast pairs pass every kind and mode across varied seeds and ranks', async () => {
+  for (const primary of ['#0f766e', '#facc15', '#1d4ed8', '#dc2626', '#111111']) for (const ranked of [false, true]) {
+    const inputs = { 'brand-colors': { primary, ...(ranked ? { secondary: '#c76532', tertiary: '#8646b0' } : {}) } };
+    const resolved = derive(inputs);
+    assert.equal(resolved['contrast-check'].status, 'passed');
+    for (const [kind, modes] of Object.entries(resolved.surfaces)) for (const mode of MODES) {
+      const surface = modes[mode];
+      assert.deepEqual(Object.keys(surface.roles), ROLES);
+      const dark = surface.polarity === 'dark';
+      const recipes = { 'button-background': dark ? 'white' : 'primary-700', 'button-text': dark ? 'primary-700' : 'white', 'button-background-hover': dark ? 'primary-100' : 'primary-800' };
+      for (const [role, recipe] of Object.entries(recipes)) {
+        assert.equal(surface.recipes[role], recipe, `${primary}/${kind}/${mode}/${role}`);
+        assert.equal(surface.roles[role], recipe === 'white' ? '#ffffff' : resolved.ramps.primary[recipe.split('-')[1]]);
+        assert.equal(surface.adjustments[role], undefined);
+      }
+      const pairs = resolved['contrast-check'].matrix[kind][mode].pairs;
+      for (const [name, background, target] of [['button-background', 'background', 3], ['button-text', 'button-background', 4.5], ['button-text-hover', 'button-background-hover', 4.5]]) {
+        const pair = pairs[name];
+        assert.equal(pair.foreground, surface.roles[name === 'button-text-hover' ? 'button-text' : name]);
+        assert.equal(pair.background, surface.roles[background]);
+        assert.equal(pair.target, target);
+        assert.ok(pair.passed && pair.ratio >= target);
+        if (surface.scrim && name === 'button-background') assert.equal(Object.keys(pair.samples).length, 2);
+        else { assert.deepEqual(pair.samples, {}); assert.equal(pair.ratio, contrast(pair.foreground, pair.background)); }
+      }
+    }
+  }
+});
+
+test('hover and information roles, status kinds and all their pairs pass varied seeds, temperatures and ranks', async () => {
+  assert.equal(STATUS_SEEDS.info, '#1d6fd1');
+  assert.deepEqual(STATUS_KINDS, ['status-info', 'status-success', 'status-warning', 'status-error']);
+  for (const primary of ['#0f766e', '#facc15', '#1d4ed8', '#dc2626', '#111111', '#fff066', '#ffffff', '#ff00ff', '#00ff00', '#808080']) for (const temperature of [-100, 0, 100]) {
+    const inputs = { 'brand-colors': { primary, ...(temperature ? { secondary: '#c76532', tertiary: '#8646b0' } : {}) }, 'gray-temperature': temperature };
+    const resolved = derive(inputs);
+    assert.deepEqual(Object.keys(resolved.surfaces), kindsFor(inputs['brand-colors']));
+    for (const [kind, modes] of Object.entries(resolved.surfaces)) for (const [mode, surface] of Object.entries(modes)) {
+      for (const role of ['text-hover', 'link-hover', 'info']) {
+        const pair = resolved['contrast-check'].matrix[kind][mode].pairs[role];
+        assert.equal(pair.target, 4.5); assert.ok(pair.passed, `${primary}/${temperature}/${kind}/${mode}/${role}`);
+        assert.equal(pair.foreground, surface.roles[role === 'info' ? 'info' : role.slice(0, -6)]);
+        if (role !== 'info') { assert.equal(pair.ratio, contrast(pair.foreground, surface.roles['background-hover'])); assert.deepEqual(pair.samples, {}); }
+      }
+      if (kind.startsWith('status-')) {
+        const family = kind.slice(7), dark = mode === 'dark';
+        assert.equal(surface.polarity, mode);
+        // Dark mode's own step for the light bands (plates.md, 2026-11-11).
+        assert.equal(surface.recipes.background, `${family}-${dark ? 850 : 100}`);
+        assert.equal(surface.recipes.accent, `${family}-${dark ? 300 : 600}`);
+      }
+    }
+  }
+});
+
+test('a hover fill shows: it differs visibly from the background and the alternate fill on every Surface', async () => {
+  const { derive, contrast } = await import('../src/generator/index.js');
+  for (const primary of ['#168b83', '#1d4ed8', '#0b2a6b', '#c026d3', '#dc2626', '#facc15', '#111111']) {
+    const { surfaces } = derive({ 'brand-colors': { primary, secondary: '#b66c32' } });
+    for (const [kind, modes] of Object.entries(surfaces)) for (const [mode, surface] of Object.entries(modes)) {
+      const { background, 'background-alt': alternate, 'background-hover': hover } = surface.roles;
+      if (kind.startsWith('picture-')) continue;
+      assert.ok(contrast(background, hover) >= 1.12, `${primary} ${kind} ${mode}: hover ${hover} on ${background}`);
+      assert.ok(contrast(alternate, hover) >= 1.12, `${primary} ${kind} ${mode}: hover ${hover} on alternate ${alternate}`);
+    }
+  }
+});
+
+test('background-alt has fixed recipes and all three checked text pairs across seeds, modes and ranks', async () => {
+  for (const primary of ['#0f766e', '#facc15', '#1d4ed8', '#dc2626', '#111111']) for (const ranked of [false, true]) {
+    const inputs = { 'brand-colors': { primary, ...(ranked ? { secondary: '#c76532', tertiary: '#8646b0' } : {}) } };
+    const r = derive(inputs);
+    assert.equal(r['contrast-check'].status, 'passed');
+    for (const [kind, modes] of Object.entries(r.surfaces)) for (const [mode, surface] of Object.entries(modes)) {
+      const dark = mode === 'dark';
+      // Each mode on its own scale: dark mode's two darkest steps are 850 and 975 (plates.md, 2026-11-11).
+      // A further colour's brand and accent bands are the primary's on their own ramp (plates.md, 2026-11-24).
+      const [base, rank] = /^(brand|accent)-/.test(kind) ? kind.split('-') : [kind, 'primary'];
+      const expected = kind.startsWith('picture-') ? surface.recipes.background : base === 'brand' ? (dark ? `${rank}-850` : `${rank}-900`) : base === 'accent' ? `${rank}-800` : kind === 'inverse' ? (dark ? 'gray-850' : 'gray-900') : (kind.startsWith('tint') || kind.startsWith('status-')) ? dark ? `${kind === 'tint' ? 'primary' : kind.startsWith('status-') ? kind.slice(7) : kind.slice(5)}-975` : 'white' : kind === 'raised' ? dark ? 'gray-975' : 'white' : dark ? 'gray-850' : 'gray-100';
+      assert.equal(surface.recipes['background-alt'], expected, `${primary}/${kind}/${mode}`);
+      const fill = kind.startsWith('status-') ? surface.roles['background-alt'] : expected === 'white' ? '#ffffff' : expected === 'black' ? '#000000' : r.ramps[expected.split('-')[0]][expected.split('-')[1]];
+      assert.equal(surface.roles['background-alt'], fill);
+      assert.equal(surface.adjustments['background-alt'], undefined);
+      for (const role of ['text', 'text-muted', 'link']) {
+        const pair = r['contrast-check'].matrix[kind][mode].pairs[`${role}-alt`];
+        assert.equal(pair.foreground, surface.roles[role]);
+        assert.equal(pair.background, fill);
+        assert.equal(pair.target, 4.5);
+        assert.equal(pair.ratio, contrast(pair.foreground, pair.background));
+        assert.deepEqual(pair.samples, {});
+        assert.ok(pair.passed && pair.ratio >= 4.5, `${primary}/${kind}/${mode}/${role}-alt`);
+      }
+    }
   }
 });

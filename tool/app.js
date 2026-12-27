@@ -1,6 +1,5 @@
 import { derive, hexToOklch, oklchToHex, contrast, fitRolesToFaces, RANK_KINDS, SURFACE_INPUTS } from '/src/generator/index.js';
 import { rem } from '/src/generator/fluid.js';
-import { coreCss } from '/src/css/index.js';
 import { faceOf } from '/src/fonts/catalog.js';
 import {
   absoluteSteps,
@@ -23,26 +22,27 @@ import {
   lineShare,
   lineWidth,
   placeLabels,
-  logosOf,
-  withoutSavedLogos,
+  DESIGN_IMAGES,
+  imagesOf,
+  withoutSavedImages,
   parseOwn,
   ownText,
   ownValue,
   setOwn,
   outlineText,
   parseText,
-  recipesWords,
   LINE,
   DIVIDER,
 } from './logic.js';
 import { capture, thaw, createHistory, historyAction, isSlider, isTextField, TYPING_PAUSE } from './history.js';
 import { CHAPTERS, PAGES, MOVED_PAGES, ROLES, SECONDARY_JOBS, STEP_ROWS, SCALE_ROWS, axesMarkup, documentMarkup, pageName, tip, tipOnce, takeTips, escapeHtml } from './pages.js';
 import { setupPreview, paint, measure, followPage } from './preview.js';
-import { linkMarkdown } from '/presentation/src/links.js';
-import { setupTooltips } from '/gallery/src/tooltips.js';
-import { pictures, flatPictures, PICTURE_SLOTS, menu as sampleMenu, cta as sampleCta, anchor } from '/presentation/src/samples.js';
+import { linkMarkdown } from '/src/samples/links.js';
+import { setupTooltips } from '/tool/tooltips.js';
+import { samplePictures, PICTURE_SLOTS } from '/src/samples/pictures.js';
+import { anchor, SAMPLE_CTA, SAMPLE_MENU } from '/src/samples/words.js';
 // The Page page's drawing of the widths is not a control: it is fetched apart from the rest, and the tool runs without it.
-const { pageSketch } = await import('/presentation/src/page-sketch.js').catch(() => ({}));
+const { pageSketch } = await import('/presentation/page-sketch.js').catch(() => ({}));
 
 const params = new URLSearchParams(location.search);
 const inPreviewWindow = params.get('window') === 'preview';
@@ -69,6 +69,9 @@ const optimalLine = document.getElementById('optimal-line');
 const widthReadout = document.getElementById('divider-width');
 const previewPane = document.getElementById('preview-pane');
 const exportAi = document.getElementById('design-md');
+const exportButton = document.getElementById('export');
+const saveButton = document.getElementById('save-as');
+const place = document.getElementById('place');
 if (inPreviewWindow) {
   document.documentElement.dataset.window = 'preview';
   tool.toggleAttribute('data-preview-window', true);
@@ -79,11 +82,6 @@ const copy = data.copy;
 // The design file as this window last read or wrote it, which each save says it builds on.
 let revision = data.revision;
 let model = { inputs: data.inputs, project: data.project };
-// The recipes the file's values came from and this package's, where they differ: the design is drawn by this package's
-// recipes, and a notice says so until a save writes their values.
-let recipes = data.recipes ?? null;
-// The designer closed that notice by its cross, so it does not come back in this window.
-let recipesClosed = false;
 const STORE = 'konzilo-tool-ui';
 const saved = (() => {
   try {
@@ -135,6 +133,19 @@ const tipOn = (element, text) => {
   holder.innerHTML = `<span ${tipOnce(text, text)}></span>`;
   for (const attribute of holder.firstChild.attributes) element.setAttribute(attribute.name, attribute.value);
 };
+
+// The components among the controls, each put in its place as the core has drawn it, out of reach of a click or the keys.
+const DRAWN_PARTS = { card: '.kz-card', button: '.kz-actions', field: '.kz-field' };
+function putDrawnParts() {
+  const drawn = document.createElement('template');
+  drawn.innerHTML = data.controls;
+  for (const spot of form.querySelectorAll('[data-drawn-part]')) {
+    const part = document.importNode(drawn.content.querySelector(DRAWN_PARTS[spot.dataset.drawnPart]), true);
+    part.inert = true;
+    for (const named of [part, ...part.querySelectorAll('[id], [name]')]) for (const name of ['id', 'name']) named.removeAttribute(name);
+    spot.replaceWith(part);
+  }
+}
 
 /* ---- The controls that exist once, in the menu and over the preview. ---- */
 function renderMenu() {
@@ -188,7 +199,7 @@ function goTo(page) {
   share();
 }
 function writeChrome() {
-  document.documentElement.dataset.knMode = ui.mode;
+  document.documentElement.dataset.konziloMode = ui.mode;
   tool.dataset.where = ui.where;
   previewPane.dataset.view = ui.view;
   for (const button of document.querySelectorAll('[data-mode]')) button.setAttribute('aria-pressed', String(button.dataset.mode === ui.mode));
@@ -320,14 +331,14 @@ function writeForm() {
     // Its place stays reserved, so choosing Other moves nothing.
     other.style.visibility = known ? 'hidden' : '';
   }
-  for (const key of ['logo', 'logo-dark']) {
+  for (const key of DESIGN_IMAGES) {
     const source = model.project[key];
     const image = form.querySelector(`[data-logo-image="${key}"]`);
     image.hidden = !source;
     // An image set again is decoded again.
     if (!source) image.removeAttribute('src');
     else if (image.getAttribute('src') !== source) image.src = source;
-    form.querySelector(`[data-logo-word="${key}"]`).textContent = source ? '' : 'Click to add a logo';
+    form.querySelector(`[data-logo-word="${key}"]`).textContent = source ? '' : key === 'icon' ? 'Click to add an icon' : 'Click to add a logo';
     form.querySelector(`[data-remove-logo="${key}"]`).hidden = !source;
   }
   writeOwn();
@@ -346,23 +357,24 @@ function writeOwn() {
 // at all. The links for navigation, left empty, are the top level of the menu shown, so their grey text follows the menu,
 // and the call to action's address, left empty, a fragment named for its words, so its grey text follows them.
 function writeOwnStates() {
-  const menu = model.project.menu?.length ? model.project.menu : sampleMenu;
+  const own = Boolean(model.project.menu?.length);
+  const menu = own ? model.project.menu.map((item) => item.label) : SAMPLE_MENU.map((item) => item.title);
   const cta = model.project.cta ?? {};
   for (const state of form.querySelectorAll('[data-own-state]')) {
     const path = state.dataset.ownState;
-    const own = ownValue(model.project, path);
-    const filled = path === 'cta' ? Boolean(cta.label || cta.href) : Array.isArray(own) ? own.length > 0 : Boolean(own);
+    const value = ownValue(model.project, path);
+    const filled = path === 'cta' ? Boolean(cta.label || cta.href) : Array.isArray(value) ? value.length > 0 : Boolean(value);
     state.textContent = path === 'menu'
       ? (filled ? 'The client’s own, in the header and the large menu' : 'The sample menu until the client’s own is written')
       : path === 'cta'
         ? (!model.inputs.header.cta ? 'None in the header while the Header page has the CTA button off' : filled ? 'The client’s own, in the header' : 'The sample until the client’s own is written')
-        : filled ? 'Client’s' : path === 'footer.upper.b2' && menu !== sampleMenu ? 'From the menu' : 'Sample';
+        : filled ? 'Client’s' : path === 'footer.upper.b2' && own ? 'From the menu' : 'Sample';
   }
   const links = form.querySelector('[data-own="footer.upper.b2"]');
-  const wanted = menu.map((item) => item.label).join('\n');
+  const wanted = menu.join('\n');
   if (links.placeholder !== wanted) links.placeholder = wanted;
   const address = form.querySelector('[data-own="cta.href"]');
-  const fragment = anchor(cta.label || sampleCta.label);
+  const fragment = anchor(cta.label || SAMPLE_CTA.label);
   if (address.placeholder !== fragment) address.placeholder = fragment;
 }
 function writeSliders(resolved) {
@@ -386,8 +398,8 @@ function writeFrameControls() {
   const sticky = header.attachment === 'sticky';
   form.querySelector('[data-path="inputs.header.start"]').disabled = !sticky;
   form.querySelector('[data-flag="inputs.header.autohide"]').disabled = !sticky;
-  // A brand that shows no logo, the name alone or a design with none uploaded (brandParts in components/brand.js, which
-  // the tool's server does not serve), has no logo to size; the slider is off rather than gone, so nothing below it moves.
+  // A brand that shows no logo has none to size, and the one that stands in for a design's own is not sized for it; the
+  // slider is off rather than gone, so nothing below it moves.
   form.querySelector('[data-path="inputs.header.logo-height"]').disabled = header.identity === 'name' || !(model.project.logo || model.project['logo-dark']);
   // Behind the hero's text lies either a picture, with its overlay, or a colour, so one control stands in the place of both.
   const pictureBehind = model.inputs.hero.picture === 'behind';
@@ -395,8 +407,8 @@ function writeFrameControls() {
   form.querySelector('[data-path="inputs.hero.overlay"]').closest('label').hidden = !pictureBehind;
   // In the footer's miniature a cell that is on wears its band's colour, and one that is off stands empty on the page.
   for (const cell of form.querySelectorAll('.footer-mini-cell')) {
-    if (cell.getAttribute('aria-pressed') === 'true') cell.dataset.knSurface = footer[cell.parentElement.dataset.miniBand].surface;
-    else delete cell.dataset.knSurface;
+    if (cell.getAttribute('aria-pressed') === 'true') cell.dataset.konziloSurface = footer[cell.parentElement.dataset.miniBand].surface;
+    else delete cell.dataset.konziloSurface;
   }
   // Without a trail nothing else about it can apply.
   for (const control of form.querySelectorAll('[data-page="breadcrumbs"] :is(select, .pick, .chip)'))
@@ -564,45 +576,30 @@ function showNotice(text, link, actions = []) {
   close.type = 'button';
   close.textContent = '×';
   close.setAttribute('aria-label', 'Close this message');
-  close.addEventListener('click', () => {
-    // The designer who closes the notice of other recipes has read it; any other gives it back its place.
-    if (notice.dataset.kind === 'recipes') recipesClosed = true;
-    closeNotice();
-  });
+  close.addEventListener('click', closeNotice);
   tipOn(close, 'Close this message.');
   document.body.insertAdjacentHTML('beforeend', takeTips());
   notice.append(close);
   notice.hidden = false;
 }
-// A notice closed, by its cross, an action or what it told of passing: the notice of other recipes takes its place
-// again, since it stands until the next save, unless it is the one closed.
 function closeNotice() {
   notice.hidden = true;
   delete notice.dataset.kind;
-  showRecipes();
 }
-// What `words` say, followed by the notice of other recipes while the file has them and the designer has not closed it.
-function showRecipes(words) {
-  const told = recipes && !recipesClosed && !inPreviewWindow ? recipesWords(recipes) : '';
-  if (!words && !told) return;
-  showNotice([words, told].filter(Boolean).join(' '));
-  if (told) notice.dataset.kind = 'recipes';
-}
-// A save writes this package's values and recipes version, so the notice has said what it had to.
-function recipesWritten() {
-  recipes = null;
-  if (notice.dataset.kind !== 'recipes') return;
-  notice.hidden = true;
-  delete notice.dataset.kind;
+// What whoever opens the design should know, after `words`: an image that is not beside its file, and a file from before
+// the tool wrote Konzilo's format, which its next save brings forward.
+function showOpened({ notes = [], brought }, words) {
+  const told = [words, brought && 'This design is of an older format. It opens with all its choices, and the first change saves it in the format of this version, with a backup of the file as it was.', ...notes].filter(Boolean);
+  if (told.length && !inPreviewWindow) showNotice(told.join(' '));
 }
 // Only what changed is set again: colours change the drawn people, and must not touch the photos.
 function writePictures(resolved) {
-  const sources = flatPictures(pictures(resolved.ramps, ui.own));
-  PICTURE_SLOTS.forEach((slot, index) => {
+  const sources = samplePictures(resolved.ramps.primary, ui.own);
+  for (const slot of PICTURE_SLOTS) {
     const image = form.querySelector(`[data-picture-image="${slot}"]`);
-    if (image.getAttribute('src') !== sources[index]) image.src = sources[index];
+    if (image.getAttribute('src') !== sources[slot]) image.src = sources[slot];
     form.querySelector(`[data-remove-picture="${slot}"]`).hidden = !ui.own[slot];
-  });
+  }
 }
 function sync() {
   let failure = '';
@@ -613,12 +610,11 @@ function sync() {
     failure = error.message;
   }
   valid = !failure;
-  exportAi.disabled = !valid;
+  for (const button of [exportAi, exportButton, saveButton]) button.disabled = !valid;
   if (valid) {
     if (notice.dataset.kind === 'contrast') closeNotice();
     presentation.disabled = generating;
-    good = { resolved: current, css: coreCss(current) };
-    document.getElementById('kn-live-core').textContent = good.css;
+    good = { inputs: structuredClone(model.inputs), resolved: current };
   } else {
     presentation.disabled = true;
     setStatus('error', 'Not saved');
@@ -626,7 +622,7 @@ function sync() {
     notice.dataset.kind = 'contrast';
   }
   // What only changes how the preview is looked at still reaches it.
-  if (good) paint(good.resolved, good.css, model.project, ui);
+  if (good) paint({ ...good, project: model.project }, ui);
   // Whichever design the preview keeps, each control shows what the model holds.
   if (!inPreviewWindow && current) {
     writeResolved(current);
@@ -639,7 +635,7 @@ let saveTimer = null;
 // A change not yet on its way to the server, whether it waits for the pause or for the save before it.
 let unsent = false;
 let saving = Promise.resolve();
-let savedLogos = logosOf(data.project);
+let savedImages = imagesOf(data.project);
 // A request the tool never got, since it is not running. What it carried is still to be sent.
 const offline = () => Object.assign(new Error('The design tool is not running.'), { offline: true });
 async function request(endpoint, method, type, body, options) {
@@ -653,30 +649,30 @@ async function request(endpoint, method, type, body, options) {
   // A restarted tool has a new session. With the same file open the work here goes on; with another, saving would overwrite that design.
   if (response.status === 403) {
     const state = await fetch('/api/state').then((answer) => answer.json()).catch(() => { throw offline(); });
-    if (state.path !== data.path) throw new Error('The tool now has another design open, so this window can no longer save. Close it, and open this design again with design-tool.');
+    if (state.path !== data.path) throw new Error('The tool now has another design open, so this window can no longer save. Close it, and open this design again.');
     data.token = state.token;
     response = await send();
   }
   if (response.status === 503) throw offline();
+  if (response.ok && !response.headers.get('Content-Type')?.includes('json')) return response;
   const answer = await response.json();
   // Someone else changed the file since this window read it: another window, a restore, a script.
   if (response.status === 409 && answer.conflict) throw Object.assign(new Error(answer.error), { conflict: answer.conflict });
-  if (!response.ok) throw new Error(answer.error);
+  if (!response.ok) throw Object.assign(new Error(answer.error), { taken: answer.taken });
   if (answer.revision) revision = answer.revision;
   return answer;
 }
-// The logos as they were sent, which the server holds once it has answered.
-async function post(endpoint) {
+// The images as they were sent, which the server holds once it has answered.
+async function post(endpoint, more) {
   unsent = false;
-  const logos = logosOf(model.project);
+  const images = imagesOf(model.project);
   try {
-    const answer = await request(endpoint, 'POST', 'application/json', JSON.stringify(model));
-    savedLogos = logos;
-    recipesWritten();
+    const answer = await request(endpoint, 'POST', 'application/json', JSON.stringify({ ...model, ...more }));
+    savedImages = images;
     return answer;
   } catch (error) {
     // Still to be saved, when the tool is back or the clash is settled.
-    if (error.offline || error.conflict) unsent = true;
+    if (error.offline || error.conflict || more) unsent = true;
     throw error;
   }
 }
@@ -695,6 +691,7 @@ async function pictureFile(file) {
   return new Promise((done, fail) => canvas.toBlob((blob) => (blob ? done(blob) : fail(new Error('The photo could not be made a JPEG.'))), 'image/jpeg', 0.82));
 }
 async function changePicture(slot, method, type, body) {
+  if (!(await hasFile('A photo is kept in a folder beside the design\'s file, so the design is saved first.'))) return;
   try {
     const { pictures: own } = await request(`/api/picture?slot=${slot}`, method, type, body);
     setUi({ own });
@@ -704,14 +701,18 @@ async function changePicture(slot, method, type, body) {
 }
 function saveAnswered(answer) {
   // A setting since then that fails the contrast check still says it is not saved.
-  if (!unsent && valid) setStatus('saved', 'Saved');
+  if (!unsent && valid) setSaved();
+  if (notice.dataset.kind === 'refused') closeNotice();
   tipStatus(answer.path);
 }
 // What a refusal says: a clash asks which design to keep, a tool not running says how to start it, and the rest say why.
 function explain(error) {
   if (error.conflict) showConflict(error.conflict);
   else if (error.offline) whyLost();
-  else showNotice(error.message);
+  else {
+    showNotice(error.message);
+    notice.dataset.kind = 'refused';
+  }
 }
 function saveRefused(error) {
   setStatus('error', 'Not saved');
@@ -720,7 +721,7 @@ function saveRefused(error) {
 function scheduleSave() {
   clearTimeout(saveTimer);
   unsent = true;
-  setStatus('busy', 'Saving');
+  if (data.path !== null) setStatus('busy', 'Saving');
   saveTimer = setTimeout(() => {
     saveTimer = null;
     saving = saving.then(async () => {
@@ -741,8 +742,80 @@ function flushSave() {
   clearTimeout(saveTimer);
   saveTimer = null;
   unsent = false;
-  request('/api/save', 'POST', 'application/json', JSON.stringify(withoutSavedLogos(model, savedLogos)), { keepalive: true }).then(saveAnswered, saveRefused);
+  request('/api/save', 'POST', 'application/json', JSON.stringify(withoutSavedImages(model, savedImages)), { keepalive: true }).then(saveAnswered, saveRefused);
 }
+/* ---- A design with no file yet: the tool keeps it while it runs, and its first save asks where. ---- */
+// Saved, or for a design with no file yet, that it is not.
+function setSaved() {
+  if (data.path === null) setStatus('draft', 'Not saved');
+  else setStatus('saved', 'Saved');
+}
+function writePlace() {
+  saveButton.hidden = data.path !== null;
+  tipStatus(data.path);
+}
+// The design has its file from now on, whichever window gave it one.
+function placedAt(path, now) {
+  data.path = path;
+  if (now) revision = now;
+  writePlace();
+  if (!unsent && valid) setSaved();
+}
+const placeForm = document.getElementById('place-form');
+const placeFile = document.getElementById('place-file');
+const placeFolder = document.getElementById('place-folder');
+const placeSave = document.getElementById('place-save');
+const placeFault = place.querySelector('.place-fault');
+let placeAnswer = null;
+// The file that is there already, once the designer has been told of it: the next press replaces it.
+let replacing = null;
+function placeSays(words, replace = null) {
+  replacing = replace;
+  placeFault.textContent = words;
+  placeFault.hidden = !words;
+  placeSave.textContent = replace ? 'Replace' : 'Save';
+}
+/** Asks where to save a design that has no file. Resolves with whether it has one now. */
+async function askPlace(why = '') {
+  if (place.open) return false;
+  const { suggested } = await readState().catch(() => data);
+  place.querySelector('.place-why').textContent = why;
+  // What the window has now, since the tool may not have been sent its name yet.
+  placeFile.value = suggested.name;
+  placeFolder.value = suggested.folder;
+  placeSays('');
+  place.showModal();
+  placeFile.focus();
+  placeFile.setSelectionRange(0, placeFile.value.replace(/(\.design)?\.json$/i, '').length);
+  return new Promise((done) => { placeAnswer = done; });
+}
+// Whether the design has a file, asking for one where it has none, with what it is needed for.
+const hasFile = async (why) => data.path !== null || askPlace(why);
+placeForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const where = `${placeFolder.value}/${placeFile.value}`;
+  placeSave.disabled = true;
+  try {
+    const answer = await post('/api/save-as', { saveAs: { folder: placeFolder.value, name: placeFile.value }, replace: replacing === where });
+    placedAt(answer.path);
+    place.close('saved');
+  } catch (error) {
+    if (error.taken) placeSays(`${error.message} Replace it? What it holds now is kept beside it as a backup.`, where);
+    else placeSays(error.message);
+  } finally {
+    placeSave.disabled = false;
+  }
+});
+// Another name or folder is another file, so the question of replacing one is asked anew.
+placeForm.addEventListener('input', () => placeSays(''));
+document.getElementById('place-cancel').addEventListener('click', () => place.close(''));
+place.addEventListener('close', () => {
+  placeAnswer?.(place.returnValue === 'saved');
+  placeAnswer = null;
+  place.returnValue = '';
+});
+saveButton.addEventListener('click', () => askPlace());
+
 /* ---- The roles: each sets its own typeface and its own axes. ---- */
 const STYLE_OF_ROLE = { main: 'body', heading: 'heading-3', 'heading-1': 'heading-1', display: 'display', label: 'label', monospace: 'mono' };
 const stackOfRole = (role, resolved) => (role === 'heading-1' ? resolved.typefaces['heading-1'] || resolved.typefaces.heading : resolved.typefaces[role]);
@@ -878,7 +951,7 @@ function writeAxes(resolved) {
   specimen.style.setProperty('--specimen-spacing', `${recipe['letter-spacing']}em`);
   form.querySelector('[data-face-name]').textContent = stack.split(',')[0].replaceAll('"', '').replace('system-ui', 'System sans-serif').replace('ui-monospace', 'System monospace');
 }
-const tipStatus = (path) => { statusBox.title = `Every change is saved to ${path}`; };
+const tipStatus = (path) => { statusBox.title = path === null ? 'This design has no file yet, so it is gone when the tool stops.' : `Every change is saved to ${path}`; };
 let tuning = null;
 function show() {
   document.documentElement.toggleAttribute('data-tuning', true);
@@ -1308,6 +1381,20 @@ form.addEventListener('click', (event) => {
   } else return;
   changed();
 });
+// What a browser and a phone cannot use as an icon, in words, or nothing.
+async function iconFault(uri, type) {
+  const picture = new Image();
+  picture.src = uri;
+  try {
+    await picture.decode();
+  } catch {
+    return 'This browser cannot read that file. Choose another.';
+  }
+  const { naturalWidth: width, naturalHeight: height } = picture;
+  if (width !== height) return `An icon is square, and this one is ${width} by ${height}. Choose a square one.`;
+  if (type === 'image/png' && width < 512) return `This icon is ${width} pixels wide. Choose one at least 512 pixels wide, or an SVG, so that it is sharp on every screen.`;
+  return '';
+}
 form.addEventListener('change', async (event) => {
   if (event.target.dataset.lineBase || event.target.dataset.linePx) return commitLineField(event.target);
   if (event.target.dataset.picture) {
@@ -1325,14 +1412,24 @@ form.addEventListener('change', async (event) => {
   const key = event.target.dataset.logo;
   const file = event.target.files[0];
   if (!file) return;
-  if (!['image/svg+xml', 'image/png'].includes(file.type)) return showNotice('Choose an SVG or PNG logo.');
-  if (file.size > 5 * 1024 * 1024) return showNotice('Choose a logo smaller than 5 MB.');
+  const [word, named] = key === 'icon' ? ['icon', 'An icon'] : ['logo', 'A logo'];
+  // The same file can be chosen again once it has been mended.
+  const refuse = (why) => {
+    event.target.value = '';
+    showNotice(why);
+  };
+  if (!['image/svg+xml', 'image/png'].includes(file.type)) return refuse(`${named} is an SVG or a PNG file, and this one is neither. Choose another.`);
+  if (file.size > 5 * 1024 * 1024) return refuse(`Choose ${word === 'icon' ? 'an icon' : 'a logo'} smaller than 5 MB.`);
   const uri = await new Promise((done, fail) => {
     const reader = new FileReader();
     reader.onload = () => done(reader.result);
     reader.onerror = fail;
     reader.readAsDataURL(file);
   });
+  if (key === 'icon') {
+    const why = await iconFault(uri, file.type);
+    if (why) return refuse(why);
+  }
   model.project[key] = uri;
   writeForm();
   changed();
@@ -1412,28 +1509,45 @@ divider.addEventListener('keydown', (event) => {
   layout();
   remember();
 });
-exportAi.addEventListener('click', async () => {
-  if (!valid) return;
+// What waits for the pause goes with what is asked for now.
+function noPause() {
   clearTimeout(saveTimer);
   saveTimer = null;
+}
+exportButton.addEventListener('click', async () => {
+  if (!valid) return;
+  try {
+    // The design as this window shows it, saved or not, and nothing of it is changed.
+    const answer = await request('/api/export', 'POST', 'application/json', JSON.stringify(withoutSavedImages(model, savedImages)));
+    const name = decodeURIComponent(/filename\*=UTF-8''([^;]+)/.exec(answer.headers.get('Content-Disposition'))[1]);
+    const address = URL.createObjectURL(await answer.blob());
+    Object.assign(document.createElement('a'), { href: address, download: name }).click();
+    setTimeout(() => URL.revokeObjectURL(address), 60000);
+    showNotice(`Exported as ${name}, with the typefaces, logos and icon the design uses. Give it to a site with: konzilo design import ${quoted(name)}`);
+  } catch (error) {
+    explain(error);
+  }
+});
+exportAi.addEventListener('click', async () => {
+  if (!valid || !(await hasFile('The file for AI agents goes beside the design\'s, so the design is saved first.'))) return;
+  noPause();
   try {
     const answer = await post('/api/design-md');
-    setStatus('saved', 'Saved');
+    setSaved();
     showNotice(`Exported for AI agents: ${answer.path}`);
   } catch (error) {
     explain(error);
   }
 });
 presentation.addEventListener('click', async () => {
-  if (!valid || generating) return;
+  if (!valid || generating || !(await hasFile('The presentation goes beside the design\'s file, so the design is saved first.'))) return;
   generating = true;
   presentation.disabled = true;
   showNotice('Saving and creating the presentation…');
   try {
-    clearTimeout(saveTimer);
-    saveTimer = null;
+    noPause();
     const answer = await post('/api/presentation');
-    setStatus('saved', 'Saved');
+    setSaved();
     showNotice(`Presentation ready: ${answer.path}`, '/api/presentation-file');
   } catch (error) {
     explain(error);
@@ -1442,6 +1556,13 @@ presentation.addEventListener('click', async () => {
     presentation.disabled = !valid;
   }
 });
+// Every change is saved by itself, but the hand that is used to it saves all the same, and a design with no file is asked
+// for one.
+window.addEventListener('keydown', (event) => {
+  if (event.key.toLowerCase() !== 's' || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+  event.preventDefault();
+  if (!inPreviewWindow && valid && data.path === null) askPlace();
+}, true);
 
 /* ---- A second window, on another screen if there is one. ---- */
 const channel = new BroadcastChannel(`konzilo-tool-${inPreviewWindow ? params.get('main') : windowId}`);
@@ -1523,6 +1644,10 @@ channel.addEventListener('message', ({ data: message }) => {
     backToPane();
   }
 });
+// A design that has been changed and has no file is gone when the tool stops, so leaving its window is asked about.
+window.addEventListener('beforeunload', (event) => {
+  if (!inPreviewWindow && data.path === null && (designHistory.canUndo || openStep)) event.preventDefault();
+});
 window.addEventListener('pagehide', () => {
   flushSave();
   if (!inPreviewWindow && ui.where === 'window') channel.postMessage({ type: 'main-gone' });
@@ -1551,7 +1676,7 @@ function adopt(state, words) {
   model = { inputs: state.inputs, project: state.project };
   revision = state.revision;
   data.token = state.token;
-  savedLogos = logosOf(state.project);
+  savedImages = imagesOf(state.project);
   restoreColours(undefined);
   for (const input of form.querySelectorAll('[data-logo]')) input.value = '';
   ui.touched = null;
@@ -1559,10 +1684,8 @@ function adopt(state, words) {
   designHistory.reset(capture(model));
   writeHistoryButtons();
   setUi({ own: state.pictures });
-  if (valid) setStatus('saved', 'Saved');
-  recipes = state.recipes ?? null;
-  if (!recipes) recipesWritten();
-  showRecipes(words);
+  if (valid) setSaved();
+  showOpened(state, words);
 }
 const readState = () => fetch('/api/state').then((answer) => answer.json());
 // A change being made here is not taken over: its save meets the other change, and asks.
@@ -1589,8 +1712,10 @@ async function whyLost() {
   if (line || restarting) return;
   setStatus('error', 'Not saved');
   if (answer?.app === 'konzilo-design-tool' && answer.path !== data.path)
-    showNotice('The tool on this address now has another design open, so this window can no longer save. Close it, and open this design again with design-tool.');
-  else showNotice(`The design tool has stopped, so changes here are not saved. Start it again with: design-tool ${quoted(data.path)}`);
+    showNotice('The tool on this address now has another design open, so this window can no longer save. Close it, and open this design again.');
+  else showNotice(data.path === null
+    ? 'The design tool has stopped, and this design has no file yet. Leave this window open and start the tool again: the design goes on from here, and can be saved.'
+    : `The design tool has stopped, so changes here are not saved. Start it again with this design: ${quoted(data.path)}`);
   notice.dataset.kind = 'lost';
 }
 // Back on the line, after the tool was away: the same file goes on, and what was not saved is saved now.
@@ -1599,14 +1724,19 @@ async function back() {
   if (!state?.inputs || state.path !== data.path) return;
   data.token = state.token;
   if (notice.dataset.kind === 'lost') closeNotice();
-  if (state.revision !== revision && !busyHere()) adopt(state, 'The design file changed while the tool was away. This window shows it as it is now, and Undo starts again from here.');
+  sync();
+  // A design with no file is this window's own: the tool that comes back has another, which nobody has made anything of.
+  if (data.path === null) {
+    revision = state.revision;
+    scheduleSave();
+  } else if (state.revision !== revision && !busyHere()) adopt(state, 'The design file changed while the tool was away. This window shows it as it is now, and Undo starts again from here.');
   else if (unsent) scheduleSave();
-  else if (valid) setStatus('saved', 'Saved');
+  else if (valid) setSaved();
 }
 function connect() {
   clearTimeout(retry);
   if (line || attempt) return;
-  const socket = new WebSocket(`ws://${location.host}/api/live?window=${encodeURIComponent(windowId)}&path=${encodeURIComponent(data.path)}`);
+  const socket = new WebSocket(`ws://${location.host}/api/live?window=${encodeURIComponent(windowId)}&path=${encodeURIComponent(data.path ?? '')}`);
   attempt = socket;
   socket.addEventListener('open', () => {
     attempt = null;
@@ -1620,6 +1750,7 @@ function connect() {
     const news = JSON.parse(text);
     if (news.type === 'saved' && news.by !== windowId && news.revision !== revision) follow('Changed in another window. This window shows the design as saved there, and Undo starts again from here.');
     else if (news.type === 'changed' && news.revision !== revision) follow('The design file was changed outside the tool. This window shows it as it is now, and Undo starts again from here.');
+    else if (news.type === 'placed' && news.by !== windowId) placedAt(news.path, busyHere() ? null : news.revision);
     else if (news.type === 'pictures' && news.by !== windowId) readState().then((state) => setUi({ own: state.pictures }), () => {});
     else if (news.type === 'restarting') restarting = true;
   });
@@ -1639,42 +1770,43 @@ window.addEventListener('pageshow', (event) => {
 });
 
 /* ---- Start. ---- */
+const modifier = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl';
 renderMenu();
 tipOn(divider, 'Drag to share the width. It catches at the best position. Double-click to go back to it.');
 tipOn(presentation, 'Save the design and create the browsable presentation in a ZIP archive.');
 tipOn(exportAi, 'Save the design and write it beside the design file as a ZIP for an AI agent that is to build a site from it: DESIGN.md with the logos, fonts and icons it names.');
+tipOn(exportButton, 'Download the design as a ZIP that a Konzilo site takes in, with konzilo design import: the design, the typefaces it uses with their licences, its logos and its icon.');
+tipOn(saveButton, `Choose where to save this design. From then on every change is saved there by itself. ${modifier}+S.`);
 tipOn(document.getElementById('own-window'), 'Open the preview in a window of its own, to put on your other screen.');
 tipOn(document.getElementById('full-window'), 'Let the preview fill the whole window, or put it back.');
 tipOn(document.getElementById('bring-back'), 'Close the preview window and put the preview back beside the controls.');
 tipOn(document.getElementById('desktop-width'), 'The width of the desktop window. The page responds as it does at that width.');
 tipOn(document.getElementById('fit'), 'Scaled so the whole page fits. Click for real size, then scroll sideways to see the rest.');
-const modifier = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl';
 tipOn(undoButton, `Undo the last change, on the page it was made on. ${modifier}+Z.`);
 tipOn(redoButton, `Redo the change just undone. ${modifier}+Shift+Z or Ctrl+Y.`);
 if (!inPreviewWindow) {
   form.innerHTML = documentMarkup(copy);
+  putDrawnParts();
   document.body.insertAdjacentHTML('beforeend', takeTips());
-  document.title = `${model.project.name || 'Konzilo'} · Konzilo Design Tool`;
+  document.title = `${model.project.name || 'Konzilo'} · Konzilo Design`;
   renderPageRow();
   writeForm();
   for (const row of form.querySelectorAll('[data-role-row]')) row.hidden = row.dataset.roleRow !== ui.role;
   for (const tab of form.querySelectorAll('[data-role-tab]')) tab.setAttribute('aria-pressed', String(tab.dataset.roleTab === ui.role));
-  setStatus('saved', 'Saved');
-  tipStatus('the design file');
-  showRecipes();
+  setSaved();
+  writePlace();
+  showOpened(data);
 } else {
   document.body.insertAdjacentHTML('beforeend', takeTips());
 }
 setupTooltips();
 writeChrome();
 layout();
-setupPreview((frame, panel) => {
+setupPreview((frame) => {
   // The keys go where the focus is, and after a click in the preview that is inside a frame.
-  frame.contentWindow?.addEventListener('keydown', historyKey);
-  if (panel) return;
-  sync();
-  followPage(followed(), false);
+  frame.contentWindow.addEventListener('keydown', historyKey);
 });
+followPage(followed(), false);
 new ResizeObserver(layout).observe(tool);
 // The line's page may be hidden when the design is written, and the divider changes its width.
 if (!inPreviewWindow) new ResizeObserver(placeScaleLine).observe(form.querySelector('[data-scale-line]'));

@@ -1,0 +1,45 @@
+/* The gallery's own bar, which stays in view over the components. */
+.gallery-bar {
+  position: sticky;
+  z-index: 10;
+  inset-block-start: 0;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-block-end: 1px solid var(--kz-border);
+  font-size: var(--kz-type-small-size);
+}
+.gallery-bar nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+.gallery-bar a {
+  color: var(--kz-link);
+}
+.gallery-bar button {
+  flex: none;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--kz-border-strong);
+  border-radius: 0.25rem;
+  background: transparent;
+  color: var(--kz-text);
+  font: inherit;
+  cursor: pointer;
+}
+.gallery-bar button[aria-pressed='true'] {
+  background: var(--kz-text);
+  color: var(--kz-background);
+}
+.gallery-bar :focus-visible {
+  outline: 2px solid var(--kz-focus);
+  outline-offset: 2px;
+}
+main > .catalogue {
+  scroll-margin-block-start: 6rem;
+}
+main > .catalogue > h1 {
+  font-size: var(--kz-type-heading-1-size);
+}

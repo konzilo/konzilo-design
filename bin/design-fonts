@@ -2,13 +2,14 @@
 # /// script
 # dependencies = ["fonttools", "brotli"]
 # ///
-"""Fetches every typeface, and the formulas' math font, from its best source into src/fonts/, then writes catalog.js and fonts.css.
+"""Fetches every typeface from its best source into src/fonts/, then writes catalog.js. With --math, it instead writes the
+math font of Konzilo's default design, in which every site draws its formulas, into the folder named.
 
 The list below decides the typefaces, their order, category, use and source. Everything else in the
 catalogue, the axes above all, is read from the files. A file is used as published, recompressed to
 WOFF2 if it is a TTF, and subset only where marked: a subset is a modified version, so it must never
 carry a Reserved Font Name.
-Usage: design-fonts [--cache folder]
+Usage: design-fonts [--cache folder] [--math folder]
 """
 import argparse, io, json, re, sys, tarfile, urllib.parse, urllib.request, zipfile
 from pathlib import Path
@@ -86,10 +87,11 @@ FACES = [
     ('Cormorant Garamond', 'partner', 'partner', 'italic', GOOGLE, {}),
 ]
 
-# The one math font, in which every design draws its formulas: no typeface a role may take, so it stands apart from the
-# list above. It is cut to the characters that Temml, which writes a Konzilo site's formulas, can write, at the version
-# the core uses, TEMML: when the core takes another Temml, set it here and run this again. Its licence reserves only the
-# name "TM Math", so the cut keeps its own.
+# The one math font, in which every design draws its formulas: no typeface a role may take, and Konzilo's to bring, not
+# the library's, so it stands apart from the list above. It is cut to the characters that Temml, which writes a Konzilo
+# site's formulas, can write, at the version Konzilo uses, TEMML: when Konzilo takes another Temml, set it here, run this
+# with --math and put the file in Konzilo's default design. Its licence reserves only the name "TM Math", so the cut keeps
+# its own.
 MATH = ('STIX Two Math', tree('stipub/stixfonts', 'v2.13b171', 'fonts/static_otf_woff2/STIXTwoMath-Regular.woff2', None, 'OFL.txt'))
 TEMML = '0.14.0'
 
@@ -183,10 +185,20 @@ def version_of(font): return re.sub(r'^Version\s+', '', font['name'].getDebugNam
 
 def js(value): return json.dumps(value, ensure_ascii=False)
 
+def math_font(folder, cache):
+    family, source = MATH
+    upright, _, licence, url = fetch(family, source, {}, cache)
+    font, bytes_up = prepared(upright, temml_characters(TEMML, cache))
+    name = font['name'].getDebugName(6)
+    (folder / f'{name}.woff2').write_bytes(bytes_up)
+    (folder / 'LICENSE-stix-two-math.txt').write_bytes(licence)
+    print(f"{family:28}{version_of(font):10}{len(bytes_up) // 1024:6} kB  from {url}, cut to Temml {TEMML}", flush=True)
+
 def main():
-    parser = argparse.ArgumentParser(); parser.add_argument('--cache'); args = parser.parse_args()
+    parser = argparse.ArgumentParser(); parser.add_argument('--cache'); parser.add_argument('--math'); args = parser.parse_args()
     cache = Path(args.cache) if args.cache else None
     if cache: cache.mkdir(parents=True, exist_ok=True)
+    if args.math: return math_font(Path(args.math), cache)
     faces = []
     for family, category, use, slants, source, options in FACES:
         upright, italic, licence, url = fetch(family, source, options, cache)
@@ -218,13 +230,6 @@ def main():
         if options.get('subset'): face['subset'] = 'latin'
         faces.append(face)
         print(f"{family:28}{face['version']:10}{(OUT / face['upright']).stat().st_size // 1024:6} kB  {' '.join(f'{t} {a[0]}-{a[2]}' for t, a in axes.items())}", flush=True)
-    family, source = MATH
-    upright, _, licence, url = fetch(family, source, {}, cache)
-    font, bytes_up = prepared(upright, temml_characters(TEMML, cache))
-    name = font['name'].getDebugName(6)
-    (OUT / f'{name}.woff2').write_bytes(bytes_up)
-    math = dict(family=family, weight='400', upright=f'{name}.woff2', italic=None, licence=licence_file(family, licence), version=version_of(font), source=url, subset=f'temml {TEMML}')
-    print(f"{family:28}{math['version']:10}{(OUT / math['upright']).stat().st_size // 1024:6} kB  math, cut to Temml {TEMML}", flush=True)
     lines = ',\n  '.join(js(f) for f in faces)
     (OUT / 'catalog.js').write_text(f"""// The typefaces the library ships, in the owner's order: written by bin/design-fonts, which holds the
 // list and reads everything else from the files. `value` is what a design file stores, `roles` where a
@@ -236,35 +241,17 @@ export const TYPEFACES = [
   {lines},
 ];
 
-// The one math font, in which every design draws its formulas (konzilo.md, Formulas): no typeface a role may take.
-export const MATH = {js(math)};
-
 // A stack's first family, without quotes and in lower case, since CSS matches a family's name in any case.
 export const familyOf = (stack) => stack.split(',')[0].trim().replace(/^["']|["']$/g, '').toLowerCase();
 // The shipped typeface a stack names, if any, in any case.
 export const faceOf = (stack) => TYPEFACES.find(({{ family }}) => family.toLowerCase() === familyOf(stack || ''));
+// A typeface's font files: its upright, and its italic where it has one of its own.
+export const filesOf = ({{ upright, italic }}) => [upright, italic].filter(Boolean);
 // The shipped typefaces a design's resolved stacks name.
 export const shippedIn = (stacks) => {{
   const names = new Set(Object.values(stacks).map(familyOf));
   return TYPEFACES.filter(({{ family }}) => names.has(family.toLowerCase()));
 }};
 """)
-    def rules(subset_of, base):
-        out = []
-        for f in subset_of:
-            common = f"""font-family: "{f['family']}"; src: url("{base}{f['upright']}") format("woff2"); font-weight: {f['weight']};""" + (f" font-stretch: {f['stretch']};" if 'stretch' in f else '')
-            if f.get('slant') and 'slnt' in f['slant']:
-                angle = -f['axes']['slnt'][0]
-                out.append(f"@font-face {{ {common} font-style: oblique 0deg {angle}deg; font-display: swap; }}")
-                continue
-            out.append(f"@font-face {{ {common} font-style: normal; font-display: swap; }}")
-            if f['italic']:
-                out.append(f"""@font-face {{ font-family: "{f['family']}"; src: url("{base}{f['italic']}") format("woff2"); font-weight: {f['weight']};{f" font-stretch: {f['stretch']};" if 'stretch' in f else ''} font-style: italic; font-display: swap; }}""")
-        return '\n'.join(out) + '\n'
-    (OUT / 'fonts.css').write_text("""/* The typefaces, served by the site itself so that no request reaches a third party. Written by
-   bin/design-fonts. A browser fetches a file only when the page uses that face. */
-""" + rules(faces + [math], './'))
-    gallery = ROOT / 'gallery/src/fonts.css'
-    gallery.write_text(gallery.read_text().split('@font-face')[0] + rules([f for f in faces if f['family'] in ('Mona Sans', 'Geist Mono')] + [math], '../../src/fonts/'))
 
 main()

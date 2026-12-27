@@ -2,6 +2,8 @@
 
 Records the naming principles, framework and design-file name draft, and decisions still for the owner.
 
+> **Since 2026-12-27, Konzilo holds the names.** Every class, custom property and cascade layer begins `kz-` where this file writes `kn-`, and every data attribute `data-konzilo-` where it writes `data-kn-`; the mode is `data-konzilo-mode`. The names of the components, and what a site's own CSS may rely on, are in the core's `docs/site-design.md`. This file is the record of how each name was chosen. The names that are still this package's own are the design file's, below.
+
 ***Settled* 2026-11-01.** The owner chose the prefix; he left the other naming questions to the assistant, which took the recommendations under "Naming decisions" below, with the adjustments noted there. Every name in the tables is now the framework's name; the status column records where its spelling came from. Sources are the six neighbouring spec files and Blueprint's canonical vocabulary, including Q314 as amended by Q368–Q370. The eight Surface kinds, English terminology, eleven context roles plus polarity, continuous controls and design-file sections are already decided. New spellings and selector forms below remain proposals.
 
 ## Naming principles
@@ -263,16 +265,14 @@ These part and option names reserve vocabulary, not component class names. Stick
 
 ## Design file
 
-Top-level sections `format`, `inputs`, `project` and `resolved` are already decided (tool.md point 5). Dotted paths below describe nesting, not literal keys containing dots. Every new key is kebab-case. The file is a container for the design system, so keys need no CSS namespace. A flattened CSS name joins the same family and variant words; it need not reproduce JSON punctuation or repeat container keys.
+The file's own keys, `konzilo`, `values`, `settings`, `assets` and `tool`, are Konzilo's (konzilo.md, The design's format). What is named here is what stands under `tool`: `inputs` and `project`. Dotted paths below describe nesting, not literal keys containing dots. Every new key is kebab-case, and needs no namespace.
 
 ### Sections and presentation identity
 
 | Name | What it is | Source | Status | Reason |
 |---|---|---|---|---|
-| `format` | Required whole number saying how to read the file, raised only when its shape breaks | Owner, 2026-11-05; konzilo.md | *Built* | Names what it versions: the file's format, apart from `project.version` and `resolved.generator-version`. |
 | `inputs` | Tool-controlled choices; the only part a person changes, through the tool | tool.md §5 | Working name from spec; decided key | Retains the source contract. |
 | `project` | Presentation identity | tool.md §5 | Working name from spec; decided key | Keeps presentation details apart from design choices. |
-| `resolved` | All derived values read by consumers | tool.md §5 | Working name from spec; decided key | Retains the shared generated-output contract. |
 | `project.name` | Presentation name | tool.md §5; proposed here | Proposed here | Uses the spec's simple identity word without naming any actual project. |
 | `project.logo` | Presentation logo reference | tool.md §5; proposed here | Proposed here | Keeps the same identity term as the tool. |
 | `project.logo-dark` | Optional logo for dark Surfaces | Tool implementation, 2026-11-02 | Built | Both logo fields accept data URIs or paths relative to the design file. |
@@ -370,44 +370,13 @@ The reusable repository stores no actual presentation identity or project-specif
 
 Grey temperature is carried from plates.md and Q369 although tool.md point 2 abbreviates it to an always-present grey scale. The four shadow targets are decided inputs (tool.md point 2); components defined later may join them. Which components take the frame waits for the component definitions. The default fluid window endpoints (20rem and 90rem) are the generation bounds from tool.md point 3, not additional owner-approved sliders. No motion, layout or independent type-recipe controls are silently added to `inputs`.
 
-### Resolved keys
+### Values and settings
 
-These proposed containers account for all derived families in tool.md point 5 and plates.md point 2, including the controls added in tool.md point 2. Containers do not expose raw tokens for component consumption. Ramps remain in the design file rather than acquiring public CSS shade names in this proposal; the emitted roles contain literal colours.
+What the generator makes from the inputs stands in the design by the names Konzilo gives: `values` by custom property, `settings` by component. The generator's own object, which `derive()` returns, has the names of its families, `ramps`, `surfaces`, `type`, `space`, `radius`, `shadow` and so on, and no file holds it.
 
 | Name | What it is | Source | Status | Reason |
 |---|---|---|---|---|
-| `resolved.ramps` | Generated colour-ramp container | tool.md §5; plates.md §2; proposed here | Proposed here | Keeps raw values separate from semantic roles. |
-| `resolved.ramps.primary` | Primary seed ramp | tool.md §§2, 5; proposed here | Proposed here | Reuses the input's primary rank. |
-| `resolved.ramps.secondary` | Second seed ramp, when supplied | tool.md §§2, 5; proposed here | Proposed here | Reuses the input's secondary rank. |
-| `resolved.ramps.tertiary` | Third seed ramp, when supplied | tool.md §§2, 5; proposed here | Proposed here | Reuses the input's tertiary rank. |
-| `resolved.ramps.gray` | Always-present grey ramp | tool.md §§2, 5; proposed here | Proposed here | Reuses grey rather than introducing neutral as an alias. |
 | `100` through `900` in increments of `100`, then `850`, `950` and `975` | String keys for each ramp's twelve steps, `STEPS` in `src/generator/ramps.js` | plates.md §2 | Working name from spec | Retains the stated ramp indexing; numbers are shade indices, not units or roles. |
-| `resolved.surfaces` | Base, status and available rank-tint Surface-kind entries | tool.md §5; plates.md §4; proposed here | Proposed here | Uses Surface, the canonical English word. |
-| `page`, `raised`, `tint`, `brand`, `inverse`, `accent`, `picture-light`, `picture-dark` | Keys under `resolved.surfaces`, one per kind | plates.md §4 | Working names from spec; decided kinds | Exactly the same kind values as the CSS selectors. |
-| `light`, `dark` | Mode keys under each kind | tool.md §5; plates.md §4 | Working names from spec; modes decided | Keeps mode selection separate from actual polarity. |
-| `background`, `background-alt`, `background-hover`, `text`, `text-muted`, `border`, `border-strong`, `link`, `accent`, `focus`, `info`, `success`, `warning`, `error`, `button-background`, `button-text`, `button-background-hover` | Context-role keys under each mode | plates.md §3; components, 2026-11-02 | Working names from spec; alternate fill decided with the components | Exact CSS role stems, with only `--` and the namespace omitted. |
-| `polarity` | Generated marker under each mode |
-| `translucent` | Under each mode of every Surface but a picture's: the least opacity, from 0.85, at which every role a translucent layer draws on its background holds over any page (2026-11-12) | header.md, A hint of the page | The assistant's technical choice | Optional, so a file resolved before it still reads; the CSS then works it out from the roles. `TRANSLUCENT_LEAST` and `TRANSLUCENT_ROLES` name its floor and the roles it holds, and `translucentOpacity` finds it. | plates.md §§3–4; proposed here | Proposed here | Exact word used by the CSS marker. |
-| `resolved.type` | Text-style recipes keyed by display, heading-1 through heading-6, lead, body, small, label, mono | tool.md §5; plates.md §3; proposed here | Proposed here | Exact style words used by CSS. |
-| `size`, `line-height`, `weight`, `letter-spacing` | Properties in each type recipe | tool.md §§2–3; proposed here | Proposed here | Same words as the corresponding global roles. |
-| `resolved.typefaces` | Resolved main, monospace, heading, display and label stacks, with optional heading-1; each ends in a generic family | tool.md §2 | *Built* 2026-11-02 | Keeps the typeface role words unchanged. |
-| `resolved.heading-1-color` | Optional explicit first-heading colour policy, `text` or `accent` | Tool implementation, 2026-11-02 | Built | Omitted when the input is absent, preserving prior output bytes. |
-| `resolved.space.steps` | Fluid steps keyed 1 through 8 | tool.md §5; plates.md §2; proposed here | Proposed here | Same step vocabulary as the internal CSS scale. |
-| `resolved.space.roles` | component-gap, column-gap, band and plate; a file resolved before 2026-11-25 also holds band-run, which stays valid and which nothing reads | plates.md §3; proposed here | Proposed here | Same variant words as the semantic CSS space roles. |
-| `min`, `max` | Endpoint keys in fluid size and space values | tool.md §5 | Working names from spec | Retains the spec's endpoint words; storage units follow the schema, not the key. |
-| `resolved.radius` | control and card radius values | tool.md §5; plates.md §3; proposed here | Proposed here | Exact family and use words from CSS. |
-| `resolved.shadow` | Finished CSS values keyed header, header-panel, panel, page, box and box-lifted | tool.md §§2, 5; proposed here | Proposed here | Exact shadow variants used in CSS; each value includes near and far shadows. |
-| `resolved.frame` | width and colour | tool.md §2; proposed here | Proposed here | Same independent frame family and properties as CSS. |
-| `resolved.theme` | primary, the primary brand seed exact, and base, the light page colour | Owner and the core's session, 2026-11-05 | *Built* | The literals behind `--kn-theme-primary` and `--kn-theme-base`. |
-| `resolved.layout` | wide, side-margin, narrow, aside-min and content-area | plates.md §§2–3; page.md §2; proposed here | Proposed here | Same layout role words, including the computed relation. |
-| `resolved.duration` | feedback and movement times | plates.md §2; proposed here | Proposed here | Same duration family and uses as CSS. |
-| `resolved.easing` | standard curve | plates.md §2; proposed here | Proposed here | Same easing family and variant as CSS. |
-| `resolved.generator-version` | Generator version | tool.md §5; proposed here | Proposed here | Names the version's subject explicitly. |
-| `resolved.recipes-version` | Whole number naming the recipes that made the values, raised whenever a resolve would give other values for the same inputs; a file without it was resolved by the first, and `check`, `css`, `fonts` and `fromDesign` refuse any other than the package's | Issue #7; konzilo.md, The versions | *Built* | Names what it versions, the recipes, apart from the package's version in `generator-version`, which every release raises whether or not a value moves. |
-| `resolved.inputs-fingerprint` | Fingerprint of inputs; consumers refuse a mismatch | tool.md §5; proposed here | Proposed here | Names exactly what was fingerprinted. |
-| `resolved.contrast-check` | Contrast-check result | tool.md §5; plates.md §6; proposed here | Proposed here | Names the validation, without presuming a report schema. |
-
-No export configuration or component catalogue is invented here, and the format version is `format` (Sections and presentation identity). This is a name inventory, not a JSON schema: colour-choice encoding, font-asset records, numeric ranges, report details and serialization of fluid relations still need implementation definitions. The words above do not authorize further input controls.
 
 ## Naming decisions (2026-11-01)
 

@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-# Opens a design file in the design tool, and creates the file as a new design if it does not exist. The command returns
-# at once; the tool runs on its own and stops 30 seconds after its last window closes. A file already open is shown again.
-# Every change is saved to the file; the first change of a run first copies it to <name>.bak.json.
-# Usage: design-tool <design-file> [--port N] [--no-open] | --status | --stop [<design-file>]
+# Opens a design in the tool: a design file, which is made if there is none, an exported zip, or, with neither, Konzilo's
+# default design, which is saved where you want it. The command returns at once; the tool runs on its own and stops 30
+# seconds after its last window closes. A file already open is shown again. Every change is saved to the file; the first
+# change of a run first copies it to <name>.bak.json.
+# Usage: design-tool [<design>] [--port N] [--no-open] | --status | --stop [<design>]
 set -euo pipefail
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/../src/cli/design-file.sh"
 
-if [[ "${1:-}" == --status || "${1:-}" == --stop ]]; then
-  exec node "$konzilo" tool "$@"
-fi
-need_file "$@"
 exec node "$konzilo" tool "$@"

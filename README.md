@@ -1,243 +1,193 @@
 # Konzilo Design
 
-A design system generator with a visual tool. You set a handful of inputs, such as brand colours,
-typefaces, type scale, corners, shadows and density, and it produces a complete, checked design
-system: colours for every surface in light and dark mode, a fluid type scale, spacing, and styled
-components.
+The tool that makes a design for a Konzilo site. You set a handful of things, such as brand
+colours, typefaces, type scale, corners, shadows and density, and see real pages in the design as
+you do. From them it makes a complete, checked design: colours for every surface in light and dark
+mode, a fluid type scale, spacing, and the choices of each component.
 
-Everything is saved in one JSON file, the design file. Every output is made from it.
+What you export is one zip that a Konzilo site takes in. A client can approve it first, in a
+presentation made from the same design.
 
 ## Why use it
 
-- **One source, many outputs.** A presentation for the client, CSS for any website, a package for
-  Konzilo sites, and a `DESIGN.md` for AI agents all come from the same design file.
-- **Colours that pass contrast checks.** You pick the brand colours, and the generator derives
-  every background, text, link, border and button colour for each surface, in both modes. It
-  refuses a design whose text would fail WCAG contrast.
+- **You see what the site will show.** Konzilo draws every page in the tool, with the components
+  and the stylesheet a site has. The tool has no copy of its own of either.
+- **Colours that pass contrast checks.** You pick the brand colours, and the tool derives every
+  background, text, link, border and button colour for each surface, in both modes. It refuses a
+  design whose text would fail WCAG contrast.
 - **Built for real sites.** All lengths are in rem, so a visitor's larger text size is respected.
-  Components cover what a normal website needs, such as header, footer, hero, cards, lists, forms,
-  tabs and accordions, and the styles work with any design the tool makes.
 - **Approval before sketches.** The presentation is one self-contained HTML file. The client opens
-  it offline and sees the colours, the type and the main components in the real design, such as
-  the header, the footer, a hero, body text, cards, buttons and forms, and can comment. The parts
-  that only the directives draw, such as fact boxes, value lists and a choice, are not in it; the
-  gallery shows every component, but in the example design, not the client's.
-- **Works with any platform.** It is made for Konzilo, but the output is plain CSS, HTML and
-  Markdown:
-
-  | Platform | What to use |
-  |---|---|
-  | Konzilo | The package, which reads the design file directly |
-  | Astro | The package's Astro components and CSS |
-  | WordPress, Drupal, any CMS | The generated CSS in the theme |
-  | Static sites | The generated CSS, or the components' HTML from the gallery |
-  | AI agents and other tools | The `DESIGN.md` export, with logos, fonts and icons |
-
-## What you get
-
-| Output | What it is | How to get it |
-|---|---|---|
-| Design file | `name.design.json`: your inputs and every computed value | Saved by the tool as you work |
-| Presentation | A ZIP with one offline HTML file, for client approval | **Create presentation** in the tool, or `design-presentation` |
-| AI export | A ZIP with `DESIGN.md`, logos, font files and icons | **Export for AI** in the tool, or `design-md` |
-| Design CSS | Custom properties for every colour, size and space | `konzilo-design css` |
-| Component CSS | The styles of every component | `konzilo-design components-css` |
-| Konzilo package | CSS, Astro components and helpers for a Konzilo site | `npm pack`; see `docs/spec/konzilo.md` |
+  it offline, sees the colours, the type and every component in the design, and can comment.
+- **For AI agents too.** `DESIGN.md` describes the design to an agent that builds with any
+  technique.
 
 ## Requirements
 
-- Node.js 22 or later, and npm.
-- A modern browser for the tool. Firefox is the reference; the engines behind Safari and Edge are
-  tested too.
-- For running the tests: Playwright's browsers.
-- For fetching the typefaces again (rarely needed): [uv](https://docs.astral.sh/uv/).
+- Node.js 26 or later.
+- A modern browser. Firefox is the reference; the engines behind Safari and Edge are tested too.
 
 ## Install
 
 ```sh
 git clone git@github.com:konzilo/konzilo-design.git
 cd konzilo-design
-npm install
+npm ci
 ```
 
-The commands are in `bin/`. Each runs from any folder. To run them without typing the path, add
-`bin/` to your `PATH`.
+The commands are in `bin/`, and each runs from any folder. The one that holds the others is
+`bin/konzilo-design.js`, which the package installs as `konzilo-design`; that is how the text below
+writes it.
 
 ## Quick start
 
+1. Run `konzilo-design`. The tool opens in your browser with Konzilo's default design.
+2. Work through the chapters: Start, Colour, Typography, Shape, Frame and Components.
+3. Click **Save…** and choose a name and a folder. From then on every change is saved by itself.
+4. Click **Export design**. You get a zip.
+5. Give the zip to a site: `konzilo design import <zip>`, or the site's own page for its design.
+
+To go on with a design another day, name its file: `konzilo-design ~/designs/acme.design.json`.
+
+## What you get
+
+| Output | What it is | How to get it |
+|---|---|---|
+| Design | `name.design.json`, with its logos beside it: the design in Konzilo's format, and the choices it is made from | Saved by the tool as you work |
+| Design for a site | A zip with the design, the typefaces it uses with their licences, its logos and its icon | **Export design** in the tool, or `konzilo-design export` |
+| Presentation | A zip with one offline HTML file, for a client's approval | **Create presentation** in the tool, or `konzilo-design presentation` |
+| For AI agents | A zip with `DESIGN.md`, logos, font files and icons | **Export for AI** in the tool, or `konzilo-design design-md` |
+
+## The tool
+
 ```sh
-bin/design-tool ~/designs/acme.design.json
+konzilo-design [<design>] [--port N] [--no-open]
+konzilo-design tool --status
+konzilo-design tool --stop [<design>]
 ```
 
-1. If the file does not exist, it is created as a new design. The tool opens in your browser.
-2. Work through the chapters: Start, Colour, Typography, Shape, Frame and Components. Every change
-   is saved at once.
-3. Click **Create presentation** to send the client a ZIP, or **Export for AI** to give an agent
-   the design.
-
-The command returns at once. The tool stops by itself 30 seconds after its last window closes, and
-running the command again on a file already open shows it in another window.
-
-## The design tool
-
-```sh
-bin/design-tool <design-file> [--port N] [--no-open]
-bin/design-tool --status
-bin/design-tool --stop [<design-file>]
-```
-
-- The tool runs only on your own machine, one per design file, on `http://127.0.0.1:4174` or the
-  next free port. `--port` picks another port. `--no-open` starts it without opening a browser.
+- **What it opens.** With no design it opens Konzilo's default design, which has no file until you
+  save it. A design file that does not exist is made. A zip that the tool or a site has exported
+  opens as a design that is not saved yet.
+- **Where it runs.** Only on your own machine, one tool for each design, on
+  `http://127.0.0.1:4174` or the next free port. `--port` picks another port, and `--no-open`
+  starts it without opening a browser. Nothing of the design leaves the machine.
 - **Running and stopping.** The command returns at once, and the tool stops by itself 30 seconds
-  after its last window closes. `--status` lists the tools running, and `--stop` stops them, or the
-  one with the file open. A window whose tool has stopped says so, and goes on when it is back.
+  after its last window closes. A design that has no file goes with it, so the window asks before it
+  closes. `--status` lists the tools running, and `--stop` stops them, or the one with the design
+  open. A window whose tool has stopped says so, and goes on when it is back.
 - **Two windows on one design** follow each other's changes. A change made while the file changed
   elsewhere is never saved over it: the window asks which to keep.
-- **Saving.** Changes are saved automatically. There is no Save button. Before the first change in
-  a session, the file is copied to `name.design.bak.json`. `bin/design-restore <design-file>` puts
+- **Saving.** Once the design has a file, changes are saved by themselves. Before the first change
+  in a session, the file is copied to `name.design.bak.json`. `bin/design-restore <design>` puts
   that copy back after asking.
-- **Controls on the left, preview on the right.** The preview shows a real sample page at mobile
-  and desktop width.
+- **Controls on the left, preview on the right.** The preview shows a real page at a phone's and a
+  desktop's width.
   - **Both, Mobile and Desktop** choose which preview to show.
   - The desktop width can be 1440, 1024 or 768. The percentage shows the zoom; click it for real
     size.
-  - **Pictures and None** turn the sample photos on and off.
-  - **Light and Dark** switch mode.
+  - **Pictures and None** turn the sample photos on and off, and **Light and Dark** switch mode.
   - **Full window** gives the preview the whole window. **Own window** moves it to a second window,
     for example on another screen.
 - **Undo and Redo** are in the menu, and on Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z.
 - **Contrast.** If a change would make text fail its contrast check, the tool keeps the last good
-  design. It turns off the presentation and the export until you fix it.
+  design in the preview, and saves and exports nothing until you put it right.
 
-The tool does not remember anything between runs. Everything is in the design file.
+The tool remembers nothing between runs. Everything is in the design.
 
-## Exporting
+## Giving a design to a site
 
-### Presentation for the client
+**Export design** writes a zip that holds `design.json`, the typefaces the design uses with their
+licences, and its logo, its logo for dark ground and its icon where it has them. A site takes it in
+with `konzilo design import <zip>`, or on its page for the design.
+
+Before the tool saves or exports a design, it asks Konzilo's own check whether a site would take it
+in, and says what is wrong if not. A design is made for one release of Konzilo, which `konzilo-design --version`
+names, and a site of that release or a later one with the same first number takes it.
+
+The design file alone is not enough for a site where it uses a typeface or a logo, since those stand
+beside it or in the tool. Give a site the zip.
+
+[`docs/spec/konzilo.md`](docs/spec/konzilo.md) says how the design, the tool and Konzilo hang
+together.
+
+## The presentation
 
 ```sh
-bin/design-presentation <design-file> [-o out.zip]
+konzilo-design presentation <design> [-o out.zip]
 ```
 
-The command writes `name-presentation-YYYY-MM-DD.zip` beside the design file. It holds one HTML
-file that works offline, with fonts, pictures and scripts inside it. The client can leave comments
-in it and send them back.
+The command writes `name-presentation-YYYY-MM-DD.zip` beside the design. It holds one HTML file that
+works offline, with fonts, pictures and scripts inside it. The client can leave comments in it and
+send them back.
 
-### For AI agents
+## For AI agents
 
 ```sh
-bin/design-md <design-file> [-o out.zip | -o out.md]
+konzilo-design design-md <design> [-o out.zip | -o out.md]
 ```
 
-The command writes `name-design-md.zip` beside the design file. It holds:
+The command writes `name-design-md.zip` beside the design. It holds:
 
-- `DESIGN.md`, in Google Labs' open format: every token, every surface in both modes, a recipe
-  for every component, and how to draw a figure with text in it for the design's column;
+- `DESIGN.md`, in Google Labs' open format: every token, every surface in both modes, a recipe for
+  every component, and how to draw a figure with text in it for the design's column;
 - the logos;
 - the font files, the formulas' font among them, with their licences and `fonts.css`;
 - the icons the components use, with their licences.
 
 An agent can build a site from it with any technique. With `-o out.md` you get `DESIGN.md` alone.
 
-### CSS for any site
-
-```sh
-bin/konzilo-design.js css <design-file> -o design.css
-bin/konzilo-design.js components-css -o components.css
-bin/konzilo-design.js fonts <design-file> -o fonts
-bin/konzilo-design.js logos <design-file> -o logos
-```
-
-- `design.css` holds the design's values as `--kn-*` custom properties, for each surface and mode.
-- `components.css` styles the components' `kn-*` classes. It is the same for every design and
-  reads its values from `design.css`.
-- `fonts` copies the typefaces the design uses, and STIX Two Math for formulas, with licences
-  and `fonts.css`.
-- `logos` writes the logo files.
-
-Load the stylesheets in a theme or page. The markup each component expects is shown in the
-gallery (see Development) and described in `docs/spec/components.md`.
-
-## Using it with Konzilo
-
-To wire a site that the Konzilo core's `new-site` has just made to a design, run one command
-from this repository, with the site's folder:
-
-```sh
-bin/konzilo-design.js wire <site> [--no-install]
-```
-
-It packs this package into the site's `vendor/`, pins it there in `package.json` and installs
-it; takes the site's design file, `design/site.design.json`, or makes a new one with the design
-tool's defaults where it has none; copies the design's fonts into `design/fonts/` and writes its
-logos into `public/logos/`; and writes the site's configuration, the declarations in its site
-description, and a thin layout and templates that place this package's parts, removing the
-template's own styles and the components nothing uses any more. Its last lines name the design
-file and the command that opens it in the design tool. What it wrote is the site's own from then
-on: it refuses a site it already wired, and a site whose files are no longer as `new-site` wrote
-them, naming each such file and changing nothing. `--no-install` leaves `npm install` to you.
-
-A Konzilo site installs this package as a tarball and reads its design file at build:
-
-```js
-konzilo({ ...await fromDesign('./design/site.design.json'), /* … */ })
-```
-
-The package also draws Konzilo's content directives and its post lists: a site registers its
-components and presentations, and takes their declarations and checks into its site description. Its
-templates place the package's page parts around a body: a page's bands and title, an article's
-opening, body and related posts, and a term's opening.
-
-```js
-konzilo({ ...await fromDesign('./design/site.design.json'), directives: { ...DESIGN_DIRECTIVES }, presentations: { ...DESIGN_PRESENTATIONS } })
-```
-
-`docs/spec/konzilo.md` gives the full setup, and what `wire` writes. `docs/spec/directives.md` gives the HTML of each
-directive, the Markdown an editor writes for it, and what its components, declarations and checks do.
-
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `design-tool <file> [--port N] [--no-open]` | Opens the design file in the tool, creating it if needed; `--status` and `--stop` list and stop the tools running |
-| `design-presentation <file> [-o out.zip]` | Makes the client presentation |
-| `design-md <file> [-o out.zip\|out.md]` | Makes the AI export |
-| `design-check <file>` | Checks the file: format, that the values match the inputs, and contrast |
-| `design-restore <file>` | Puts back the backup from before the last session's first change |
-| `design-gallery` | Builds the component gallery and opens it |
-| `design-test` | Runs the tests |
-| `design-fonts` | Fetches the typefaces and the formulas' font again into `src/fonts/` (needs uv) |
-| `konzilo-design.js wire <site> [--no-install]` | Wires a site the Konzilo core's `new-site` has just made to its design file, a new one where it has none (Using it with Konzilo) |
-| `konzilo-design.js <command>` | The underlying command. Besides the above: `resolve`, `css`, `components-css`, `fonts`, `logos` |
+| `konzilo-design [<design>]` | Opens the tool: on the design named, or on Konzilo's default design |
+| `konzilo-design export <design> [-o out.zip]` | Makes the zip a site takes in |
+| `konzilo-design presentation <design> [-o out.zip]` | Makes the client's presentation |
+| `konzilo-design design-md <design> [-o out.zip\|out.md]` | Makes the export for AI agents |
+| `konzilo-design check <design>` | Says whether Konzilo takes the design in, and whether its values are those its choices give |
+| `konzilo-design resolve <design>` | Makes the design's values anew from its choices, and brings an older file to today's format, after a backup |
+| `konzilo-design --version` | Says the tool's version, and the Konzilo release it makes designs for |
 
-Every command that takes a design file needs one, and keeps no hidden state. Only `design-tool`
-and `konzilo-design.js resolve` change the design file, and they back it up first;
-`design-restore` puts that backup back.
+In a clone of this repository there are also `bin/design-tool`, `bin/design-presentation`,
+`bin/design-md` and `bin/design-check`, which run the same commands, and:
+
+| Command | What it does |
+|---|---|
+| `bin/design-restore <design>` | Puts back the backup from before the last session's first change |
+| `bin/design-gallery` | Builds the gallery of every component, in the default design, and opens it |
+| `bin/design-test` | Runs the tests |
+| `bin/design-fonts` | Fetches the typefaces again into `src/fonts/` (needs [uv](https://docs.astral.sh/uv/)) |
 
 ## The design file
 
-One JSON file holds the whole design:
+`name.design.json` is a design in Konzilo's format:
 
-- `inputs`: what you set in the tool;
-- `project`: the client's name, logos, slogan and contact;
-- `resolved`: every value computed from the inputs, so a consumer never has to recompute colours.
+- `konzilo`: the release it is made for;
+- `values`: every colour, size and space, by the custom property it sets;
+- `settings`: how each component is drawn, by component;
+- `assets`: the typefaces, the logos and the icon it brings, each a file beside it;
+- `tool`: what you set in the tool, and the sample content the preview shows. A site keeps it unread,
+  so that a design exported from a site opens in the tool with its choices.
 
-`schema/design-file.schema.json` defines it, and `examples/example.design.json` is an example. A
-file whose values no longer match its inputs is refused. `design-check` tells you why.
+Change it in the tool. The values are made from the choices each time the design is saved, so a value
+changed by hand is lost. `examples/example.design.json` is an example.
+
+A file that an earlier version of the tool wrote, with `inputs` and `resolved`, opens as it is, and
+the tool saves it in today's format, after a backup.
 
 ## Repository layout
 
 ```text
 bin/            the commands
-src/            the generator, CSS, components, the directives' components and post-list
-                presentations with their helpers, DESIGN.md writer, fonts
-tool/           the design tool
-presentation/   the client presentation
-gallery/        the live component gallery
-schema/         the design file's JSON schema
-examples/       an example design file
+core/           what the package carries of Konzilo's core, which draws everything: never edited here
+src/            the generator, the design file, the sample pages, the DESIGN.md writer, the typefaces
+tool/           the tool: its server and its window
+presentation/   the client's presentation
+gallery/        the gallery of the components
+schema/         the JSON schema of the choices
+examples/       an example design
 docs/           specifications and decisions
-scripts/        the script that writes THIRD-PARTY.md
+scripts/        what writes core/ and THIRD-PARTY.md
 test/           the tests
 ```
 
@@ -245,12 +195,8 @@ test/           the tests
 
 ```sh
 npm test               # all tests; browser tests need Playwright's browsers
-npm run gallery        # builds gallery/dist/index.html, every component in one page, in the example design
-KONZILO_CORE=~/Projects/konzilo node --test test/konzilo-build.test.js
-                       # builds a site with the Konzilo core's checkout and the packed package
-KONZILO_CORE=~/Projects/konzilo node --test test/wire.test.js
-                       # wires and builds a site the core's new-site makes, and checks a site from each of
-                       # its releases since 0.28.0 against wire's list
+npm run gallery        # builds gallery/dist/index.html, every component in the default design
+npm run core           # writes core/ anew, after another release of Konzilo's core is named in package.json
 ```
 
 Install the browsers once with `npx playwright-core install firefox webkit chromium`.
@@ -274,7 +220,8 @@ and offer it to others over a network, you share your changes.
 
 The typefaces, icons and sample photos are the work of others and keep their own licences, which
 are copied with every export. [`ACKNOWLEDGEMENTS.md`](ACKNOWLEDGEMENTS.md) names them, and
-[`THIRD-PARTY.md`](THIRD-PARTY.md) lists every package the repository installs for its development.
+[`THIRD-PARTY.md`](THIRD-PARTY.md) lists every package the tool installs, and those its development
+adds.
 
 A contribution to this repository needs the contributor agreement
 ([`CONTRIBUTOR-AGREEMENT.md`](CONTRIBUTOR-AGREEMENT.md)), the same as the Konzilo core's. The name

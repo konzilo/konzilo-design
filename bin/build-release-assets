@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the files attached to a GitHub release, into release-assets/ (which the release empties first):
-#   kntnt-konzilo-design-<version>.tgz   the package a Konzilo site installs (npm pack)
-#   konzilo-design-fonts-<version>.zip   every shipped typeface with its licence, which the package leaves out
+#   konzilo-design-<version>.tgz          the package, with the tool and all it needs (npm pack)
+#   konzilo-design-fonts-<version>.zip   every shipped typeface with its licence
 #   konzilo-design-gallery-<version>.html every component in one self-contained page
 # Usage: build-release-assets
 set -euo pipefail

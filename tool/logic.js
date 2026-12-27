@@ -1,6 +1,6 @@
 import { sizeAt, windowShare } from '../src/generator/type.js';
 import { REFERENCE } from '../src/generator/shadow.js';
-import { SOCIAL_NETWORKS } from '../presentation/src/samples.js';
+import { SOCIAL_NETWORKS } from '../src/samples/words.js';
 
 export { sizeAt, windowShare };
 
@@ -151,28 +151,22 @@ export function placeLabels(before, a, b, width, total, gap = 8) {
   return { a, b, width, total, left, right };
 }
 
-// A request sent as a page goes away may carry 64 KiB, and one logo can weigh more than that. So a
-// logo the server already holds stays behind as a mark in its place, and the server puts it back.
-export const KEPT_LOGO = 'kept';
-const LOGOS = ['logo', 'logo-dark'];
-export const logosOf = (project) => Object.fromEntries(LOGOS.map((key) => [key, project[key]]));
-export function withoutSavedLogos(model, saved) {
+// A request sent as a page goes away may carry 64 KiB, and one logo can weigh more than that. So an image the
+// server already holds stays behind as a mark in its place, and the server puts it back.
+export const KEPT_IMAGE = 'kept';
+export const DESIGN_IMAGES = ['logo', 'logo-dark', 'icon'];
+export const imagesOf = (project) => Object.fromEntries(DESIGN_IMAGES.map((key) => [key, project[key]]));
+export function withoutSavedImages(model, saved) {
   const project = { ...model.project };
-  for (const key of LOGOS) if (project[key] && project[key] === saved[key]) project[key] = KEPT_LOGO;
+  for (const key of DESIGN_IMAGES) if (project[key] && project[key] === saved[key]) project[key] = KEPT_IMAGE;
   return { ...model, project };
 }
-export function withKeptLogos(incoming, held) {
+export function withKeptImages(incoming, held) {
   if (!incoming?.project) return incoming;
   const project = { ...incoming.project };
-  for (const key of LOGOS) if (project[key] === KEPT_LOGO) project[key] = held[key];
+  for (const key of DESIGN_IMAGES) if (project[key] === KEPT_IMAGE) project[key] = held[key];
   return { ...incoming, project };
 }
-
-// The notice for a design file whose values other recipes made than this package's: what the page shows, and what the
-// next save does. `recipes` is the server's `{ file, package }`.
-export const recipesWords = ({ file, package: current }) =>
-  `This design file was resolved by recipes version ${file}, ${file < current ? 'older' : 'newer'} than this tool's recipes version ${current}. ` +
-  `The design is shown as recipes version ${current} gives it, and the next save writes those values into the file. Until then the file is left as it was.`;
 
 // A camera's photo is far more than a page shows, and a presentation carries every picture it has.
 export const PICTURE_MAX_SIDE = 2000;

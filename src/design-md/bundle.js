@@ -1,60 +1,67 @@
 // DESIGN.md with the files it names, for an archive: the logos, the font files of the typefaces the design uses and of
 // the formulas' font, with their licences and @font-face rules, and the icons the components use with theirs. Everything
-// comes from the design file and this repository, so it works offline.
+// comes from the design and this package, so it works offline.
 import { readFile } from 'node:fs/promises';
-import { dirname, isAbsolute, resolve } from 'node:path';
-import { logoExtension } from '../components/design-props.js';
-import { icons } from '../components/icons.js';
-import { filesOf, fontFaceRules, siteFaces } from '../konzilo/fonts.js';
+import { posix } from 'node:path';
+import { designCss } from '../../core/src/design/index.js';
+import { icons } from '../../core/src/design/directives/icon-set.js';
+import { zipFiles } from '../../core/src/design/zip.js';
+import { drawnDesign, fileOfDesign, imageFile } from '../design-file/index.js';
 import { ICONS } from './components.js';
 import { designMd } from './index.js';
 
-const repo = new URL('../', import.meta.url);
 const LOGOS = ['logo', 'logo-dark'];
+const LICENCES = new URL('../../core/src/design/directives/', import.meta.url);
 
-function dataUriBytes(uri) {
-  const comma = uri.indexOf(',');
-  const data = uri.slice(comma + 1);
-  return /;base64$/i.test(uri.slice(0, comma)) ? Buffer.from(data, 'base64') : Buffer.from(decodeURIComponent(data));
-}
-async function logoBytes(logo, key, designFile) {
-  if (logo.startsWith('data:')) return dataUriBytes(logo);
-  if (isAbsolute(logo) || /^[a-z][a-z0-9+.-]*:/i.test(logo)) throw new Error(`${key}: use a data URI or a path relative to the design file, not ${logo}.`);
-  return readFile(resolve(dirname(designFile), logo)).catch((error) => {
-    if (error.code === 'ENOENT') throw new Error(`${key}: there is no file at ${logo}, from the design file.`);
-    throw error;
-  });
-}
-// The icon as a file, as Icon.astro draws it: a 24-unit grid, stroked in the current colour, no fill.
+// The icon as a file, as Konzilo draws it: a 24-unit grid, stroked in the current colour, no fill.
 const iconSvg = (markup) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  ${markup}\n</svg>\n`;
 
-export async function designBundle(file, designFile, sourceName) {
+// The typefaces of a design in one folder, each file by its own name.
+const nameOf = (path) => posix.basename(path);
+
+/**
+ * The files of the archive.
+ * @param {{ inputs: object, project: object, resolved: object }} file The document, with all its choices give.
+ * @param {string} sourceName What the design's file is called.
+ * @returns {Promise<{ name: string, content: Buffer | string }[]>}
+ */
+export async function designBundle(file, sourceName) {
   const entries = [];
   const assets = { logos: {}, fonts: {}, css: 'fonts/fonts.css', icons: { lucide: 'icons/lucide', tabler: 'icons/tabler' } };
   for (const key of LOGOS) {
-    const logo = file.project?.[key];
-    if (!logo) continue;
-    const name = `logos/${key}.${logoExtension(logo)}`;
-    entries.push({ name, content: await logoBytes(logo, key, designFile) });
+    if (!file.project[key]) continue;
+    const { ending, bytes } = imageFile(file.project[key]);
+    const name = `logos/${key}.${ending}`;
+    entries.push({ name, content: bytes });
     assets.logos[key] = name;
   }
-  const faces = siteFaces(file.resolved.typefaces);
-  const fonts = new URL('fonts/', repo);
-  const css = await readFile(new URL('fonts.css', fonts), 'utf8').catch((error) => {
-    if (error.code !== 'ENOENT') throw error;
-    throw new Error('This copy holds no fonts. Export from the design system\'s repository, or write DESIGN.md alone with -o DESIGN.md.');
-  });
-  for (const face of faces) {
-    for (const name of [...filesOf(face), face.licence]) entries.push({ name: `fonts/${name}`, content: await readFile(new URL(name, fonts)) });
-    assets.fonts[face.family] = { files: filesOf(face).map((name) => `fonts/${name}`), licence: `fonts/${face.licence}` };
+  const design = drawnDesign(file);
+  for (const { family, upright, italic, license } of design.assets.typefaces) {
+    const files = [upright, italic].filter(Boolean);
+    for (const path of [...files, license]) entries.push({ name: `fonts/${nameOf(path)}`, content: fileOfDesign(path) });
+    assets.fonts[family] = { files: files.map((path) => `fonts/${nameOf(path)}`), licence: `fonts/${nameOf(license)}` };
   }
-  entries.push({ name: assets.css, content: `/* The typefaces this design uses, and the formulas' font, beside their files. */\n${fontFaceRules(css, faces)}\n` });
+  const rules = designCss(design).split('\n').filter((line) => line.startsWith('@font-face')).map((line) => line.replace(/url\("([^"]+)"\)/, (_, path) => `url("${nameOf(path)}")`));
+  entries.push({ name: assets.css, content: `/* The typefaces this design uses, and the formulas' font, beside their files. */\n${rules.join('\n')}\n` });
   for (const [set, licence] of [['lucide', 'LICENSE-lucide.txt'], ['tabler', 'LICENSE-tabler.txt']]) {
     for (const [name] of ICONS[set]) {
-      if (!Object.hasOwn(icons, name)) throw new Error(`The icon ${name} is not in src/components/icons.js.`);
+      if (!Object.hasOwn(icons, name)) throw new Error(`The icon ${name} is not among Konzilo's.`);
       entries.push({ name: `${assets.icons[set]}/${name}.svg`, content: iconSvg(icons[name]) });
     }
-    entries.push({ name: `${assets.icons[set]}/LICENSE`, content: await readFile(new URL(`components/${licence}`, repo)) });
+    entries.push({ name: `${assets.icons[set]}/LICENSE`, content: await readFile(new URL(licence, LICENCES)) });
   }
   return [{ name: 'DESIGN.md', content: designMd(file, sourceName, assets) }, ...entries];
+}
+
+/**
+ * A zip with a comment, where a writer finds its own mark again without unpacking anything. The comment stands last in a
+ * zip, after the record that ends it, whose last two bytes tell its length.
+ * @param {{ name: string, content: Buffer | string }[]} files
+ * @param {string} comment
+ */
+export function bundleZip(files, comment) {
+  const zip = zipFiles(files);
+  const note = Buffer.from(comment, 'utf8');
+  zip.writeUInt16LE(note.length, zip.length - 2);
+  return Buffer.concat([zip, note]);
 }

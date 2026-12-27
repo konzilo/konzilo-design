@@ -1,0 +1,822 @@
+{
+  "elements": {
+    "paragraph": {
+      "inline": [
+        "strong",
+        "em",
+        "a",
+        "sup",
+        "sub",
+        "br",
+        "code",
+        "math",
+        "s",
+        "footnote"
+      ]
+    },
+    "heading": {
+      "levels": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "anchor": "^[a-z0-9_-]*$",
+      "inline": [
+        "strong",
+        "em",
+        "a",
+        "sup",
+        "sub",
+        "code",
+        "math",
+        "s"
+      ]
+    },
+    "list": {
+      "inline": [
+        "strong",
+        "em",
+        "a",
+        "sup",
+        "sub",
+        "br",
+        "code",
+        "math",
+        "s",
+        "footnote",
+        "image"
+      ],
+      "inner": [
+        "list"
+      ]
+    },
+    "quote": {
+      "inner": [
+        "paragraph",
+        "heading",
+        "list",
+        "quote"
+      ],
+      "citation": [
+        "strong",
+        "em",
+        "a",
+        "sup",
+        "sub",
+        "code",
+        "math",
+        "s"
+      ]
+    },
+    "code": {},
+    "table": {
+      "inline": [
+        "strong",
+        "em",
+        "a",
+        "sup",
+        "sub",
+        "code",
+        "math",
+        "s"
+      ]
+    },
+    "footnotes": {
+      "inline": [
+        "strong",
+        "em",
+        "a",
+        "sup",
+        "sub",
+        "br",
+        "code",
+        "math",
+        "s"
+      ]
+    },
+    "embed": {},
+    "image": {
+      "inline": [
+        "strong",
+        "em",
+        "code",
+        "math",
+        "sup",
+        "sub"
+      ]
+    },
+    "gallery": {
+      "inner": [
+        "image"
+      ],
+      "inline": [
+        "strong",
+        "em",
+        "code",
+        "math",
+        "sup",
+        "sub"
+      ]
+    },
+    "post-list": {
+      "directive": {
+        "name": "post-list",
+        "form": "leaf",
+        "attributes": {
+          "type": {
+            "type": "string",
+            "required": true
+          },
+          "include": {
+            "type": "string"
+          },
+          "exclude": {
+            "type": "string"
+          },
+          "where": {
+            "type": "string"
+          },
+          "order": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "values": [
+              "ascending",
+              "descending"
+            ],
+            "refusal": {
+              "name": "refusal.list-direction"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "default": 0,
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "refusal": {
+              "name": "refusal.list-offset"
+            }
+          },
+          "number": {
+            "type": "integer",
+            "default": 10,
+            "pattern": "^([1-9]|[1-9][0-9]|100)$",
+            "refusal": {
+              "name": "refusal.list-number"
+            }
+          },
+          "leaveOutThis": {
+            "type": "boolean",
+            "default": true
+          },
+          "leaveOutShown": {
+            "type": "boolean",
+            "default": true
+          },
+          "pages": {
+            "type": "boolean",
+            "default": false
+          },
+          "firstPage": {
+            "type": "boolean",
+            "default": false
+          },
+          "presentation": {
+            "type": "string",
+            "required": true
+          },
+          "empty": {
+            "type": "string"
+          }
+        },
+        "body": "none",
+        "optionsOf": "presentation"
+      }
+    },
+    "form": {
+      "directive": {
+        "name": "form",
+        "form": "leaf",
+        "attributes": {
+          "name": {
+            "type": "string",
+            "required": true,
+            "declared": "forms",
+            "refusal": {
+              "name": "refusal.form-name"
+            }
+          },
+          "button": {
+            "type": "string",
+            "pattern": "\\S",
+            "editable": {
+              "of": "name",
+              "refusal": {
+                "name": "refusal.form-button"
+              }
+            }
+          }
+        },
+        "body": "none"
+      }
+    },
+    "inline-math": {},
+    "block-math": {},
+    "consent-objection": {
+      "directive": {
+        "name": "consent-objection",
+        "form": "leaf",
+        "attributes": {},
+        "body": "none"
+      }
+    }
+  },
+  "inline": {
+    "strong": {
+      "attributes": []
+    },
+    "em": {
+      "attributes": []
+    },
+    "a": {
+      "attributes": [
+        "href",
+        "target",
+        "rel"
+      ],
+      "values": {
+        "target": {
+          "values": [
+            "_blank"
+          ],
+          "refusal": {
+            "name": "refusal.link-target"
+          }
+        },
+        "rel": {
+          "words": [
+            "noreferrer",
+            "noopener",
+            "nofollow",
+            "sponsored",
+            "ugc"
+          ],
+          "refusal": {
+            "name": "refusal.link-rel"
+          }
+        }
+      }
+    },
+    "sup": {
+      "attributes": []
+    },
+    "sub": {
+      "attributes": []
+    },
+    "br": {
+      "attributes": []
+    },
+    "code": {
+      "attributes": []
+    },
+    "math": {},
+    "s": {
+      "attributes": []
+    },
+    "footnote": {}
+  },
+  "links": {
+    "schemes": [
+      "http",
+      "https",
+      "mailto",
+      "tel"
+    ],
+    "paths": true
+  },
+  "embeds": {
+    "refusal": {
+      "name": "refusal.embed-host"
+    },
+    "services": {
+      "youtube": {
+        "name": "YouTube",
+        "hosts": [
+          "youtube.com",
+          "youtu.be"
+        ],
+        "refusal": {
+          "name": "refusal.embed-youtube"
+        },
+        "video": {
+          "oembed": "https://www.youtube.com/oembed"
+        },
+        "addresses": [
+          {
+            "pattern": "^https://(?:www\\.|m\\.)?youtube\\.com/watch\\?v=(?<id>[\\w-]{11})$",
+            "player": "https://www.youtube-nocookie.com/embed/{id}"
+          },
+          {
+            "pattern": "^https://(?:www\\.|m\\.)?youtube\\.com/watch\\?v=(?<id>[\\w-]{11})&t=(?<start>\\d+)s?$",
+            "player": "https://www.youtube-nocookie.com/embed/{id}?start={start}"
+          },
+          {
+            "pattern": "^https://youtu\\.be/(?<id>[\\w-]{11})(?:\\?si=[\\w-]+)?$",
+            "player": "https://www.youtube-nocookie.com/embed/{id}"
+          },
+          {
+            "pattern": "^https://youtu\\.be/(?<id>[\\w-]{11})\\?(?:si=[\\w-]+&)?t=(?<start>\\d+)s?$",
+            "player": "https://www.youtube-nocookie.com/embed/{id}?start={start}"
+          },
+          {
+            "pattern": "^https://(?:www\\.|m\\.)?youtube\\.com/(?:shorts|live|embed)/(?<id>[\\w-]{11})(?:\\?si=[\\w-]+)?$",
+            "player": "https://www.youtube-nocookie.com/embed/{id}"
+          },
+          {
+            "pattern": "^https://(?:www\\.|m\\.)?youtube\\.com/playlist\\?list=(?<list>[\\w-]+)$",
+            "player": "https://www.youtube-nocookie.com/embed/videoseries?list={list}",
+            "video": false
+          }
+        ],
+        "ratio": "16 / 9",
+        "allow": "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      },
+      "vimeo": {
+        "name": "Vimeo",
+        "hosts": [
+          "vimeo.com"
+        ],
+        "refusal": {
+          "name": "refusal.embed-vimeo"
+        },
+        "video": {
+          "oembed": "https://vimeo.com/api/oembed.json"
+        },
+        "addresses": [
+          {
+            "pattern": "^https://(?:www\\.)?vimeo\\.com/(?:channels/[\\w-]+/|groups/[\\w-]+/videos/)?(?<id>\\d+)/?(?:\\?share=copy)?$",
+            "player": "https://player.vimeo.com/video/{id}?dnt=1"
+          },
+          {
+            "pattern": "^https://(?:www\\.)?vimeo\\.com/(?<id>\\d+)/(?<hash>[\\da-f]+)/?(?:\\?share=copy)?$",
+            "player": "https://player.vimeo.com/video/{id}?h={hash}&dnt=1"
+          },
+          {
+            "pattern": "^https://player\\.vimeo\\.com/video/(?<id>\\d+)/?$",
+            "player": "https://player.vimeo.com/video/{id}?dnt=1"
+          },
+          {
+            "pattern": "^https://player\\.vimeo\\.com/video/(?<id>\\d+)\\?h=(?<hash>[\\da-f]+)$",
+            "player": "https://player.vimeo.com/video/{id}?h={hash}&dnt=1"
+          }
+        ],
+        "ratio": "16 / 9",
+        "allow": "autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
+      },
+      "screen9": {
+        "name": "Screen9",
+        "hosts": [
+          "screen9.com",
+          "screen9.tv",
+          "qcnl.tv"
+        ],
+        "refusal": {
+          "name": "refusal.embed-screen9"
+        },
+        "video": {
+          "oembed": null
+        },
+        "addresses": [
+          {
+            "pattern": "^https://qcnl\\.tv/e/(?<token>[\\w-]+)$",
+            "player": "https://qcnl.tv/e/{token}"
+          },
+          {
+            "pattern": "^https://qcnl\\.tv/e/(?<token>[\\w-]+)\\?ratio=(?<ratio>(?=[\\d.]*[1-9])\\d*\\.?\\d+)$",
+            "player": "https://qcnl.tv/e/{token}?ratio={ratio}",
+            "ratio": "1 / {ratio}"
+          },
+          {
+            "pattern": "^https://api\\.screen9\\.com/embed/(?<token>[\\w-]+)$",
+            "player": "https://api.screen9.com/embed/{token}"
+          },
+          {
+            "pattern": "^https://api\\.screen9\\.com/embed/(?<token>[\\w-]+)\\?ratio=(?<ratio>(?=[\\d.]*[1-9])\\d*\\.?\\d+)$",
+            "player": "https://api.screen9.com/embed/{token}?ratio={ratio}",
+            "ratio": "1 / {ratio}"
+          }
+        ],
+        "ratio": "16 / 9",
+        "allow": "autoplay; fullscreen"
+      },
+      "loom": {
+        "name": "Loom",
+        "hosts": [
+          "loom.com"
+        ],
+        "refusal": {
+          "name": "refusal.embed-loom"
+        },
+        "video": {
+          "oembed": "https://www.loom.com/v1/oembed"
+        },
+        "addresses": [
+          {
+            "pattern": "^https://(?:www\\.)?loom\\.com/(?:share|embed)/(?:[\\w-]*-)?(?<id>[\\da-f]{32})/?(?:\\?sid=[\\w-]+)?$",
+            "player": "https://www.loom.com/embed/{id}"
+          }
+        ],
+        "ratio": "16 / 9",
+        "allow": "fullscreen"
+      },
+      "spotify": {
+        "name": "Spotify",
+        "hosts": [
+          "spotify.com",
+          "spotify.link"
+        ],
+        "refusal": {
+          "name": "refusal.embed-spotify"
+        },
+        "addresses": [
+          {
+            "pattern": "^https://open\\.spotify\\.com/(?:intl-[a-z]{2}(?:-[A-Za-z]{2})?/)?(?:embed/)?(?<kind>track|episode|show)/(?<id>[A-Za-z0-9]{22})(?:\\?si=[\\w-]+)?$",
+            "player": "https://open.spotify.com/embed/{kind}/{id}",
+            "height": 152
+          },
+          {
+            "pattern": "^https://open\\.spotify\\.com/(?:intl-[a-z]{2}(?:-[A-Za-z]{2})?/)?(?:embed/)?(?<kind>album|playlist|artist)/(?<id>[A-Za-z0-9]{22})(?:\\?si=[\\w-]+)?$",
+            "player": "https://open.spotify.com/embed/{kind}/{id}",
+            "height": 352
+          }
+        ],
+        "allow": "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+      },
+      "acast": {
+        "name": "Acast",
+        "hosts": [
+          "acast.com"
+        ],
+        "refusal": {
+          "name": "refusal.embed-acast"
+        },
+        "addresses": [
+          {
+            "pattern": "^https://shows\\.acast\\.com/(?<show>[\\w-]+)/episodes/(?<episode>[\\w-]+)/?$",
+            "player": "https://embed.acast.com/{show}/{episode}"
+          },
+          {
+            "pattern": "^https://play\\.acast\\.com/s/(?<show>[\\w-]+)/(?<episode>[\\w-]+)/?$",
+            "player": "https://embed.acast.com/{show}/{episode}"
+          },
+          {
+            "pattern": "^https://embed\\.acast\\.com/(?<show>[\\w-]+)/(?<episode>[\\w-]+)/?$",
+            "player": "https://embed.acast.com/{show}/{episode}"
+          }
+        ],
+        "height": 180,
+        "allow": ""
+      },
+      "apple-podcasts": {
+        "name": "Apple Podcasts",
+        "hosts": [
+          "podcasts.apple.com"
+        ],
+        "refusal": {
+          "name": "refusal.embed-apple-podcasts"
+        },
+        "addresses": [
+          {
+            "pattern": "^https://podcasts\\.apple\\.com/(?<country>[a-z]{2})/podcast/(?:[\\w%.~-]+/)?id(?<show>\\d+)$",
+            "player": "https://embed.podcasts.apple.com/{country}/podcast/id{show}",
+            "height": 450
+          },
+          {
+            "pattern": "^https://podcasts\\.apple\\.com/(?<country>[a-z]{2})/podcast/(?:[\\w%.~-]+/)?id(?<show>\\d+)\\?i=(?<episode>\\d+)$",
+            "player": "https://embed.podcasts.apple.com/{country}/podcast/id{show}?i={episode}",
+            "height": 175
+          }
+        ],
+        "allow": "autoplay *; encrypted-media *; fullscreen *; clipboard-write"
+      },
+      "speaker-deck": {
+        "name": "Speaker Deck",
+        "hosts": [
+          "speakerdeck.com"
+        ],
+        "refusal": {
+          "name": "refusal.embed-speaker-deck"
+        },
+        "addresses": [
+          {
+            "pattern": "^https://speakerdeck\\.com/player/(?<id>[\\da-f]{32})/?$",
+            "player": "https://speakerdeck.com/player/{id}"
+          }
+        ],
+        "ratio": "16 / 9",
+        "allow": "fullscreen"
+      },
+      "datawrapper": {
+        "name": "Datawrapper",
+        "hosts": [
+          "datawrapper.de",
+          "dwcdn.net"
+        ],
+        "refusal": {
+          "name": "refusal.embed-datawrapper"
+        },
+        "addresses": [
+          {
+            "pattern": "^https://datawrapper\\.dwcdn\\.net/(?<id>[A-Za-z0-9]{5})/?$",
+            "player": "https://datawrapper.dwcdn.net/{id}/"
+          },
+          {
+            "pattern": "^https://datawrapper\\.dwcdn\\.net/(?<id>[A-Za-z0-9]{5})/(?<version>\\d+)/?$",
+            "player": "https://datawrapper.dwcdn.net/{id}/{version}/"
+          },
+          {
+            "pattern": "^https://www\\.datawrapper\\.de/_/(?<id>[A-Za-z0-9]{5})/?$",
+            "player": "https://datawrapper.dwcdn.net/{id}/"
+          }
+        ],
+        "height": 400,
+        "allow": ""
+      },
+      "codepen": {
+        "name": "CodePen",
+        "hosts": [
+          "codepen.io"
+        ],
+        "refusal": {
+          "name": "refusal.embed-codepen"
+        },
+        "addresses": [
+          {
+            "pattern": "^https://codepen\\.io/(?<user>[\\w-]+)/(?:pen|embed|full|details)/(?<pen>[A-Za-z0-9]+)/?$",
+            "player": "https://codepen.io/{user}/embed/{pen}"
+          }
+        ],
+        "height": 300,
+        "allow": ""
+      },
+      "linkedin": {
+        "name": "LinkedIn",
+        "hosts": [
+          "linkedin.com"
+        ],
+        "refusal": {
+          "name": "refusal.embed-linkedin"
+        },
+        "addresses": [
+          {
+            "pattern": "^https://www\\.linkedin\\.com/(?:embed/)?feed/update/urn:li:(?<kind>activity|share|ugcPost):(?<id>\\d+)/?$",
+            "player": "https://www.linkedin.com/embed/feed/update/urn:li:{kind}:{id}"
+          },
+          {
+            "pattern": "^https://www\\.linkedin\\.com/posts/[\\w%-]*-(?<kind>activity|ugcPost)-(?<id>\\d+)-[\\w-]+/?(?:\\?[\\w=&%.-]*)?$",
+            "player": "https://www.linkedin.com/embed/feed/update/urn:li:{kind}:{id}"
+          }
+        ],
+        "height": 600,
+        "allow": ""
+      }
+    }
+  },
+  "structuredDataTypes": [
+    "Article",
+    "BlogPosting",
+    "NewsArticle",
+    "WebPage",
+    "AboutPage",
+    "ContactPage",
+    "CollectionPage",
+    "JobPosting",
+    "Event",
+    "LocalBusiness"
+  ],
+  "structuredDataProperties": {
+    "JobPosting": {
+      "node": "jobposting",
+      "page": true,
+      "fromDate": "datePosted",
+      "filled": [
+        "title",
+        "description",
+        "datePosted",
+        "hiringOrganization"
+      ],
+      "properties": {
+        "validThrough": {
+          "kind": "day"
+        },
+        "employmentType": {
+          "kind": "choice",
+          "values": [
+            "FULL_TIME",
+            "PART_TIME",
+            "CONTRACTOR",
+            "TEMPORARY",
+            "INTERN",
+            "VOLUNTEER",
+            "PER_DIEM",
+            "OTHER"
+          ]
+        },
+        "jobLocation": {
+          "kind": "place",
+          "required": true
+        },
+        "jobLocationType": {
+          "kind": "remote",
+          "value": "TELECOMMUTE",
+          "needs": "applicantLocationRequirements",
+          "instead": "jobLocation"
+        },
+        "applicantLocationRequirements": {
+          "kind": "countries",
+          "needs": "jobLocationType"
+        },
+        "baseSalary": {
+          "kind": "salary"
+        },
+        "identifier": {
+          "kind": "text"
+        },
+        "directApply": {
+          "kind": "flag"
+        }
+      }
+    },
+    "Event": {
+      "node": "event",
+      "page": true,
+      "filled": [
+        "name",
+        "description",
+        "image",
+        "organizer"
+      ],
+      "properties": {
+        "startDate": {
+          "kind": "moment",
+          "required": true
+        },
+        "endDate": {
+          "kind": "moment",
+          "after": "startDate"
+        },
+        "eventStatus": {
+          "kind": "choice",
+          "values": [
+            "EventScheduled",
+            "EventCancelled",
+            "EventMovedOnline",
+            "EventPostponed",
+            "EventRescheduled"
+          ],
+          "schemaOrg": true
+        },
+        "location": {
+          "kind": "place",
+          "required": true,
+          "online": true
+        },
+        "offers": {
+          "kind": "offer"
+        },
+        "performer": {
+          "kind": "people"
+        }
+      }
+    },
+    "LocalBusiness": {
+      "page": false,
+      "filled": [
+        "name",
+        "url",
+        "parentOrganization"
+      ],
+      "properties": {
+        "name": {
+          "kind": "text"
+        },
+        "address": {
+          "kind": "address",
+          "required": true
+        },
+        "telephone": {
+          "kind": "text"
+        },
+        "email": {
+          "kind": "text"
+        },
+        "image": {
+          "kind": "image"
+        }
+      }
+    }
+  },
+  "structuredDataParts": {
+    "address": {
+      "streetAddress": {
+        "kind": "text"
+      },
+      "postalCode": {
+        "kind": "text"
+      },
+      "addressLocality": {
+        "kind": "text",
+        "needed": true
+      },
+      "addressRegion": {
+        "kind": "text"
+      },
+      "addressCountry": {
+        "kind": "country"
+      }
+    },
+    "place": {
+      "office": {
+        "kind": "office"
+      },
+      "name": {
+        "kind": "text"
+      },
+      "address": {
+        "kind": "address"
+      },
+      "url": {
+        "kind": "text",
+        "online": true
+      }
+    },
+    "salary": {
+      "currency": {
+        "kind": "text",
+        "needed": true
+      },
+      "value": {
+        "kind": "number"
+      },
+      "minValue": {
+        "kind": "number"
+      },
+      "maxValue": {
+        "kind": "number"
+      },
+      "unitText": {
+        "kind": "choice",
+        "needed": true,
+        "values": [
+          "HOUR",
+          "DAY",
+          "WEEK",
+          "MONTH",
+          "YEAR"
+        ]
+      }
+    },
+    "offer": {
+      "price": {
+        "kind": "number",
+        "needed": true
+      },
+      "priceCurrency": {
+        "kind": "text",
+        "needed": true
+      },
+      "url": {
+        "kind": "text"
+      },
+      "availability": {
+        "kind": "choice",
+        "values": [
+          "InStock",
+          "SoldOut",
+          "PreOrder"
+        ],
+        "schemaOrg": true
+      },
+      "validFrom": {
+        "kind": "day"
+      }
+    }
+  },
+  "addresses": {
+    "reserved": [
+      "/",
+      "/_astro/*",
+      "/_konzilo/*",
+      "/_redirects",
+      "/_headers",
+      "/_markdown",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/sitemap-{n}.xml",
+      "/llms.txt",
+      "/llms-full.txt"
+    ]
+  }
+}

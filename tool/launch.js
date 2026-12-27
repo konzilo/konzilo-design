@@ -1,6 +1,7 @@
 // What `design-tool` does: shows a design file in the tool that already has it open, or starts a tool for it
-// that runs on its own and stops by itself when its last window has been gone for `IDLE`. Each design file
-// has a server of its own, on the first free port from 4174. The command returns as soon as the tool answers.
+// that runs on its own and stops by itself when its last window has been gone for `IDLE`. Each design has a server
+// of its own, on the first free port from 4174, and so has each design without a file yet. The command returns as
+// soon as the tool answers.
 import { spawn } from 'node:child_process';
 import { chmod, mkdir, open as openFile, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
@@ -53,7 +54,7 @@ async function recordedPorts(folder) {
 
 // When the code the tool runs last changed. A server started before that shows old components, so a
 // launch replaces it. The documents are left out, since they change nothing the tool does.
-const CODE = ['tool', 'src', 'presentation', 'gallery/src', 'schema', 'bin/konzilo-design.js', 'package.json'];
+const CODE = ['tool', 'src', 'core', 'presentation', 'schema', 'bin/konzilo-design.js', 'package.json'];
 export async function codeFingerprint() {
   const newest = async (path) => {
     const info = await stat(path).catch(() => null);
@@ -152,10 +153,10 @@ async function lastLines(path, count = 12) {
 }
 
 // Starts a server for the file on the port, apart from this process, and waits until it answers or fails.
-async function spawnTool({ path, port, folder, idle, backedUp }) {
+async function spawnTool({ path, port, folder, idle, backedUp, from }) {
   const log = logPath(folder, port);
   const output = await openFile(log, 'w', 0o600);
-  const args = [serveScript, path, '--port', String(port), '--runtime', folder, '--idle', String(idle), ...(backedUp ? ['--backed-up'] : [])];
+  const args = [serveScript, ...(path === null ? [] : ['--file', path]), '--port', String(port), '--runtime', folder, '--idle', String(idle), '--from', from, ...(backedUp ? ['--backed-up'] : [])];
   const child = spawn(process.execPath, args, { detached: true, stdio: ['ignore', output.fd, output.fd, 'ipc'] });
   await output.close();
   try {
@@ -165,7 +166,7 @@ async function spawnTool({ path, port, folder, idle, backedUp }) {
       child.once('exit', async (code) => fail(new Error(`The tool stopped while starting (exit status ${code}).\n${await lastLines(log)}`)));
     });
     if (message.error) throw Object.assign(new Error(message.error), { code: message.code });
-    return { url: message.url, created: message.created, log };
+    return { url: message.url, path: message.path, created: message.created, log };
   } finally {
     child.removeAllListeners();
     if (child.connected) child.disconnect();
@@ -173,14 +174,15 @@ async function spawnTool({ path, port, folder, idle, backedUp }) {
   }
 }
 
-// Opens the design file in the tool. `joined` says that a tool already had it open, and `replaced` that it
-// was started again since the code has changed. `port` decides only where a new tool goes.
-export async function launch({ designFile, port, open = true, ports = PORTS, runtime, idle = IDLE, code } = {}) {
+// Opens a design in the tool: a design file, an exported zip, or, without either, Konzilo's default design, which has no
+// file until its first save, in the folder `from` unless told another. `joined` says that a tool already had the file
+// open, and `replaced` that it was started again since the code has changed. `port` decides only where a new tool goes.
+export async function launch({ designFile, port, open = true, ports = PORTS, runtime, idle = IDLE, code, from = process.cwd() } = {}) {
   const folder = await runtimeFolder(runtime);
-  const path = await canonical(designFile);
+  const path = designFile === undefined ? null : await canonical(designFile);
   code ??= await codeFingerprint();
   const running = await tools({ ports: port === undefined ? ports : [port, ...ports], runtime: folder });
-  const same = running.find((tool) => tool.path === path);
+  const same = path === null ? undefined : running.find((tool) => tool.path === path);
   const show = async (url) => (open ? openBrowser(url) : true);
   if (same && same.code === code) return { url: same.url, path, log: same.log, joined: true, opened: await show(same.url) };
   let backedUp = false;
@@ -190,11 +192,11 @@ export async function launch({ designFile, port, open = true, ports = PORTS, run
     if (!same && !(await isFree(candidate))) {
       if (port === undefined) continue;
       const other = running.find((tool) => tool.port === candidate);
-      throw new Error(other ? `Port ${candidate} is in use by the tool with ${other.path} open. Choose another port with --port, or leave it out.` : `Port ${candidate} is in use by another program. Choose another port with --port, or leave it out.`);
+      throw new Error(other ? `Port ${candidate} is in use by the tool with ${other.path ?? 'a design not saved yet'} open. Choose another port with --port, or leave it out.` : `Port ${candidate} is in use by another program. Choose another port with --port, or leave it out.`);
     }
     try {
-      const started = await spawnTool({ path, port: candidate, folder, idle, backedUp });
-      return { ...started, path, replaced: Boolean(same), opened: await show(started.url) };
+      const started = await spawnTool({ path, port: candidate, folder, idle, backedUp, from });
+      return { ...started, replaced: Boolean(same), opened: await show(started.url) };
     } catch (error) {
       // Taken between the look and the start, by a tool started at the same moment.
       if (error.code === 'EADDRINUSE' && port === undefined && !same) continue;

@@ -1,24 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  readFile,
-  mkdir,
-  mkdtemp,
-  rm,
-  readdir,
-  writeFile,
-} from 'node:fs/promises';
-import { createHash } from 'node:crypto';
-import { join, resolve as pathResolve } from 'node:path';
-import {
-  defaultInputs,
-  derive,
-  resolve,
-  validateInputs,
-  validateDesignFile,
-  checkContrast,
-} from '../src/generator/index.js';
-import { coreCss } from '../src/css/index.js';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { withDefaults } from '../src/generator/defaults.js';
+import { defaultInputs, derive, validateInputs } from '../src/generator/index.js';
 import {
   absoluteSteps,
   relativeSteps,
@@ -35,10 +21,10 @@ import {
   lineWidth,
   spreadLabels,
   placeLabels,
-  logosOf,
-  withoutSavedLogos,
-  withKeptLogos,
-  KEPT_LOGO,
+  imagesOf,
+  withoutSavedImages,
+  withKeptImages,
+  KEPT_IMAGE,
   optimalControls,
   clampControls,
   dragControls,
@@ -49,109 +35,39 @@ import {
   previewScale,
   shortChapter,
 } from '../tool/logic.js';
-import { loadDesign, saveDesign } from '../tool/server.js';
-import { newDesign, backUp, backupPath } from '../tool/new-design.js';
+import { newDocument, saveFile } from '../tool/design.js';
 import { writeDesignMd } from '../tool/design-md.js';
+import { drawnDesign } from '../src/design-file/index.js';
 import { designMd, MARKER } from '../src/design-md/index.js';
 import { defaultPresentationPath } from '../tool/presentation.js';
-import { pictures, flatPictures, PICTURE_SLOTS } from '../presentation/src/samples.js';
-import { footerContent } from '../presentation/src/frame.js';
-import { context } from '../presentation/src/specimens/context.js';
-const cache = pathResolve('node_modules/.cache/konzilo-tests');
-async function scratch(fn) {
-  await mkdir(cache, { recursive: true });
-  const directory = await mkdtemp(join(cache, 'run-'));
+import { PICTURE_SLOTS, samplePictures } from '../src/samples/pictures.js';
+
+// One colour and one typeface, with two roles set apart from the rest of it, no shadow and square corners.
+const INPUTS = {
+  'brand-colors': { primary: '#6366F1' }, typefaces: { main: 'Mona Sans', monospace: 'Mona Sans Mono' }, 'corner-profile': 0,
+  type: { roles: { display: { weight: 260, 'letter-spacing': -0.03, axes: { wdth: 112, opsz: 100 } }, label: { weight: 800, 'letter-spacing': 0.06, axes: { wdth: 75, opsz: 0 }, features: ['ss02', 'ss07'] } } },
+};
+async function scratch(work) {
+  const folder = await mkdtemp(join(tmpdir(), 'konzilo-design-'));
   try {
-    return await fn(directory);
+    return await work(folder);
   } finally {
-    await rm(directory, { recursive: true, force: true });
+    await rm(folder, { recursive: true, force: true });
   }
 }
-const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
-
-test('the default design\'s resolved JSON and core CSS change only on purpose', () => {
-  const r = derive(defaultInputs());
-  const hash = (value) => createHash('sha256').update(value).digest('hex');
-  // The generator's version is the package's, which every release raises, so it is left out of the comparison.
-  // Changed on purpose 2026-11-11: dark mode's own steps 850 and 975, for a blacker page and lighter plates, while light
-  // mode stays as it was (plates.md). Changed on purpose 2026-11-12: a plate's inner space is step 4 (generator.md), and labels
-  // stand three steps below body text (components.md); each Surface stores and writes its translucent opacity (generator.md);
-  // the design's tabs pass to resolved and the core writes where their line stands (generator.md), and the footer says how
-  // column B's text is aligned (footer.md); each Surface declares its kind, and a part on a ground of its own kind takes
-  // its other plate (plates.md, A plate finds its ground). Changed on purpose 2026-11-23: the header's logo height passes to
-  // resolved and the core writes it, 2.25rem by default (header.md, point 13); nothing else moves. Changed on purpose
-  // 2026-11-25: a hero takes half of the screen by default, where it took two thirds (directives.md, hero); the core CSS
-  // does not move. Changed on purpose 2026-11-25: the space role band-run is retired, and the page's band-line, off by
-  // default, passes to resolved and the core writes it as --kn-page-band-line (page.md, point 3); nothing else moves. Changed on
-  // purpose 2026-11-25: the design's section, its pictures at the start by default, passes to resolved and the core writes
-  // where they stand as --kn-section-picture-side (directives.md, section); nothing else moves. Changed on purpose
-  // 2026-11-30: the design's logos, in one colour by default, pass to resolved and the core writes their colours as
-  // --kn-logos-colors (directives.md, `type="logos"`; issue #9); nothing else moves. Changed on purpose 2026-12-02: the core
-  // CSS prints in light Mode, a dark Surface in the page's colours and the type scale at its narrow Breakpoint
-  // (components.md, Print; issue #46); the resolved JSON does not move. Changed on purpose 2026-12-02: resolved carries
-  // the recipes version, 1 (konzilo.md, The versions; issue #7); no value moves, and the core CSS does not. Changed on
-  // purpose 2026-12-07: a link card, a choice's answer and its panel take the page's plate on every coloured band, and
-  // the core finds a link card by its own heading (plates.md, A plate finds its ground; issue #66); the resolved JSON
-  // does not move.
-  assert.equal(
-    hash(JSON.stringify({ ...r, 'generator-version': '' })),
-    'a3065fee8267cae14f81d3b9056c42a2f1b028315ab616459ba24e57a421c1e7',
-  );
-  assert.equal(
-    hash(coreCss(r)),
-    'e69b6e10b9306b416a0724d92213f4b70ae19c45e6f76b87847195754d7357c0',
-  );
-});
 
 test('sample photos stay in any design, and only the drawn people follow its colour', () => {
   const inputs = defaultInputs();
-  const images = pictures(derive(inputs).ramps);
+  const images = samplePictures(derive(inputs).ramps.primary);
   inputs['brand-colors'].primary = '#c0392b';
-  const other = pictures(derive(inputs).ramps);
-  assert.deepEqual([other.hero, other.panorama, other.landscapes], [images.hero, images.panorama, images.landscapes]);
-  assert.notDeepEqual(other.people, images.people);
-  assert.equal(new Set(images.people).size, 4);
-  assert.equal(flatPictures(images).length, PICTURE_SLOTS.length);
-  for (const svg of images.people.map((uri) => decodeURIComponent(uri.split(',')[1]))) {
-    assert.equal([...svg.matchAll(/<circle\b/g)].length, 1);
-    assert.equal([...svg.matchAll(/<path\b/g)].length, 1);
-  }
+  const other = samplePictures(derive(inputs).ramps.primary);
+  assert.deepEqual(Object.keys(images), PICTURE_SLOTS);
+  const people = PICTURE_SLOTS.filter((place) => place.startsWith('person-'));
+  for (const place of PICTURE_SLOTS) assert.equal(other[place] === images[place], !people.includes(place), place);
+  assert.equal(new Set(people.map((place) => images[place])).size, 4);
 });
 
-test('specimen identity uses a labelled logo alone, or the supplied name', () => {
-  const resolved = derive(defaultInputs());
-  for (const project of [
-    { name: 'Example' },
-    { name: 'Example', logo: 'data:image/svg+xml,logo' },
-    { name: 'Example', 'logo-dark': 'data:image/svg+xml,dark' },
-  ]) {
-    const { identity } = context(project, resolved);
-    assert.equal(identity.label, 'Example');
-    assert.equal(identity.name, identity.logo ? undefined : 'Example');
-    const footer = footerContent({ upper: { surface: 'brand' } }, project).upper.a1.content;
-    assert.match(
-      footer,
-      identity.logo ? /<img .*alt="Example"/ : />Example<\/span><\/span>/,
-    );
-  }
-});
-
-test('document version is optional string metadata and leaves generated values unchanged', async () => {
-  const file = {
-    format: 1,
-    inputs: defaultInputs(),
-    project: {},
-    resolved: await resolve(defaultInputs()),
-  };
-  validateDesignFile(file);
-  file.project.version = '2.4-review';
-  validateDesignFile(file);
-  assert.deepEqual(file.resolved, await resolve(file.inputs));
-  file.project.version = 2.4;
-  assert.throws(() => validateDesignFile(file), /version/);
-});
-
-test('first-heading choices follow, override and tune only their own role', async () => {
+test('first-heading choices follow, override and tune only their own role', () => {
   const inputs = defaultInputs();
   inputs.typefaces.main = 'Mona Sans';
   inputs.typefaces['heading-1'] = 'Georgia, serif';
@@ -159,19 +75,13 @@ test('first-heading choices follow, override and tune only their own role', asyn
   assert.equal(r.typefaces['heading-1'], 'Georgia, serif');
   assert.equal(r.type['heading-1'].features, undefined);
   assert.ok(r.type['heading-2'].features);
-  assert.match(coreCss(r), /--kn-typeface-heading-1: Georgia, serif;/);
   inputs.typefaces.main = 'Georgia, serif';
   inputs.typefaces['heading-1'] = 'Mona Sans';
   r = derive(inputs);
   assert.ok(r.type['heading-1'].features);
   assert.equal(r.type['heading-2'].features, undefined);
   inputs.type['heading-1-color'] = 'accent';
-  r = await resolve(inputs);
-  assert.match(
-    coreCss(r),
-    /\[data-kn-surface\] \{ --kn-text-heading-1: var\(--kn-accent\); \}/,
-  );
-  validateDesignFile({ format: 1, inputs, project: { 'logo-dark': null }, resolved: r });
+  assert.equal(derive(inputs)['heading-1-color'], 'accent');
   inputs.type['heading-1-color'] = 'literal';
   assert.throws(() => validateInputs(inputs), /heading-1-color/);
 });
@@ -207,73 +117,13 @@ test('a contrast failure names its pair', () => {
   );
 });
 
-test('missing files start with Mona Sans and saves include fresh validated output', () =>
-  scratch(async (dir) => {
-    const path = join(dir, 'example.design.json');
-    const model = await loadDesign(path);
-    assert.equal(model.inputs.typefaces.main, 'Mona Sans');
-    assert.equal(model.project.version, '1.0');
-    assert.equal((await readdir(dir)).length, 0);
-    await saveDesign(path, model);
-    const saved = JSON.parse(await readFile(path, 'utf8'));
-    validateDesignFile(saved);
-    assert.deepEqual(saved.resolved, await resolve(model.inputs));
-    assert.equal((await readdir(dir)).length, 1);
-  }));
-
-test('a new design is plain: one typeface, one colour, no shadows, square corners, a made-up company', async () => {
-  const { inputs, project } = await newDesign();
-  assert.deepEqual(inputs['brand-colors'], { primary: '#6366F1' });
-  assert.equal(inputs.typefaces.main, 'Mona Sans');
-  assert.equal(inputs.typefaces.monospace, 'Mona Sans Mono');
-  assert.equal(inputs.typefaces.heading, undefined);
-  assert.equal(inputs.typefaces.display, undefined);
-  assert.deepEqual(inputs.type.roles.display, { weight: 260, 'letter-spacing': -0.03, axes: { wdth: 112, opsz: 100 } });
-  assert.deepEqual(inputs.type.roles.label, { weight: 800, 'letter-spacing': 0.06, axes: { wdth: 75, opsz: 0 }, features: ['ss02', 'ss07'] });
-  assert.equal(inputs.type['heading-1-role'], undefined);
-  assert.equal(inputs.shadow.strength, 0);
-  assert.equal(inputs.frame.width, 0);
-  assert.equal(inputs['corner-profile'], 0);
-  // Its hero takes half of the screen, since 2026-11-25 (the owner, issue #31); it was two thirds.
-  assert.equal(inputs.hero.height, 'half');
-  assert.equal(project.name, 'Placeholdr');
-  for (const key of ['logo', 'logo-dark']) {
-    const svg = Buffer.from(project[key].split(',')[1], 'base64').toString();
-    assert.match(svg, /^<svg /);
-    assert.doesNotMatch(svg, /<text|font-family/);
-  }
-  const resolved = await resolve(inputs);
-  checkContrast(resolved);
-  validateDesignFile({ format: 1, inputs, project, resolved });
-});
-
-test('the backup sits beside the file and is written only for a real change', () =>
-  scratch(async (dir) => {
-    assert.equal(backupPath('/x/name.design.json'), '/x/name.design.bak.json');
-    assert.equal(backupPath('/x/name'), '/x/name.bak.json');
-    const path = join(dir, 'name.design.json');
-    const model = await newDesign();
-    let writes = 0;
-    const count = { beforeWrite: () => { writes += 1; } };
-    await saveDesign(path, model, count);
-    assert.equal(writes, 1);
-    await saveDesign(path, model, count);
-    assert.equal(writes, 1);
-    await backUp(join(dir, 'nothing.design.json'));
-    assert.deepEqual(await readdir(dir), ['name.design.json']);
-    const original = await readFile(path, 'utf8');
-    await backUp(path);
-    assert.equal(await readFile(backupPath(path), 'utf8'), original);
-    assert.deepEqual((await readdir(dir)).sort(), ['name.design.bak.json', 'name.design.json']);
-  }));
-
-test('a design is written as DESIGN.md: exact tokens, in the format\'s order, and no reference left dangling', async () => {
-  const model = await newDesign();
-  const file = { ...model, project: { ...model.project, brief: 'A calm site for people planning a visit.' }, resolved: await resolve(model.inputs) };
+test('a design is written as DESIGN.md: exact tokens, in the format\'s order, and no reference left dangling', () => {
+  const inputs = withDefaults(INPUTS);
+  const file = { inputs, project: { name: 'Example', brief: 'A calm site for people planning a visit.' }, resolved: derive(inputs) };
   const text = designMd(file, 'name.design.json');
   const [, front, body] = text.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   assert.match(front, /^version: "alpha"$/m);
-  assert.match(front, /^name: "Placeholdr"$/m);
+  assert.match(front, /^name: "Example"$/m);
   assert.match(front, /^  primary: "#6366F1"$/m);
   assert.match(front, new RegExp(`^  page-text: "${file.resolved.surfaces.page.light.roles.text}"$`, 'm'));
   assert.match(front, new RegExp(`^  dark-page-text: "${file.resolved.surfaces.page.dark.roles.text}"$`, 'm'));
@@ -294,7 +144,7 @@ test('a design is written as DESIGN.md: exact tokens, in the format\'s order, an
 test('the export for AI goes beside the design file as a ZIP, or as DESIGN.md alone, and never replaces what it did not write', () =>
   scratch(async (dir) => {
     const path = join(dir, 'name.design.json');
-    await saveDesign(path, await newDesign());
+    await saveFile(path, newDocument());
     const zip = join(dir, 'name-design-md.zip');
     assert.equal(await writeDesignMd(path), zip);
     const archive = await readFile(zip);
@@ -371,12 +221,11 @@ test('Strength catches at 50 and keeps any other value', () => {
   assert.equal(snapStrength(0), 0);
 });
 
-test('zero strength and no target casting a shadow come to the same CSS', () => {
-  const inputs = defaultInputs();
-  const zero = coreCss(derive(inputs));
-  inputs.shadow.strength = 50;
-  inputs.shadow.targets = { box: false, header: false, panel: false, page: false };
-  assert.equal(coreCss(derive(inputs)), zero);
+test('zero strength and no target casting a shadow come to the same shadows', () => {
+  const shadows = (shadow) => Object.entries(drawnDesign({ inputs: { ...defaultInputs(), shadow: { ...defaultInputs().shadow, ...shadow } }, project: {} }).values).filter(([name]) => name.startsWith('--kz-shadow-'));
+  const none = { box: false, header: false, panel: false, page: false };
+  assert.deepEqual(shadows({ strength: 50, targets: none }), shadows({ strength: 0 }));
+  assert.notDeepEqual(shadows({ strength: 50, targets: { ...none, box: true } }), shadows({ strength: 0 }));
 });
 
 test('a base has the name of its scale, or says Custom, and takes what is typed within its limits', () => {
@@ -437,19 +286,19 @@ test('with one arrow moved only its own label goes, and stops short of the other
   }
 });
 
-test('a save sent as the page goes away leaves behind the logos the server holds, and the server puts them back', () => {
+test('a save sent as the page goes away leaves behind the images the server holds, and the server puts them back', () => {
   const big = `data:image/png;base64,${'A'.repeat(100000)}`;
   const model = { inputs: { a: 1 }, project: { name: 'Example', logo: big, version: '1.0', 'logo-dark': null } };
-  const light = withoutSavedLogos(model, logosOf(model.project));
-  assert.equal(light.project.logo, KEPT_LOGO);
+  const light = withoutSavedImages(model, imagesOf(model.project));
+  assert.equal(light.project.logo, KEPT_IMAGE);
   assert.equal(light.project['logo-dark'], null, 'a removed logo is news');
   assert.ok(JSON.stringify(light).length < 1000);
   assert.equal(model.project.logo, big, 'the model itself keeps it');
   assert.deepEqual(Object.keys(light.project), Object.keys(model.project));
-  assert.deepEqual(withKeptLogos(light, model.project), model);
+  assert.deepEqual(withKeptImages(light, model.project), model);
   const changed = { ...model, project: { ...model.project, logo: `${big}B` } };
-  assert.equal(withoutSavedLogos(changed, logosOf(model.project)).project.logo, changed.project.logo, 'one the server does not hold goes along');
-  assert.deepEqual(withKeptLogos(changed, model.project), changed, 'and what is not the mark is left as it is');
+  assert.equal(withoutSavedImages(changed, imagesOf(model.project)).project.logo, changed.project.logo, 'one the server does not hold goes along');
+  assert.deepEqual(withKeptImages(changed, model.project), changed, 'and what is not the mark is left as it is');
 });
 
 test('a long chapter name keeps its last word in the menu', () => {

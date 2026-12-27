@@ -11,9 +11,8 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { chromium, firefox, webkit } from 'playwright-core';
-import { resolve } from '../src/generator/index.js';
 import { backupPath } from '../src/cli/backup.js';
-import { newDesign } from '../tool/new-design.js';
+import { newDocument, saveFile } from '../tool/design.js';
 import { startTool } from '../tool/server.js';
 import { hello, launch, stop, tools } from '../tool/launch.js';
 
@@ -32,11 +31,12 @@ const until = async (check, what, within = 30000) => {
   assert.fail(what);
 };
 async function writeDesign(path, introduction = 'As it was') {
-  const model = await newDesign();
+  const model = newDocument();
   model.project.introduction = introduction;
-  await writeFile(path, `${JSON.stringify({ ...model, resolved: await resolve(model.inputs) }, null, 2)}\n`);
+  await saveFile(path, model);
 }
-const read = async (path) => JSON.parse(await readFile(path, 'utf8'));
+// The choices and the sample content that the file keeps for the tool.
+const read = async (path) => JSON.parse(await readFile(path, 'utf8')).tool;
 const stateOf = (url) => fetch(`${url}/api/state`).then((answer) => answer.json());
 const save = (url, state, introduction, { base = state.revision, window = 'a' } = {}) =>
   fetch(`${url}/api/save`, {
@@ -89,7 +89,7 @@ async function freePorts(count) {
 }
 
 test('a save that did not see the file\'s last change is refused, while its own window\'s next one is not', { timeout: 120000 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'kn-life-'));
+  const directory = await mkdtemp(join(tmpdir(), 'konzilo-life-'));
   const path = join(directory, 'guard.design.json');
   await writeDesign(path);
   const tool = await startTool({ designFile: path, port: 0, open: false });
@@ -129,7 +129,7 @@ test('a save that did not see the file\'s last change is refused, while its own 
 });
 
 test('the tool counts its windows by their live lines, tells them of saves, and refuses lines that are not its own', { timeout: 120000 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'kn-life-'));
+  const directory = await mkdtemp(join(tmpdir(), 'konzilo-life-'));
   const path = join(directory, 'line.design.json');
   await writeDesign(path);
   const idled = [];
@@ -176,7 +176,7 @@ test('the tool counts its windows by their live lines, tells them of saves, and 
 });
 
 for (const [name, browserType] of BROWSERS) test(`windows on one design follow each other, say when the tool is gone, go on when it is back, and ask on a clash, in ${name}`, { timeout: 240000 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'kn-life-'));
+  const directory = await mkdtemp(join(tmpdir(), 'konzilo-life-'));
   const path = join(directory, 'windows.design.json');
   await writeDesign(path);
   let tool = await startTool({ designFile: path, port: 0, open: false });
@@ -202,7 +202,7 @@ for (const [name, browserType] of BROWSERS) test(`windows on one design follow e
     // A's own preview window is A's alone, though both are on one address: B keeps its preview beside its controls.
     const [own] = await Promise.all([context.waitForEvent('page'), a.locator('#own-window').click()]);
     // The preview window shows the design A sent it on its call, and so every message of that exchange has come.
-    await own.waitForFunction(() => document.querySelector('#preview')?.contentDocument?.querySelector('.kn-card'));
+    await own.waitForFunction(() => document.querySelector('#preview')?.contentDocument?.querySelector('.kz-card'));
     assert.equal(await a.locator('#preview-pane').isVisible(), false);
     assert.equal(await b.locator('#preview-pane').isVisible(), true, 'B keeps its preview');
     assert.equal(tool.windows, 2, 'a preview window is not counted as a window of its own');
@@ -269,7 +269,7 @@ for (const [name, browserType] of BROWSERS) test(`windows on one design follow e
 });
 
 test('design-tool starts a tool per file, shows a file already open, restarts on changed code, and the tool stops by itself', { timeout: 120000 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'kn-life-'));
+  const directory = await mkdtemp(join(tmpdir(), 'konzilo-life-'));
   const runtime = join(directory, 'run');
   const ports = await freePorts(2);
   const options = { ports, runtime, open: false, idle: 3000 };
@@ -328,7 +328,7 @@ test('design-tool starts a tool per file, shows a file already open, restarts on
 // The launcher has nothing else to wait for once its tool runs, so the browser's answer must keep it alive,
 // though not for longer than it takes a browser to be asked.
 test('a process with nothing else to wait for still hears whether the browser could be asked', { skip: process.platform === 'win32', timeout: 30000 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'kn-open-'));
+  const directory = await mkdtemp(join(tmpdir(), 'konzilo-open-'));
   try {
     const bin = join(directory, 'bin');
     await mkdir(bin);
