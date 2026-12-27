@@ -2,6 +2,7 @@
 // The core draws both. What a window already has is not sent again, and what has been drawn is kept, since most changes
 // to a design change its values alone, and no page's HTML follows a value.
 import { createHash } from 'node:crypto';
+import { lightboxClient } from '../core/src/astro/lightbox.js';
 import { designStyles } from '../core/src/design/draw.js';
 import { designCss, wholeDesign } from '../core/src/design/index.js';
 import { DEFAULT_DESIGN } from '../core/src/design/whole.js';
@@ -20,6 +21,8 @@ const SCRIPTS = Object.freeze({ footerFit: '/konzilo/footer-fit.js', scrollTimel
 const whole = wholeDesign(DEFAULT_DESIGN);
 /** The part of a site's stylesheet that is the same for every design, which comes after the design's own. */
 export const STYLES = designStyles(whole).slice(designCss(whole).length + 1);
+/** What opens a picture large, a site's own script for it, which reads the page it is run in. */
+export const LIGHTBOX = `(${lightboxClient})();`;
 
 const KEPT = 60;
 const hashOf = (text) => createHash('sha256').update(text).digest('base64url').slice(0, 16);

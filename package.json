@@ -42,7 +42,7 @@
     "./package.json": "./package.json"
   },
   "devDependencies": {
-    "@konzilo/core": "file:../scratch/designer/pack-6/konzilo-core-0.44.1.tgz",
+    "@konzilo/core": "file:../scratch/designer/pack-7/konzilo-core-0.44.1.tgz",
     "css-tree": "3.2.1",
     "playwright-core": "1.64.1"
   },

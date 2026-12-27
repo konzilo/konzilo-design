@@ -4,6 +4,7 @@ import { newDocument } from '../tool/design.js';
 import { ADDRESS, embedded, withoutComments, withoutScripts } from '../presentation/embed.js';
 import { html, raw } from '../presentation/markup.js';
 import { CATALOGUE, specimensOf } from '../src/samples/catalogue.js';
+import { LIGHTBOX } from '../tool/drawing.js';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
@@ -36,7 +37,8 @@ export async function galleryHtml() {
 });
 // The samples lead nowhere.
 document.querySelector('main').addEventListener('click', (event) => { if (event.target.closest('a')) event.preventDefault(); });
-document.addEventListener('submit', (event) => event.preventDefault());</script>
+document.addEventListener('submit', (event) => event.preventDefault());
+${raw(LIGHTBOX)}</script>
 </body>
 </html>`}\n`;
 }

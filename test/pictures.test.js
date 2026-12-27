@@ -165,6 +165,30 @@ test('in the tool a photo reaches both ends, the toggle hides what can go, and c
     for (const end of ends) await end.locator('html[data-pictures="on"]').waitFor({ state: 'attached' });
     assert.equal(await readFile(path, 'utf8'), before);
 
+    // A picture in a text opens large at a click, as on a site, and a gallery's opens at the one clicked and steps on. So
+    // it does again on a page returned to.
+    await page.locator('[data-remove-picture="landscape-1"]').waitFor();
+    for (const turn of ['first', 'again']) {
+      await page.evaluate(() => { location.hash = 'media'; });
+      const opener = ends[0].locator('.kz-gallery .kz-lightbox-open').nth(1);
+      await opener.waitFor();
+      assert.deepEqual(await opener.evaluate((button) => [getComputedStyle(button).borderTopWidth, getComputedStyle(button).paddingLeft]), ['0px', '0px'], `no frame of a button's, ${turn}`);
+      await opener.evaluate((button) => button.click());
+      const at = (index) => ends[0].locator('dialog.kz-lightbox[open] .kz-lightbox-strip').evaluate((strip, wanted) => new Promise((done) => {
+        const check = () => (Math.abs(strip.scrollLeft - strip.clientWidth * wanted) < 2 ? done() : setTimeout(check, 50));
+        check();
+      }), index);
+      await at(1);
+      await ends[0].locator('dialog[open] .kz-lightbox-next').evaluate((button) => button.click());
+      await at(2);
+      await ends[0].locator('dialog[open] .kz-lightbox-next:disabled').waitFor({ state: 'attached' });
+      await ends[0].locator('dialog[open] .kz-modal-close').evaluate((button) => button.click());
+      await ends[0].locator('dialog.kz-lightbox[open]').waitFor({ state: 'detached' });
+      await page.evaluate(() => { location.hash = 'cards'; });
+      await ends[0].locator('.kz-gallery').first().waitFor({ state: 'detached' });
+    }
+    await page.evaluate(() => { location.hash = 'start'; });
+
     // Removed, the sample takes the place again.
     await page.evaluate(() => document.querySelector('[data-remove-picture="landscape-1"]').click());
     await page.waitForFunction(() => document.querySelector('[data-remove-picture="landscape-1"]').hidden);

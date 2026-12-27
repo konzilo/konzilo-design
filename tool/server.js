@@ -16,7 +16,7 @@ import { copyFor } from '../presentation/copy-override.js';
 import { openBrowser } from './browser.js';
 import { exportName, newDocument, openFile, placeFor, saveFile, suggestedName } from './design.js';
 import { writeDesignMd } from './design-md.js';
-import { createDrawing, DESIGN_FILES, STYLES } from './drawing.js';
+import { createDrawing, DESIGN_FILES, LIGHTBOX, STYLES } from './drawing.js';
 import { withStates } from '../src/samples/catalogue.js';
 import { acceptLive, refuse } from './live.js';
 import { withKeptImages } from './logic.js';
@@ -217,6 +217,11 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
       }
       if (req.method === 'GET' && url.pathname === '/konzilo.css') {
         file(200, mime['.css'], stylesheet);
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/konzilo/lightbox.js') {
+        // Run in a page of the frame's, which is another page each time the frame turns to one.
+        file(200, mime['.js'], `export const lightboxIn = (document) => ${LIGHTBOX}`);
         return;
       }
       const script = req.method === 'GET' && CORE_SCRIPTS.exec(url.pathname)?.[1];

@@ -13,11 +13,11 @@ export const RELEASE = fileURLToPath(new URL('../node_modules/@konzilo/core/', i
 const MODULES = [
   'src/design/draw.js', 'src/design/index.js', 'src/design/format.js', 'src/design/files.js', 'src/design/images.js', 'src/design/lengths.js', 'src/design/steps.js', 'src/design/zip.js',
   'src/design/render/parts.js', 'src/design/frame/footer-cells.js', 'src/design/frame/footer-fit.js', 'src/design/frame/scroll-state-polyfill.js', 'src/design/frame/scroll-timeline-polyfill.js',
-  'src/astro/forms.js', 'src/astro/form-html.js', 'src/consent/markup.js', 'src/format/consent.js', 'src/catalogues.js', 'src/refusals.js',
+  'src/astro/forms.js', 'src/astro/form-html.js', 'src/astro/lightbox.js', 'src/consent/markup.js', 'src/format/consent.js', 'src/catalogues.js', 'src/refusals.js',
 ];
 // What they read by its path, and the licences of what is in them.
 const FOLDERS = ['src/design/css', 'src/design/default'];
-const FILES = ['package.json', 'LICENSE', 'SITE-EXCEPTION.md', 'ACKNOWLEDGEMENTS.md', 'src/design/schema.json', 'src/design/frame/header-fit.js', 'src/design/directives/LICENSE-lucide.txt', 'src/design/directives/LICENSE-tabler.txt'];
+const FILES = ['package.json', 'LICENSE', 'SITE-EXCEPTION.md', 'ACKNOWLEDGEMENTS.md', 'src/design/schema.json', 'src/astro/modal.css', 'src/design/frame/header-fit.js', 'src/design/directives/LICENSE-lucide.txt', 'src/design/directives/LICENSE-tabler.txt'];
 
 const IMPORT = /(?:^|\n)\s*(?:import|export)\s[^;'"]*?from\s+['"]([^'"]+)['"]|(?:^|\n)\s*import\s+['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]/g;
 

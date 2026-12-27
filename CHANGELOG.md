@@ -25,8 +25,8 @@ Konzilo draws every component itself, and Konzilo Design is the tool that makes 
 - `konzilo-design check` says whether Konzilo takes the design in, and whether its values are those its choices give.
 - The presentation is written without a build, and its Details page has Konzilo's image contexts in place of a table for each component.
 - An address in the client's footer words is a link where Konzilo's own footer takes it: `https:`, `http:`, `mailto:`, `tel:`, a path from the site's root, or a fragment. A path without a slash first shows as typed.
+- A picture in a text opens large at a click in the preview and in the presentation, and a gallery steps from one to the next, as on a site.
 - Node.js 26 or later is needed, as for Konzilo.
-
 - **One button, Export,** opens a menu with Export design, Create presentation and Export for AI, each saying what it is for.
 
 ### Removed

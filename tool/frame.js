@@ -1,6 +1,8 @@
 // A page of the preview, in a frame of its own: the tool gives it the design's stylesheet and the page's HTML, which the
 // core has drawn, at every step of a control, and only what differs is touched. A picture set again is decoded again and
 // blinks, and a header built anew jumps.
+import { lightboxIn } from '/konzilo/lightbox.js';
+
 const root = document.documentElement;
 const stylesheet = document.getElementById('design');
 // The panel of the header this frame holds open, `menu` or `search`, where it is one of the Header page's.
@@ -61,6 +63,21 @@ function run() {
   }
   // It sees what comes and goes in a header, not an attribute that changes.
   window.konziloHeaderFit?.all();
+}
+
+// The script that opens a picture large reads a page once, as it is loaded. This frame turns from page to page, so it is
+// run in each, and what it listened for in the page before is let go.
+let turnedFrom;
+function openPictures() {
+  turnedFrom?.abort();
+  turnedFrom = new AbortController();
+  const { signal } = turnedFrom;
+  lightboxIn({
+    addEventListener: (type, listener) => document.addEventListener(type, listener, { signal }),
+    getElementById: (id) => document.getElementById(id),
+    querySelectorAll: (selector) => document.querySelectorAll(selector),
+    get activeElement() { return document.activeElement; },
+  });
 }
 
 const panel = () => document.getElementById(`konzilo-header-${held}`);
@@ -124,6 +141,7 @@ window.showDesign = (wanted) => {
     if (turned) document.body.replaceChildren(next);
     else followChildren(document.body, next);
     run();
+    if (turned) openPictures();
     if (held) hold();
   }
   if (turned) scrollTo({ top: 0, behavior: 'instant' });

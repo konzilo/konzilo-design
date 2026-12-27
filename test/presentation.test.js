@@ -171,6 +171,19 @@ test('a client opens it from a folder, turns its pages, sees each component as c
     await opening.waitForFunction(() => document.documentElement.dataset.pictures === 'off');
     assert.ok(await pictures() < withThem, 'the photos go');
 
+    // A picture opens large at a click, a gallery's at the one clicked.
+    await turnTo('media');
+    const media = await frame('picture');
+    const opener = media.locator('.kz-gallery .kz-lightbox-open').nth(1);
+    assert.equal(await opener.evaluate((button) => getComputedStyle(button).borderTopWidth), '0px', 'no frame of a button’s');
+    await opener.click();
+    await media.waitForFunction(() => {
+      const strip = document.querySelector('dialog.kz-lightbox[open] .kz-lightbox-strip');
+      return strip && Math.abs(strip.scrollLeft - strip.clientWidth) < 2;
+    });
+    await media.locator('dialog[open] .kz-modal-close').click();
+    await media.waitForFunction(() => !document.querySelector('dialog.kz-lightbox[open]'));
+
     // The type scale follows the window chosen.
     await turnTo('type-scale');
     const size = () => page.locator('[data-scale-style="display"]').evaluate((node) => parseFloat(getComputedStyle(node).fontSize));

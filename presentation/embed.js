@@ -6,7 +6,7 @@ import { fileOfDesign } from '../src/design-file/index.js';
 import { familyOf } from '../src/fonts/catalog.js';
 import { withStates } from '../src/samples/catalogue.js';
 import { shownOf } from '../src/samples/shown.js';
-import { DESIGN_FILES, LOGO_ADDRESSES, STYLES } from '../tool/drawing.js';
+import { DESIGN_FILES, LIGHTBOX, LOGO_ADDRESSES, STYLES } from '../tool/drawing.js';
 import { dataUri, inlineScript } from './inline.js';
 import { OWN_PICTURES_PATH, ownPictureUrls, readOwnPicture } from './own-pictures.js';
 
@@ -15,8 +15,8 @@ export const ADDRESS = / (?:src|poster)="((?:\/|design-logo:)[^"]+)"/g;
 export const withoutComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s*/g, '\n');
 /** Drawn HTML without the scripts the core gives by their addresses, which the one file has once instead. */
 export const withoutScripts = (html) => html.replace(/<script data-konzilo-polyfill[\s\S]*?<\/script>|<script type="module"[^>]*><\/script>/g, '');
-/** Those scripts. */
-export const frameScripts = () => Promise.all(['footer-fit.js', 'scroll-timeline-polyfill.js', 'scroll-state-polyfill.js'].map((name) => inlineScript(new URL(`../core/src/design/frame/${name}`, import.meta.url))));
+/** Those scripts, and the one that opens a picture large. */
+export const frameScripts = async () => [...await Promise.all(['footer-fit.js', 'scroll-timeline-polyfill.js', 'scroll-state-polyfill.js'].map((name) => inlineScript(new URL(`../core/src/design/frame/${name}`, import.meta.url)))), LIGHTBOX];
 
 /**
  * @param {{ inputs: object, project: object }} document
