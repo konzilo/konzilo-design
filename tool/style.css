@@ -165,11 +165,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .kept-dot { display: inline-block; vertical-align: 0.0625rem; }
 [data-kept] { position: relative; }
 [data-kept]::after { content: ""; position: absolute; inset-block-start: 0.3125rem; inset-inline-start: -0.6875rem; }
+:is(.slider, .face-row)[data-kept]::after { grid-row: 1 / 2; inset-block: 0; margin-block: auto; }
 button[data-kept]::after { inset-block-start: -0.1875rem; inset-inline-start: auto; inset-inline-end: -0.1875rem; box-shadow: 0 0 0 2px var(--kz-background); }
 .kept > p { margin: 0; max-width: 34rem; color: var(--kz-text-muted); }
-.kept ul { display: grid; gap: 0.75rem; max-height: 24rem; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.kept ul { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 .kept li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 0.125rem 0.75rem; }
-.kept li > :not(.plain) { grid-column: 1; overflow-wrap: anywhere; }
+.kept li > :not(.plain) { grid-column: 1; overflow-wrap: anywhere; font-variant-ligatures: none; }
 .kept li b { font-weight: 600; }
 .kept li .plain { grid-column: 2; grid-row: 1 / span 3; }
 .kept-value { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
@@ -246,7 +247,7 @@ button[data-kept]::after { inset-block-start: -0.1875rem; inset-inline-start: au
 .surface-tile { display: grid; gap: 0.5rem; padding: 1.125rem; border-radius: var(--kz-radius-card); }
 .surface-tile h3 { margin: 0; font-family: var(--kz-typeface-heading); font-size: var(--kz-type-heading-5-size); font-weight: var(--kz-type-heading-5-weight); line-height: 1.25; }
 .surface-tile p { margin: 0; font-size: var(--kz-type-small-size); line-height: 1.4; color: var(--kz-text-muted); }
-.surface-tile a { font-size: var(--kz-type-small-size); font-weight: 550; color: var(--kz-link); text-underline-offset: 0.2em; }
+.surface-tile > a { font-size: var(--kz-type-small-size); font-weight: 550; color: var(--kz-link); text-underline-offset: 0.2em; }
 /* The ratios wrap by the tile's width alone, each in room for the widest figure, so a change of colour or mode moves nothing. */
 .surface-fine { display: flex; flex-wrap: wrap; column-gap: 0.75em; margin: 0; color: var(--kz-text-muted); }
 .surface-fine b { flex-basis: 100%; font-weight: 600; color: var(--kz-text); }

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **The tool keeps what it cannot make.** A design's file can hold values and settings that no setting in the tool gives, such as a picture in the page's background or a shadow in two layers, written by hand or by another program. They were lost at the next save. Now the tool draws the design with them, and saves and exports them as they stand, with the pictures they lead to. It tells of them when the design opens and lists them last on the page **Start**, where each can be let go of. One goes when you change a setting it belongs to: that setting has a dot and its page says so beforehand, a notice says so afterwards, and Undo brings it back (konzilo/konzilo-design#86).
+- **The tool keeps what it cannot make.** A design's file can hold values and settings that no setting in the tool gives, such as a picture in the page's background or a shadow in two layers, written by hand or by another program. They were lost at the next save. Now the tool draws the design with them, and saves and exports them as they stand, with the pictures they lead to. It tells of them when the design opens and lists them on the page **Start**, where each can be let go of. One goes when you change a setting it belongs to: that setting has a dot and its page says so beforehand, a notice says so afterwards, and Undo brings it back (konzilo/konzilo-design#86).
 - `konzilo-design check` lists the values a design has of its own, and `konzilo-design resolve` keeps them and says which. The presentation has them among its details, and `DESIGN.md` in a section of their own, with their pictures in the archive.
 
 ### Changed
@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A value that differs from what the choices give, in a file from an earlier version of the tool, is kept, since nothing tells whether it was written there on purpose. If you change choices in such a file by hand, take the values they give out of it too, or let them go in the tool. A file that this version has saved needs neither.
 - `konzilo-design check` no longer fails for a design with values of its own: it lists them, and answers with status 0.
 - A design made from Konzilo's default design may be kept private, licensed on any terms or sold, but for the typefaces in it that are others'. `SITE-EXCEPTION.md` says so, and names the package `@konzilo/design`.
+
+### Fixed
+
+- On the tool's page of the colours, the button in the sample of each Surface has its own words' colour. It had the link's, which could not be read on it.
 
 ## [0.35.0] – 2026-12-27
 

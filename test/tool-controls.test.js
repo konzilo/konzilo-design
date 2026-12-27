@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { chromium, firefox, webkit } from 'playwright-core';
 import { openFile } from '../tool/design.js';
 import { startTool } from '../tool/server.js';
-import { derive } from '../src/generator/index.js';
+import { contrast, derive, rgbToHex } from '../src/generator/index.js';
 import { pageWidths, SKETCH_WINDOWS } from '../presentation/page-sketch.js';
 import { failContrastOn, failingColour } from './helpers/failing-contrast.js';
 import { writePlainDesign } from './helpers/plain-design.js';
@@ -274,6 +274,15 @@ test('the Surfaces stand where the colours are set, follow Light and Dark, and a
   assert.ok(light.every((figure) => /^\d+\.\d$/.test(figure)), light.join(' '));
   const background = () => page.locator('[data-surface-case="page"] .surface-tile').evaluate((node) => getComputedStyle(node).backgroundColor);
   const lightBackground = await background();
+  // The words of the button on each are the button's, and not the link's beside it, once its colours have come to rest.
+  await page.waitForFunction(() => [...document.querySelectorAll('.surface-tile .kz-action')].every((button) => !button.getAnimations().length));
+  for (const [surface, ...colours] of await page.locator('.surface-tile').evaluateAll((tiles) => tiles.map((tile) => {
+    const { color, backgroundColor } = getComputedStyle(tile.querySelector('.kz-action'));
+    return [tile.dataset.konziloSurface, color, backgroundColor];
+  }))) {
+    const [words, ground] = colours.map((colour) => rgbToHex(colour.match(/[\d.]+/g).slice(0, 3).map((part) => part / 255)));
+    assert.ok(contrast(words, ground) >= 4.5, `${surface}: ${words} on ${ground}`);
+  }
   await page.locator('[data-mode="dark"]').first().click();
   assert.notDeepEqual(await figures(), light, 'the ratios of the mode shown');
   assert.notEqual(await background(), lightBackground);
