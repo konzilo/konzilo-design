@@ -87,10 +87,11 @@ function why(key, label, copy) {
   return `<div class="why"><span class="why-head ui"><b>${escapeHtml(label)}</b><span>The client reads this here, as it stands</span></span>
     <textarea data-path="project.explanations.${key}" aria-label="${escapeHtml(label)}" placeholder="${escapeHtml(copy['motivation.label'])}" ${tip('Optional. It appears in the presentation. Blank lines make paragraphs.')}></textarea></div>`;
 }
+// Under each page's heading, what the design has of its own that belongs to a setting there (app.js).
 function head(id, copy, { lead = true, fixed = false, text = copy[`${id}.lead`] } = {}) {
   return `<header class="page-head ${fixed ? 'fixed' : ''}"><h1>${escapeHtml(copy[`${id}.title`])}</h1>${
     lead && text ? `<p class="page-lead">${escapeHtml(text)}</p>` : ''
-  }</header>`;
+  }</header><p class="kept-note ui" data-kept-note hidden></p>`;
 }
 function next(id, copy) {
   const following = PAGES[PAGES.indexOf(id) + 1];
@@ -114,6 +115,15 @@ const PICTURE_TILES = [
 // The client's own menu, call to action and footer, which the preview and the presentation show in place of the samples.
 // Each field takes words, which the design file keeps as what they come to (logic.js), and its grey text is what shows
 // while it is empty: the sample, which also shows how to write it.
+const keptList = () => `<section class="setting kept ui" data-kept-list hidden aria-labelledby="kept-name"><h2 class="why-head ui"><b id="kept-name">Kept as they stand</b><span>In the design’s file, and given by no setting</span></h2>
+      <p>They are drawn, saved and exported as they are. One goes when you change a setting it belongs to, and Undo brings it back. The figures beside the settings, such as a contrast, are reckoned without them.</p>
+      <ul data-kept-rows></ul>
+      <button class="link-button" type="button" data-let-go-all ${tip('Have the settings give all of these. Undo brings them back.')}>Let them all go</button></section>`;
+/** What the design keeps, a row for each: `{ name, value, pages }`, the pages of the settings it belongs to. */
+export const keptRows = (rows, copy) => rows.map(({ name, value, pages }) => `<li><b class="figures">${escapeHtml(name)}</b>
+    <span class="kept-value figures" title="${escapeHtml(value)}">${escapeHtml(value)}</span>
+    <span class="kept-of">${pages.length ? `Belongs to ${pages.map(({ page, role }) => `<button class="link-button" type="button" data-go="${page}" ${role ? `data-go-role="${role}"` : ''}>${escapeHtml(pageName(page, copy))}</button>`).join(', ')}` : 'Belongs to no setting'}</span>
+    <button class="plain" type="button" data-let-go="${escapeHtml(name)}" aria-label="Let go of ${escapeHtml(name)}" ${tipOnce('let-go', 'Have the settings give this. Undo brings it back.')}>Let go</button></li>`).join('');
 const sampleTree = (entries) => entries.map(({ title, description, items }) => ({ label: title, ...(description && { description }), ...(items && { items: sampleTree(items) }) }));
 const MENU_HELP = 'The client’s menu, one item a line. A line set in under another, by spaces or a tab, is its child: the top level is the link menu and the large menu’s headings, and the next level the links under each. A dash with a space on each side begins an item’s short description, as in Compact series - For where space is short. Bullets and numbers count as setting in, so an outline or a site map pasted from a document or a site keeps its levels. Left empty, the sample menu shows, as in grey here.';
 // A text cell's words may hold links, in the one piece of Markdown they take (src/samples/links.js).
@@ -189,6 +199,7 @@ function start(copy) {
       <textarea data-path="project.introduction" aria-label="Introduction" placeholder="${escapeHtml(copy['start.how'])}" ${tip('Optional introduction on the first page of the presentation. Blank lines make paragraphs.')}></textarea></div>
     <div class="why"><span class="why-head ui"><b>Design brief</b><span>For the designers and AI agents, not the client</span></span>
       <textarea data-path="project.brief" aria-label="Design brief" placeholder="Who the site is for and how it should feel." ${tip('Optional. It opens the file exported for AI agents, and it is what most decides what they make. It is not shown in the presentation.')}></textarea></div>
+    ${keptList()}
     ${next('start', copy)}`;
 }
 

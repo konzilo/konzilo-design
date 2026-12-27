@@ -1,6 +1,9 @@
 import { derive, hexToOklch, oklchToHex, contrast, fitRolesToFaces, nearestWeight, RANK_KINDS, SURFACE_INPUTS } from '/src/generator/index.js';
+import { settingsBehind } from '/src/generator/behind.js';
 import { SYSTEM_MONOSPACE, SYSTEM_SANS } from '/src/generator/defaults.js';
 import { rem } from '/src/generator/fluid.js';
+import { keptAt, keptNames, stillKept, withoutKept } from '/src/generator/kept.js';
+import { madeOf } from '/src/generator/made.js';
 import { faceOf } from '/src/fonts/catalog.js';
 import {
   absoluteSteps,
@@ -24,6 +27,7 @@ import {
   lineWidth,
   placeLabels,
   DESIGN_IMAGES,
+  documentIn,
   imagesOf,
   withoutSavedImages,
   parseOwn,
@@ -36,7 +40,7 @@ import {
   DIVIDER,
 } from './logic.js';
 import { capture, thaw, createHistory, historyAction, isSlider, isTextField, TYPING_PAUSE } from './history.js';
-import { CHAPTERS, PAGES, MOVED_PAGES, ROLES, SECONDARY_JOBS, STEP_ROWS, SCALE_ROWS, axesMarkup, documentMarkup, faceChoices, fileWords, ownFaces, pageName, tip, tipOnce, takeTips, escapeHtml } from './pages.js';
+import { CHAPTERS, PAGES, MOVED_PAGES, ROLES, SECONDARY_JOBS, STEP_ROWS, SCALE_ROWS, axesMarkup, documentMarkup, faceChoices, fileWords, keptRows, ownFaces, pageName, tip, tipOnce, takeTips, escapeHtml } from './pages.js';
 import { setupPreview, paint, measure, followPage } from './preview.js';
 import { linkMarkdown } from '/src/samples/links.js';
 import { setupTooltips } from '/tool/tooltips.js';
@@ -84,7 +88,7 @@ const data = await fetch('/api/state').then((response) => response.json());
 const copy = data.copy;
 // The design file as this window last read or wrote it, which each save says it builds on.
 let revision = data.revision;
-let model = { inputs: data.inputs, project: data.project };
+let model = documentIn(data);
 const STORE = 'konzilo-tool-ui';
 const saved = (() => {
   try {
@@ -198,6 +202,7 @@ function goTo(page) {
   renderPageRow();
   scroller().scrollTop = 0;
   followPage(page, true);
+  writeKept();
   remember();
   share();
 }
@@ -592,9 +597,13 @@ function closeNotice() {
 }
 // What whoever opens the design should know, after `words`: an image that is not beside its file, and a file from before
 // the tool wrote Konzilo's format, which its next save brings forward.
-function showOpened({ notes = [], brought }, words) {
-  const told = [words, brought && 'This design is of an older format. It opens with all its choices, and the first change saves it in the format of this version, with a backup of the file as it was.', ...notes].filter(Boolean);
-  if (told.length && !inPreviewWindow) showNotice(told.join(' '));
+function showOpened({ notes = [], brought, kept }, words) {
+  const own = keptNames(kept).length;
+  const told = [
+    words, brought && 'This design is of an older format. It opens with all its choices, and the first change saves it in the format of this version, with a backup of the file as it was.', ...notes,
+    own && `The design has ${own === 1 ? 'a value' : `${own} values`} of its own, which no setting gives. The tool keeps ${own === 1 ? 'it' : 'them'} as ${own === 1 ? 'it stands' : 'they stand'}.`,
+  ].filter(Boolean);
+  if (told.length && !inPreviewWindow) showNotice(told.join(' '), null, own ? [[own === 1 ? 'See it' : 'See them', 'Go to the list of what the design keeps, on the page Start.', showKept]] : []);
 }
 // Only what changed is set again: colours change the drawn people, and must not touch the photos.
 function writePictures(resolved) {
@@ -609,6 +618,7 @@ function sync() {
   let failure = '';
   try {
     current = derive(model.inputs);
+    settleKept();
     failure = contrastError(current['contrast-check']);
   } catch (error) {
     failure = error.message;
@@ -618,7 +628,7 @@ function sync() {
   if (valid) {
     if (notice.dataset.kind === 'contrast') closeNotice();
     presentation.disabled = generating;
-    good = { inputs: structuredClone(model.inputs), resolved: current };
+    good = { inputs: structuredClone(model.inputs), kept: model.kept, resolved: current };
   } else {
     presentation.disabled = true;
     setStatus('error', 'Not saved');
@@ -1041,6 +1051,7 @@ function renderAxes() {
   axesFace = key;
   host.innerHTML = axesMarkup(face);
   document.body.insertAdjacentHTML('beforeend', takeTips());
+  writeKept();
 }
 function writeAxes(resolved) {
   const host = form.querySelector('[data-axes]');
@@ -1117,8 +1128,13 @@ function closeStep() {
   if (!openStep) return;
   const place = openStep;
   openStep = null;
+  const { kept } = designHistory.present;
   if (designHistory.record(capture(model, designHistory.present), place)) sliderState.set(designHistory.present, structuredClone(lch));
   writeHistoryButtons();
+  const gone = keptNames(kept).filter((name) => !keptNames(model.kept).includes(name));
+  if (!gone.length) return;
+  writeKept();
+  tellGone(gone);
 }
 // What is in the hand closes when it is let go, what is being typed when it pauses, and the rest at once.
 function closeWhenDone() {
@@ -1129,6 +1145,7 @@ function noteChange() {
   if (!openStep) {
     openStep = { page: ui.page, role: ui.role, scroll: scroller().scrollTop };
     writeHistoryButtons();
+    if (notice.dataset.kind === 'gone') closeNotice();
   }
   closeWhenDone();
 }
@@ -1153,8 +1170,10 @@ function moveThroughHistory(action) {
   // So that choosing the same file again counts as a change.
   for (const input of form.querySelectorAll('[data-logo]')) input.value = '';
   ui.touched = null;
+  if (notice.dataset.kind === 'gone') closeNotice();
   writeForm();
   show();
+  writeKept();
   goTo(step.place.page);
   if (step.place.page === 'main-typeface' && step.place.role !== ui.role) {
     ui.role = step.place.role;
@@ -1205,6 +1224,110 @@ window.addEventListener('blur', () => {
 });
 undoButton.addEventListener('click', () => moveThroughHistory('undo'));
 redoButton.addEventListener('click', () => moveThroughHistory('redo'));
+
+/* ---- What the design keeps of its own, that no setting gives (src/generator/kept.js): listed on Start, told of on the page of a setting it belongs to, and let go of with that setting. ---- */
+// What the last step's choices gave, which a change is held against.
+let lastGiven = { state: null, made: null };
+const namesFace = (kept, name, faces) => name.startsWith('--kz-typeface-') && faces.includes(faceOf(keptAt(kept, name), faces));
+// A value goes as soon as what its settings give is another than at the last step, and is back where they give that again
+// before the step is closed. A typeface that is taken out of the design takes the values that name it along.
+function settleKept() {
+  const { present } = designHistory;
+  if (inPreviewWindow || !present.kept) return;
+  if (lastGiven.state !== present) lastGiven = { state: present, made: madeOf(derive(present.inputs)) };
+  const here = (model.project.typefaces ?? []).map(({ family }) => family);
+  const faces = (present.project.typefaces ?? []).filter(({ family }) => !here.includes(family));
+  const kept = withoutKept(stillKept(present.kept, lastGiven.made, madeOf(current)), (name) => namesFace(present.kept, name, faces));
+  if (kept) model.kept = kept;
+  else delete model.kept;
+}
+function letGoOf(goes) {
+  closeStep();
+  const kept = withoutKept(model.kept, goes);
+  if (kept) model.kept = kept;
+  else delete model.kept;
+  noteChange();
+  closeStep();
+  show();
+}
+const listed = (names) => (names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more values` : names.join(', ').replace(/, ([^,]+)$/, ' and $1'));
+function tellGone(names) {
+  // What stops a save, or asks something, is not written over.
+  if (!notice.hidden && ![undefined, 'gone'].includes(notice.dataset.kind)) return;
+  showNotice(`The design no longer keeps ${listed(names)}. What the settings give stands there now.`, null, [['Undo', 'Take the last change back, and have what the design kept again.', () => moveThroughHistory('undo')]]);
+  notice.dataset.kind = 'gone';
+}
+function showKept() {
+  goTo('start');
+  form.querySelector('[data-kept-list]').scrollIntoView({ block: 'start' });
+}
+// The settings a control changes, as settingsBehind() names them.
+const SETTERS = ['[data-path^="inputs."]', '[data-path^="lch."]', '[data-path="shadow-direction"]', '[data-hex]', '[data-font]', '[data-other]', 'select[data-ratio]', '[data-line-base]', '[data-line-px]', '[data-arrow]', '[data-axis]', '[data-axis-reset]', '[data-set]', '[data-step]', '[data-flag]', '[data-pick]', '[data-target]', '[data-add-colour]', '[data-remove-colour]', '[data-remove-face]'].join();
+const AXIS_SETTINGS = { wght: 'weight', spacing: 'letter-spacing', 'line-height': 'line-height-shift' };
+function settingsOf({ dataset }) {
+  const path = dataset.path ?? dataset.flag ?? dataset.pick;
+  const colour = dataset.hex ?? dataset.removeColour ?? /^lch\.(\w+)/.exec(path)?.[1];
+  const face = dataset.font ?? dataset.other;
+  const axis = dataset.axis ?? dataset.axisReset;
+  const width = dataset.linePx ?? dataset.arrow;
+  if (path === 'shadow-direction') return ['shadow.angle'];
+  if (colour) return [`brand-colors.${colour}`, ...(dataset.removeColour ? ['brand-colors.tertiary'] : [])];
+  if (dataset.addColour !== undefined) return [`brand-colors.${model.inputs['brand-colors'].secondary ? 'tertiary' : 'secondary'}`];
+  if (face) return [`typefaces.${face}`, ...(face === 'heading-1' ? ['type.heading-1-role'] : face === 'label' ? ['type.label'] : [])];
+  if (width) return width === 'view' ? [] : [`type.breakpoints.${width}`];
+  if (dataset.ratio || dataset.lineBase) return [`type.ratio.${dataset.ratio ?? dataset.lineBase}`];
+  if (axis) return [`type.roles.${ui.role}.${AXIS_SETTINGS[axis] ?? 'axes'}`];
+  if (dataset.set) return [`type.roles.${ui.role}.features`];
+  if (dataset.step) return [`type.steps.${dataset.step}`];
+  if (dataset.target) return [`shadow.targets.${dataset.target}`];
+  return [path.replace(/^inputs\./, '')];
+}
+const within = (setting, group) => setting === group || setting.startsWith(`${group}.`);
+// Whether anything is marked, so that a design that keeps nothing is not looked through at each change.
+let marked = false;
+function writeKept() {
+  const names = keptNames(model.kept);
+  if (inPreviewWindow || (!names.length && !marked)) return;
+  marked = names.length > 0;
+  const behind = new Map(names.map((name) => [name, settingsBehind(name)]));
+  const pages = new Map(names.map((name) => [name, new Map()]));
+  for (const control of form.querySelectorAll(SETTERS)) {
+    const { page } = control.closest('[data-page]').dataset;
+    const face = (model.project.typefaces ?? []).filter(({ family }) => family === control.dataset.removeFace);
+    const settings = face.length ? [] : settingsOf(control);
+    const held = names.filter((name) => (face.length ? namesFace(model.kept, name, face) : behind.get(name).some((group) => settings.some((setting) => within(setting, group)))));
+    for (const name of held) pages.get(name).set(page, { page });
+    // The mark stands beside the words of the control, which some have in a row of their own.
+    (control.closest('label, .face-row, .line-stack, .stepper') ?? control).toggleAttribute('data-kept', held.length > 0);
+    const about = (control.getAttribute('aria-describedby') ?? '').split(' ').filter((id) => id && id !== 'kept-mark');
+    if (held.length) about.push('kept-mark');
+    if (about.length) control.setAttribute('aria-describedby', about.join(' '));
+    else control.removeAttribute('aria-describedby');
+  }
+  // The settings of a text are shown for one kind of it at a time.
+  for (const name of names) {
+    const role = behind.get(name).map((group) => /^type\.roles\.([a-z0-9-]+)/.exec(group)?.[1]).find(Boolean);
+    if (role) pages.get(name).set('main-typeface', { page: 'main-typeface', role });
+  }
+  writeKeptNotes(pages);
+  const list = form.querySelector('[data-kept-list]');
+  list.hidden = !names.length;
+  list.querySelector('[data-kept-rows]').innerHTML = keptRows(names.map((name) => ({ name, value: String(keptAt(model.kept, name)), pages: [...pages.get(name).values()] })), copy);
+  document.body.insertAdjacentHTML('beforeend', takeTips());
+}
+function writeKeptNotes(pages) {
+  for (const note of form.querySelectorAll('[data-kept-note]')) {
+    const { page } = note.closest('[data-page]').dataset;
+    const names = [...pages].filter(([, on]) => on.has(page)).map(([name]) => name);
+    const here = page === ui.page && !note.hidden;
+    // On the page in view the note keeps its room, so that a value let go of moves nothing under the hand.
+    note.style.minHeight = here ? `${note.offsetHeight / rootSize()}rem` : '';
+    note.hidden = !names.length && !here;
+    note.replaceChildren();
+    if (names.length) note.append(`The design keeps ${listed(names)} as its file has ${names.length === 1 ? 'it' : 'them'}. Changing a setting with this mark `, Object.assign(document.createElement('i'), { className: 'kept-dot' }), ` lets ${names.length === 1 ? 'it' : 'those that belong to it'} go, and Undo brings ${names.length === 1 ? 'it' : 'them'} back.`);
+    else if (here) note.append('What the design kept here has gone, since the settings now give something else. Undo brings it back.');
+  }
+}
 
 /* ---- The form. ---- */
 const END_OF = { 'inputs.type.ratio.min': 'narrow', 'inputs.type.body-size.min': 'narrow', 'inputs.type.ratio.max': 'wide', 'inputs.type.body-size.max': 'wide' };
@@ -1464,7 +1587,18 @@ form.addEventListener('input', (event) => {
 form.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
+  if (button.dataset.goRole) {
+    ui.role = button.dataset.goRole;
+    showRole();
+  }
   if (button.dataset.go) return goTo(button.dataset.go);
+  if (button.dataset.letGo || button.hasAttribute('data-let-go-all')) {
+    const place = [...form.querySelectorAll('[data-let-go]')].indexOf(button);
+    letGoOf((name) => !button.dataset.letGo || name === button.dataset.letGo);
+    // The row is gone, so the focus goes to the one after it, or else to what brings it back.
+    const left = form.querySelectorAll('[data-let-go]');
+    return (left[Math.min(Math.max(place, 0), left.length - 1)] ?? undoButton).focus({ preventScroll: true });
+  }
   if (button.dataset.roleTab) {
     ui.role = button.dataset.roleTab;
     showRole();
@@ -1811,7 +1945,7 @@ function adopt(state, words) {
   saveTimer = null;
   unsent = false;
   closeStep();
-  model = { inputs: state.inputs, project: state.project };
+  model = documentIn(state);
   revision = state.revision;
   data.token = state.token;
   savedImages = imagesOf(state.project);
@@ -1820,6 +1954,7 @@ function adopt(state, words) {
   ui.touched = null;
   writeForm();
   designHistory.reset(capture(model));
+  writeKept();
   writeHistoryButtons();
   setUi({ own: state.pictures });
   if (valid) setSaved();
@@ -1931,6 +2066,7 @@ if (!inPreviewWindow) {
   for (const tab of form.querySelectorAll('[data-role-tab]')) tab.setAttribute('aria-pressed', String(tab.dataset.roleTab === ui.role));
   setSaved();
   writePlace();
+  writeKept();
   showOpened(data);
 } else {
   document.body.insertAdjacentHTML('beforeend', takeTips());

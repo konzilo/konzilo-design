@@ -230,14 +230,15 @@ function writeEnds() {
 }
 /**
  * Shows a design.
- * @param {{ inputs: object, project: object, resolved: object }} document With `resolved`, all that its choices give.
+ * @param {{ inputs: object, project: object, kept?: object, resolved: object }} document With `resolved`, all that its
+ *   choices give.
  */
-export function paint({ inputs, project, resolved }, ui) {
+export function paint({ inputs, project, kept, resolved }, ui) {
   // As it is now, since the drawing may wait for the one before it. The logos stay here, and are put in what comes back.
   const { logo, 'logo-dark': dark, icon, ...rest } = project;
   design = {
     resolved, ui,
-    asked: structuredClone({ inputs, project: rest, logos: [...(logo ? ['logo'] : []), ...(dark ? ['logo-dark'] : [])] }),
+    asked: structuredClone({ inputs, project: rest, kept, logos: [...(logo ? ['logo'] : []), ...(dark ? ['logo-dark'] : [])] }),
     logos: { ...(logo && { 'design-logo:light': logo }), ...(dark && { 'design-logo:dark': dark }) },
   };
   writeEnds();
