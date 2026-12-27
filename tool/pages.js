@@ -385,10 +385,6 @@ function mainTypeface(copy) {
     <div class="segments role-tabs ui" role="group" aria-label="Which text to set">${ROLES.map(([role, name, help]) => `<button type="button" data-role-tab="${role}" ${tip(help)}>${escapeHtml(name)}</button>`).join('')}</div>
     <div class="face-rows">${ROLES.map(([role, name, help]) => faceRow(role, name, help)).join('')}</div>
     <div class="axes" data-axes></div>
-    <section class="own-faces ui" aria-labelledby="own-faces"><h2 id="own-faces">Your own typefaces</h2>
-      <ul data-own-faces></ul>
-      <p>WOFF2 files that you have a licence for. They stay on this computer, and go into what you export only where the design uses them.</p>
-      <button type="button" class="plain" data-add-face>Add a typeface…</button></section>
     <div class="fields" data-role-row="heading-1" hidden>
       ${choice('First heading colour', 'inputs.type.heading-1-color', [['text', 'Text'], ['accent', 'Accent']], 'First headings use the Surface’s text or accent role, so they follow the checked context on every background.')}
     </div>
@@ -397,6 +393,10 @@ function mainTypeface(copy) {
       <div class="specimen-letters"><p>${escapeHtml(copy['type.characters'])}</p></div>
       <div class="specimen-weights"><span style="font-weight: 400">Regular</span><span style="font-weight: 600">Semibold</span><span style="font-style: italic">Italic</span></div>
     </div>
+    <section class="own-faces ui" aria-labelledby="own-faces"><h2 id="own-faces">Your own typefaces</h2>
+      <ul data-own-faces></ul>
+      <p>WOFF2 files that you have a licence for. They stay on this computer, and go into what you export only where the design uses them.</p>
+      <button type="button" class="plain" data-add-face>Add a typeface…</button></section>
     ${why('typefaces', 'Why these typefaces', copy)}${next('main-typeface', copy)}`;
 }
 // One breakpoint's name and base, above its arrow on the line.
