@@ -69,6 +69,13 @@ test('a saved design opened again has its choices, its logos read from beside it
   assert.deepEqual(opened.notes, []);
 });
 
+test('a picture in a value, which no choice in the tool gives, is told before a save leaves it out', async () => {
+  const { design } = savedDesign({ inputs: inputs(), project: { name: 'A name' } });
+  design.values['--kz-page-fill-light'] = 'url("pictures/grain.svg") #fff';
+  const { notes } = await openDesign(Buffer.from(JSON.stringify(design)), () => Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'));
+  assert.deepEqual(notes, ['The picture pictures/grain.svg stands in a value that the tool has no choice for. The design is shown without it, and saved without it at the next change.']);
+});
+
 test('a logo gone from beside the design is told, and the design opens without it', async () => {
   const { text, files } = savedDesign(chosen());
   const { project, notes } = await openDesign(Buffer.from(text), (path) => (path === 'logo.svg' ? null : files.get(path)));

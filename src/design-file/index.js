@@ -5,7 +5,7 @@
 // image or a typeface back too.
 import { readFileSync } from 'node:fs';
 import { checkDesign } from '../../core/src/design/index.js';
-import { DESIGN_FILE, designText, inOrder } from '../../core/src/design/files.js';
+import { DESIGN_FILE, designText, inOrder, picturesIn } from '../../core/src/design/files.js';
 import { Refused } from '../../core/src/design/refused.js';
 import { broughtForward, isNewer, namesRelease, runningRelease } from '../../core/src/design/steps.js';
 import { DEFAULT_DESIGN, wholeDesign } from '../../core/src/design/whole.js';
@@ -293,6 +293,8 @@ export async function openDesign(bytes, beside = () => null) {
   const { inputs, project } = choicesOf(design);
   const own = await ownTypefaces(design.assets?.typefaces ?? [], inputs.typefaces, beside);
   const { placed, notes } = own;
+  // The tool makes every value from its choices, and none of them gives a picture.
+  for (const path of picturesIn(design.values ?? {})) notes.push(`The picture ${path} stands in a value that the tool has no choice for. The design is shown without it, and saved without it at the next change.`);
   const images = {};
   for (const [name, words] of Object.entries(IMAGES)) {
     const path = design.assets?.[name];

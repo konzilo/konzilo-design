@@ -57,7 +57,8 @@ test('a typeface is added with its licence, drawn in the preview, exported, and 
 
     // It is chosen where it was asked for, with its axes, and the preview has fetched it and is drawn in it.
     assert.equal(await main.locator('option:checked').textContent(), 'Own Grotesk');
-    assert.deepEqual(await page.locator('[data-axes] [data-axis]').evaluateAll((all) => all.map((one) => one.dataset.axis)), ['wght', 'wdth', 'line-height', 'spacing']);
+    assert.deepEqual(await page.locator('[data-axes] [data-axis]').evaluateAll((all) => all.map((one) => one.dataset.axis)), ['wght', 'wdth', 'spacing', 'line-height']);
+    assert.equal(await page.locator('[data-axes] [data-axis="wdth"]').inputValue(), '100', 'the width a page has without a setting');
     assert.match(await page.locator('[data-own-faces] li').innerText(), /Own Grotesk[^]*Weight 200–900 · Width 75–125 % · Italic/);
     await page.waitForFunction(async () => {
       const preview = document.getElementById('preview').contentDocument;

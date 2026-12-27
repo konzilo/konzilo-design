@@ -343,7 +343,7 @@ const ownFaceWords = ({ axes, weights, fonts, sets }) => sentence([
   fonts.some(({ italic }) => italic) ? 'Italic' : 'No italic', sets.length && `${sets.length} alternate letter${sets.length === 1 ? '' : 's'}`,
 ]);
 /** The design's own typefaces, listed. */
-export const ownFaces = (faces) => faces.map((face) => `<li><b>${escapeHtml(face.family)}</b><span>${escapeHtml(ownFaceWords(face))}</span><button type="button" class="plain" data-remove-face="${escapeHtml(face.family)}" aria-label="Remove ${escapeHtml(face.family)}">Remove</button></li>`).join('');
+export const ownFaces = (faces) => faces.map((face) => `<li><b>${escapeHtml(face.family)}</b><span>${escapeHtml(ownFaceWords(face))}</span><button type="button" class="plain" data-remove-face="${escapeHtml(face.family)}" aria-label="Remove ${escapeHtml(face.family)}" ${tipOnce('remove-face', 'Take the typeface out of the design. Each text set in it follows another again. Undo brings it back.')}>Remove</button></li>`).join('');
 // Each description is written once, so moving between roles or chapters leaves no tooltips behind.
 const once = new Map();
 export const tipOnce = (key, text) => {
@@ -396,7 +396,7 @@ function mainTypeface(copy) {
     <section class="own-faces ui" aria-labelledby="own-faces"><h2 id="own-faces">Your own typefaces</h2>
       <ul data-own-faces></ul>
       <p>WOFF2 files that you have a licence for. They stay on this computer, and go into what you export only where the design uses them.</p>
-      <button type="button" class="plain" data-add-face>Add a typeface…</button></section>
+      <button type="button" class="plain" data-add-face ${tip('Add a typeface from its WOFF2 files, with its licence. It is then chosen for the text shown above, and stands first in every list of typefaces.')}>Add a typeface…</button></section>
     ${why('typefaces', 'Why these typefaces', copy)}${next('main-typeface', copy)}`;
 }
 // One breakpoint's name and base, above its arrow on the line.

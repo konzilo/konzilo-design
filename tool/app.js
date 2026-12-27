@@ -852,6 +852,7 @@ function writeOwnFaces() {
   if (now === facesWritten) return;
   facesWritten = now;
   form.querySelector('[data-own-faces]').innerHTML = ownFaces(own);
+  document.body.insertAdjacentHTML('beforeend', takeTips());
   for (const select of form.querySelectorAll('[data-font]')) select.innerHTML = faceChoices(select.dataset.font, own);
 }
 function removeFace(family) {
@@ -1052,7 +1053,8 @@ function writeAxes(resolved) {
     if (tag === 'wght') return recipe.weight;
     if (tag === 'spacing') return recipe['letter-spacing'];
     if (tag === 'line-height') return shiftOf(ui.role);
-    if (tag === 'wdth') return recipe.stretch ?? face.axes.wdth[1];
+    // Without a setting a page has the normal width, 100 per cent, or the nearest the typeface has, whatever its file starts from.
+    if (tag === 'wdth') return recipe.stretch ?? Math.min(face.axes.wdth[2], Math.max(face.axes.wdth[0], 100));
     return recipe.variation?.[tag] ?? (tag === 'opsz' ? recipe.size.max : face.axes[tag][1]);
   };
   for (const control of host.querySelectorAll('[data-axis]')) {

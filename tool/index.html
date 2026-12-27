@@ -112,8 +112,10 @@
         <p class="ui">Until the typeface has come, a page shows the visitor’s own of the same kind.</p>
         <label class="field ui">Licence<textarea class="own-field" id="face-licence" spellcheck="false" placeholder="Paste its words, or choose its file"></textarea></label>
         <div><button class="plain" type="button" id="face-licence-choose">Choose the licence’s file…</button><input id="face-licence-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden></div>
-        <p class="ask-fault ui" role="alert" hidden></p>
-        <div class="ask-actions"><button class="plain" type="button" id="face-cancel">Cancel</button><button class="primary" type="submit" id="face-add">Add</button></div>
+        <div class="ask-end">
+          <p class="ask-fault ui" role="alert" hidden></p>
+          <div class="ask-actions"><button class="plain" type="button" id="face-cancel">Cancel</button><button class="primary" type="submit" id="face-add">Add</button></div>
+        </div>
       </form>
     </dialog>
     <script type="module" src="/tool/app.js"></script>
