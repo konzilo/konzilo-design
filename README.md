@@ -29,14 +29,22 @@ presentation made from the same design.
 ## Install
 
 ```sh
-git clone git@github.com:konzilo/konzilo-design.git
-cd konzilo-design
-npm ci
+npx @konzilo/design
 ```
 
-The commands are in `bin/`, and each runs from any folder. The one that holds the others is
-`bin/konzilo-design.js`, which the package installs as `konzilo-design`; that is how the text below
-writes it.
+opens the tool, with nothing but Node.js on your computer. Each release is published on npm after it
+stands on GitHub. Where npm does not have it yet, or to work on the tool itself, take it from its
+repository:
+
+```sh
+git clone https://github.com/konzilo/konzilo-design.git
+cd konzilo-design
+npm ci
+node bin/konzilo-design.js
+```
+
+Either way the command is `konzilo-design`, and that is how the text below writes it: put
+`npx @konzilo/design` or `node bin/konzilo-design.js` in its place. It runs from any folder.
 
 ## Quick start
 

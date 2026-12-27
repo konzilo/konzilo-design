@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.35.0] – 2026-12-27
+
 Konzilo draws every component itself, and Konzilo Design is the tool that makes a design for it. The package is named `@konzilo/design`.
 
 ### Added
@@ -16,6 +18,7 @@ Konzilo draws every component itself, and Konzilo Design is the tool that makes 
 - **A typeface of your own.** **Add a typeface…** takes the WOFF2 files you have, variable or one for each weight, with the italics, a name and the licence. The tool shows the weights, the axes and the features it finds, and every role can be set in the typeface as in the library's. The files lie in `typefaces/` beside the design, and go with their licence into the zip for a site, the presentation and the export for AI agents where the design uses them. A file that is no WOFF2 file, and a typeface without its licence, are refused in plain words (konzilo/konzilo-design#84).
 - **An icon** in the design, beside the logos: what a browser's tab shows.
 - `konzilo-design` alone opens the tool, and so does `konzilo-design <design>`. `konzilo-design --version` says the tool's version and the Konzilo release it makes designs for.
+- **`npx @konzilo/design`** opens the tool with nothing but Node.js, once npm has the release: a workflow publishes each release there after it stands on GitHub (konzilo/konzilo-design#85).
 
 ### Changed
 

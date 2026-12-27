@@ -1,8 +1,7 @@
 {
   "name": "@konzilo/design",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "description": "The tool in which a design for Konzilo is made: from a few choices, a checked design with its colours, typefaces and layout, shown on Konzilo's own components, with a presentation and a DESIGN.md.",
-  "private": true,
   "license": "AGPL-3.0-or-later",
   "author": "Kntnt Sweden AB",
   "homepage": "https://github.com/konzilo/konzilo-design#readme",
@@ -38,11 +37,14 @@
     "src",
     "tool"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     "./package.json": "./package.json"
   },
   "devDependencies": {
-    "@konzilo/core": "file:../scratch/designer/pack-8/konzilo-core-0.45.0.tgz",
+    "@konzilo/core": "https://github.com/konzilo/konzilo/releases/download/v0.45.0/konzilo-core-0.45.0.tgz",
     "css-tree": "3.2.1",
     "playwright-core": "1.64.1"
   },
