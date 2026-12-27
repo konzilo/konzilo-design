@@ -22,6 +22,22 @@ test('the stylesheet of the preview is the core\'s, whole and unchanged', async 
   assert.match(css, /url\("\/design-files\/konzilo-default\/typefaces\/MonaSans-VF\.woff2"\)/);
 });
 
+test('the window wears what the choices give, and its samples what the design has besides', async () => {
+  const drawing = createDrawing({ copy });
+  const plain = await drawing.draw({ ...defaultDocument, pages: [] });
+  assert.equal(plain.window, undefined, 'the same as the design’s own');
+  const kept = { values: { '--kz-page-background-light': '#222222', '--kz-duration-feedback': '900ms' }, away: [] };
+  const { css, window, has } = await drawing.draw({ ...defaultDocument, kept, pages: [], has: plain.has });
+  assert.match(css, /:root \{\n[^}]*--kz-page-background-light: #222222;/);
+  assert.ok(window.startsWith(plain.css));
+  const samples = window.slice(plain.css.length);
+  assert.match(samples, /\[data-sample\] \{\n[^}]*--kz-page-background-light: #222222;/);
+  // A time would hold there against a visitor's wish for less motion, which is kept at the root.
+  assert.doesNotMatch(samples, /:root|--kz-duration-/);
+  const again = await drawing.draw({ ...defaultDocument, kept, pages: [], has });
+  assert.deepEqual([again.css, again.window], [undefined, undefined]);
+});
+
 test('a component is drawn in the preview as the core draws it, byte for byte', async () => {
   const { html } = await createDrawing({ copy }).draw({ ...defaultDocument, pages: ['text'] });
   for (const id of ['quote', 'table']) {

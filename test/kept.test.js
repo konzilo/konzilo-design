@@ -13,7 +13,7 @@ import { absoluteSteps, changeStep } from '../tool/logic.js';
 const inputs = (changes = {}) => ({ ...defaultInputs(), ...changes });
 const made = (choices) => madeOf(derive(choices));
 
-test('a kept value goes when its own setting changes, and stays when another does', () => {
+test('a value of the design\'s own is replaced when a setting it belongs to changes, and stays when another does', () => {
   const kept = { values: { '--kz-radius-card': '1rem 0', '--kz-easing-standard': 'ease-out' }, settings: { 'header.search': 'off' }, files: {} };
   const before = made(inputs({ 'corner-profile': 20 }));
   assert.deepEqual(stillKept(kept, before, made(inputs({ 'corner-profile': 20, 'density-profile': 90 }))), kept);
@@ -61,7 +61,7 @@ function changed(choices, path, value) {
   return next;
 }
 
-test('each setting that a kept value goes with is one that the tool says it belongs to', () => {
+test('each setting that replaces a value of the design\'s own is one that the tool says it belongs to', () => {
   const seen = new Set();
   const all = [...VALUE_NAMES, ...SETTINGS.keys()];
   // What the header, the footer and the like are set to is the same setting in every design.

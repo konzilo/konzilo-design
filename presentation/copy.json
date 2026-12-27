@@ -65,7 +65,7 @@
   "details.layout": "Layout widths",
   "details.fonts": "Typefaces and licences",
   "details.kept": "Values of the design’s own",
-  "details.kept.note": "The design has these in the place of what its settings give. The samples are drawn with them, and the figures and the checks on these pages are reckoned without them.",
+  "details.kept.note": "They are set in the design’s file, not by a setting. The samples are drawn with them. The figures and the checks on these pages are made without them, so their contrast is not checked.",
   "details.record": "Design record",
   "details.date": "Created",
   "details.system-font": "System or installed typefaces use the reader’s own installation and its licence.",

@@ -365,17 +365,21 @@ test('the archive holds DESIGN.md and every file it names, logos, fonts with lic
   assert.match(designMd(design, 'example.design.json'), /raw\.githubusercontent\.com\/lucide-icons/, 'DESIGN.md alone still links to the downloads');
 });
 
-test('what the design keeps of its own is named with its value, and its picture is in the archive', async () => {
+test('a value of the design\'s own is named with what it is, and its picture is in the archive', async () => {
   const { designBundle } = await import('../src/design-md/bundle.js');
   const kept = { values: { '--kz-page-fill-light': 'url("pictures/grain.svg") #fff' }, settings: { 'header.search-blur': false }, files: { 'pictures/grain.svg': keep(Buffer.from(SVG)) } };
   const design = { inputs: withDefaults(DESIGNS[1]), project: { name: 'Example' }, resolved: derive(DESIGNS[1]) };
   const files = new Map((await designBundle({ ...design, kept }, 'example.design.json')).map(({ name, content }) => [name, content]));
-  const [, told] = /^### Values of its own\n([\s\S]*?)\n##/m.exec(files.get('DESIGN.md'));
+  const [, told] = /^### Values of the design's own\n([\s\S]*?)\n##/m.exec(files.get('DESIGN.md'));
   assert.match(told, /^- `--kz-page-fill-light`: `url\("pictures\/grain\.svg"\) #fff`$/m);
   assert.match(told, /^- `header\.search-blur`: `false`$/m);
+  // Nobody has checked their contrast, so nowhere is it said that all of the design has passed.
+  assert.match(told, /They have not been through the contrast check/);
+  const passed = (text) => /Every text and background pair within a Surface(.*?) has passed a WCAG contrast check/.exec(text)[1];
+  assert.deepEqual([passed(files.get('DESIGN.md').toString('utf8')), passed(designMd(design, 'example.design.json'))], [", but for the values of the design's own above,", '']);
   assert.equal(files.get('pictures/grain.svg').toString('utf8'), SVG);
-  assert.doesNotMatch(designMd(design, 'example.design.json'), /Values of its own/);
-  // A picture whose value has been let go of is told of no more.
+  assert.doesNotMatch(designMd(design, 'example.design.json'), /Values of the design's own/);
+  // A picture whose value has been reset is told of no more.
   assert.match(told, /The pictures they lead to/);
   assert.doesNotMatch(designMd({ ...design, kept: { ...kept, values: { '--kz-radius-card': '1.5rem 0' } } }, 'example.design.json'), /The pictures they lead to/);
 });

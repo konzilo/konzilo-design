@@ -2,7 +2,7 @@ import { derive, hexToOklch, oklchToHex, contrast, fitRolesToFaces, nearestWeigh
 import { settingsBehind } from '/src/generator/behind.js';
 import { SYSTEM_MONOSPACE, SYSTEM_SANS } from '/src/generator/defaults.js';
 import { rem } from '/src/generator/fluid.js';
-import { keptAt, keptNames, stillKept, withoutKept } from '/src/generator/kept.js';
+import { keptAt, keptNames, stillKept, withoutAssetsOf, withoutKept } from '/src/generator/kept.js';
 import { madeOf } from '/src/generator/made.js';
 import { faceOf } from '/src/fonts/catalog.js';
 import {
@@ -347,8 +347,10 @@ function writeForm() {
     // An image set again is decoded again.
     if (!source) image.removeAttribute('src');
     else if (image.getAttribute('src') !== source) image.src = source;
-    form.querySelector(`[data-logo-word="${key}"]`).textContent = source ? '' : key === 'icon' ? 'Click to add an icon' : 'Click to add a logo';
-    form.querySelector(`[data-remove-logo="${key}"]`).hidden = !source;
+    // One that the file names and that cannot be shown is told of in its place.
+    const away = !source && model.kept?.assets?.[key];
+    form.querySelector(`[data-logo-word="${key}"]`).textContent = source ? '' : away ? `${away} cannot be shown` : key === 'icon' ? 'Click to add an icon' : 'Click to add a logo';
+    form.querySelector(`[data-remove-logo="${key}"]`).hidden = !source && !away;
   }
   writeOwn();
 }
@@ -595,15 +597,15 @@ function closeNotice() {
   notice.hidden = true;
   delete notice.dataset.kind;
 }
-// What whoever opens the design should know, after `words`: an image that is not beside its file, and a file from before
-// the tool wrote Konzilo's format, which its next save brings forward.
+// What whoever opens the design should know, after `words`: what the tool cannot show, a file from before the tool wrote
+// Konzilo's format, which its next save brings forward, and the values of the design's own.
 function showOpened({ notes = [], brought, kept }, words) {
   const own = keptNames(kept).length;
   const told = [
     words, brought && 'This design is of an older format. It opens with all its choices, and the first change saves it in the format of this version, with a backup of the file as it was.', ...notes,
-    own && `The design has ${own === 1 ? 'a value' : `${own} values`} of its own, which no setting gives. The tool keeps ${own === 1 ? 'it' : 'them'} as ${own === 1 ? 'it stands' : 'they stand'}.`,
+    own && `This design has ${own === 1 ? '1 value that was' : `${own} values that were`} set in its file and not here. ${own === 1 ? 'It is' : 'They are'} kept.`,
   ].filter(Boolean);
-  if (told.length && !inPreviewWindow) showNotice(told.join(' '), null, own ? [[own === 1 ? 'See it' : 'See them', 'Go to the list of what the design keeps, on the page Start.', showKept]] : []);
+  if (told.length && !inPreviewWindow) showNotice(told.join(' '), null, own ? [[own === 1 ? 'Show value' : 'Show values', 'Go to the values of the design’s own, on the page Start.', showKept]] : []);
 }
 // Only what changed is set again: colours change the drawn people, and must not touch the photos.
 function writePictures(resolved) {
@@ -858,17 +860,20 @@ function setFace(role, value) {
 let facesWritten = '[]';
 function writeOwnFaces() {
   const own = model.project.typefaces ?? [];
-  const now = JSON.stringify(own.map(({ family, value }) => [family, value]));
+  const all = facesOf(model);
+  const now = JSON.stringify(all.map(({ family, value }) => [family, value]));
   if (now === facesWritten) return;
   facesWritten = now;
-  form.querySelector('[data-own-faces]').innerHTML = ownFaces(own);
+  form.querySelector('[data-own-faces]').innerHTML = ownFaces(all);
   document.body.insertAdjacentHTML('beforeend', takeTips());
   for (const select of form.querySelectorAll('[data-font]')) select.innerHTML = faceChoices(select.dataset.font, own);
 }
 function removeFace(family) {
-  const face = model.project.typefaces.find((one) => one.family === family);
-  model.project.typefaces = model.project.typefaces.filter((one) => one !== face);
-  if (!model.project.typefaces.length) delete model.project.typefaces;
+  const face = facesOf(model).find((one) => one.family === family);
+  const left = (model.project.typefaces ?? []).filter((one) => one !== face);
+  if (left.length) model.project.typefaces = left;
+  else delete model.project.typefaces;
+  keepOnly(withoutAssetsOf(model.kept, { typefaces: [face] }));
   // A role that had it follows another again, and the two that follow none take the computer's.
   const { typefaces } = model.inputs;
   for (const role of Object.keys(typefaces)) {
@@ -1134,7 +1139,7 @@ function closeStep() {
   const gone = keptNames(kept).filter((name) => !keptNames(model.kept).includes(name));
   if (!gone.length) return;
   writeKept();
-  tellGone(gone);
+  tellReset(gone);
 }
 // What is in the hand closes when it is let go, what is being typed when it pauses, and the rest at once.
 function closeWhenDone() {
@@ -1225,41 +1230,55 @@ window.addEventListener('blur', () => {
 undoButton.addEventListener('click', () => moveThroughHistory('undo'));
 redoButton.addEventListener('click', () => moveThroughHistory('redo'));
 
-/* ---- What the design keeps of its own, that no setting gives (src/generator/kept.js): listed on Start, told of on the page of a setting it belongs to, and let go of with that setting. ---- */
+/* ---- The values of the design's own, set in its file and not by a setting (src/generator/kept.js): listed on Start, told of on the page of a setting one belongs to, and replaced with that setting. ---- */
 // What the last step's choices gave, which a change is held against.
 let lastGiven = { state: null, made: null };
 const namesFace = (kept, name, faces) => name.startsWith('--kz-typeface-') && faces.includes(faceOf(keptAt(kept, name), faces));
+function keepOnly(kept) {
+  if (kept) model.kept = kept;
+  else delete model.kept;
+}
+// The typefaces of the design's own: each that it has, and each that its file names and that cannot be shown, once.
+const facesOf = ({ project, kept }) => {
+  const away = withoutAssetsOf(kept, project)?.assets?.typefaces ?? [];
+  return [...project.typefaces ?? [], ...[...new Set(away.map(({ family }) => family))].map((family) => ({ family }))];
+};
 // A value goes as soon as what its settings give is another than at the last step, and is back where they give that again
-// before the step is closed. A typeface that is taken out of the design takes the values that name it along.
+// before the step is closed. A typeface that is taken out of the design takes the values that name it along. What cannot
+// be shown of the design's files goes where another takes its place.
 function settleKept() {
   const { present } = designHistory;
   if (inPreviewWindow || !present.kept) return;
   if (lastGiven.state !== present) lastGiven = { state: present, made: madeOf(derive(present.inputs)) };
-  const here = (model.project.typefaces ?? []).map(({ family }) => family);
-  const faces = (present.project.typefaces ?? []).filter(({ family }) => !here.includes(family));
-  const kept = withoutKept(stillKept(present.kept, lastGiven.made, madeOf(current)), (name) => namesFace(present.kept, name, faces));
-  if (kept) model.kept = kept;
-  else delete model.kept;
+  const here = facesOf(model).map(({ family }) => family);
+  const faces = facesOf(present).filter(({ family }) => !here.includes(family));
+  const values = stillKept({ ...present.kept, assets: model.kept?.assets }, lastGiven.made, madeOf(current));
+  keepOnly(withoutAssetsOf(withoutKept(values, (name) => namesFace(present.kept, name, faces)), model.project));
 }
-function letGoOf(goes) {
+function resetKept(goes) {
   closeStep();
-  const kept = withoutKept(model.kept, goes);
-  if (kept) model.kept = kept;
-  else delete model.kept;
+  keepOnly(withoutKept(model.kept, goes));
   noteChange();
   closeStep();
   show();
 }
+// What cannot be shown is not in what is made of the design either, and only its file goes on naming it.
+const lacking = () => (model.kept?.away || model.kept?.assets ? 'What this window cannot show is not in it. ' : '');
 const listed = (names) => (names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more values` : names.join(', ').replace(/, ([^,]+)$/, ' and $1'));
-function tellGone(names) {
+function tellReset(names) {
   // What stops a save, or asks something, is not written over.
   if (!notice.hidden && ![undefined, 'gone'].includes(notice.dataset.kind)) return;
-  showNotice(`The design no longer keeps ${listed(names)}. What the settings give stands there now.`, null, [['Undo', 'Take the last change back, and have what the design kept again.', () => moveThroughHistory('undo')]]);
+  const one = names.length === 1;
+  const now = names.every((name) => settingsBehind(name).length) ? `now ${one ? 'follows its setting' : 'follow their settings'}` : `${one ? 'is' : 'are'} reset`;
+  showNotice(`${names.length > 3 ? `${names.length} values` : listed(names)} ${now}.`, null, [['Undo', 'Take the last change back, and have the design’s own value again.', () => moveThroughHistory('undo')]]);
   notice.dataset.kind = 'gone';
 }
 function showKept() {
   goTo('start');
-  form.querySelector('[data-kept-list]').scrollIntoView({ block: 'start' });
+  const list = form.querySelector('[data-kept-list]');
+  list.scrollIntoView({ block: 'start' });
+  // The button that led here is gone with the notice, and the focus goes where it led.
+  list.querySelector('#kept-name').focus({ preventScroll: true });
 }
 // The settings a control changes, as settingsBehind() names them.
 const SETTERS = ['[data-path^="inputs."]', '[data-path^="lch."]', '[data-path="shadow-direction"]', '[data-hex]', '[data-font]', '[data-other]', 'select[data-ratio]', '[data-line-base]', '[data-line-px]', '[data-arrow]', '[data-axis]', '[data-axis-reset]', '[data-set]', '[data-step]', '[data-flag]', '[data-pick]', '[data-target]', '[data-add-colour]', '[data-remove-colour]', '[data-remove-face]'].join();
@@ -1293,12 +1312,12 @@ function writeKept() {
   const pages = new Map(names.map((name) => [name, new Map()]));
   for (const control of form.querySelectorAll(SETTERS)) {
     const { page } = control.closest('[data-page]').dataset;
-    const face = (model.project.typefaces ?? []).filter(({ family }) => family === control.dataset.removeFace);
+    const face = facesOf(model).filter(({ family }) => family === control.dataset.removeFace);
     const settings = face.length ? [] : settingsOf(control);
     const held = names.filter((name) => (face.length ? namesFace(model.kept, name, face) : behind.get(name).some((group) => settings.some((setting) => within(setting, group)))));
     for (const name of held) pages.get(name).set(page, { page });
     // The mark stands beside the words of the control, which some have in a row of their own.
-    (control.closest('label, .face-row, .line-stack, .stepper') ?? control).toggleAttribute('data-kept', held.length > 0);
+    (control.closest('label, .face-row, .line-stack, .stepper, .hex') ?? control).toggleAttribute('data-kept', held.length > 0);
     const about = (control.getAttribute('aria-describedby') ?? '').split(' ').filter((id) => id && id !== 'kept-mark');
     if (held.length) about.push('kept-mark');
     if (about.length) control.setAttribute('aria-describedby', about.join(' '));
@@ -1312,7 +1331,7 @@ function writeKept() {
   writeKeptNotes(pages);
   const list = form.querySelector('[data-kept-list]');
   list.hidden = !names.length;
-  list.querySelector('[data-kept-rows]').innerHTML = keptRows(names.map((name) => ({ name, value: String(keptAt(model.kept, name)), pages: [...pages.get(name).values()] })), copy);
+  list.querySelector('[data-kept-rows]').innerHTML = keptRows(names.map((name) => ({ name, value: String(keptAt(model.kept, name)), away: model.kept.away?.includes(name), pages: [...pages.get(name).values()] })), copy);
   document.body.insertAdjacentHTML('beforeend', takeTips());
 }
 function writeKeptNotes(pages) {
@@ -1320,12 +1339,13 @@ function writeKeptNotes(pages) {
     const { page } = note.closest('[data-page]').dataset;
     const names = [...pages].filter(([, on]) => on.has(page)).map(([name]) => name);
     const here = page === ui.page && !note.hidden;
-    // On the page in view the note keeps its room, so that a value let go of moves nothing under the hand.
-    note.style.minHeight = here ? `${note.offsetHeight / rootSize()}rem` : '';
+    // On the page in view the note keeps its room, so that a value replaced moves nothing under the hand.
+    note.style.minHeight = here ? `${note.getBoundingClientRect().height / rootSize()}rem` : '';
     note.hidden = !names.length && !here;
     note.replaceChildren();
-    if (names.length) note.append(`The design keeps ${listed(names)} as its file has ${names.length === 1 ? 'it' : 'them'}. Changing a setting with this mark `, Object.assign(document.createElement('i'), { className: 'kept-dot' }), ` lets ${names.length === 1 ? 'it' : 'those that belong to it'} go, and Undo brings ${names.length === 1 ? 'it' : 'them'} back.`);
-    else if (here) note.append('What the design kept here has gone, since the settings now give something else. Undo brings it back.');
+    const [are, them] = names.length === 1 ? ['is', 'it'] : ['are', 'them'];
+    if (names.length) note.append(`${listed(names)} ${are} set in the design’s file. Changing a setting marked `, Object.assign(document.createElement('i'), { className: 'kept-dot' }), ` may replace ${them}, and Undo brings ${them} back.`);
+    else if (here) note.append('A value set in the file was replaced by a setting. Undo brings it back.');
   }
 }
 
@@ -1592,11 +1612,11 @@ form.addEventListener('click', (event) => {
     showRole();
   }
   if (button.dataset.go) return goTo(button.dataset.go);
-  if (button.dataset.letGo || button.hasAttribute('data-let-go-all')) {
-    const place = [...form.querySelectorAll('[data-let-go]')].indexOf(button);
-    letGoOf((name) => !button.dataset.letGo || name === button.dataset.letGo);
+  if (button.dataset.resetKept || button.hasAttribute('data-reset-all')) {
+    const place = [...form.querySelectorAll('[data-reset-kept]')].indexOf(button);
+    resetKept((name) => !button.dataset.resetKept || name === button.dataset.resetKept);
     // The row is gone, so the focus goes to the one after it, or else to what brings it back.
-    const left = form.querySelectorAll('[data-let-go]');
+    const left = form.querySelectorAll('[data-reset-kept]');
     return (left[Math.min(Math.max(place, 0), left.length - 1)] ?? undoButton).focus({ preventScroll: true });
   }
   if (button.dataset.roleTab) {
@@ -1620,6 +1640,7 @@ form.addEventListener('click', (event) => {
   }
   if (button.dataset.removeLogo) {
     model.project[button.dataset.removeLogo] = null;
+    keepOnly(withoutAssetsOf(model.kept, { [button.dataset.removeLogo]: true }));
     form.querySelector(`[data-logo="${button.dataset.removeLogo}"]`).value = '';
     writeForm();
   } else if (button.dataset.step) {
@@ -1795,7 +1816,7 @@ exportButton.addEventListener('click', async () => {
     const address = URL.createObjectURL(await answer.blob());
     Object.assign(document.createElement('a'), { href: address, download: name }).click();
     setTimeout(() => URL.revokeObjectURL(address), 60000);
-    showNotice(`Exported as ${name}, with the typefaces, logos and icon the design uses. Give it to a site with: konzilo design import ${quoted(name)}`);
+    showNotice(`Exported as ${name}, with the typefaces, logos and icon the design uses. ${lacking()}Give it to a site with: konzilo design import ${quoted(name)}`);
   } catch (error) {
     explain(error);
   }
@@ -1806,7 +1827,7 @@ exportAi.addEventListener('click', async () => {
   try {
     const answer = await post('/api/design-md');
     setSaved();
-    showNotice(`Exported for AI agents: ${answer.path}`);
+    showNotice(`${lacking()}Exported for AI agents: ${answer.path}`);
   } catch (error) {
     explain(error);
   }
@@ -1820,7 +1841,7 @@ presentation.addEventListener('click', async () => {
     noPause();
     const answer = await post('/api/presentation');
     setSaved();
-    showNotice(`Presentation ready: ${answer.path}`, '/api/presentation-file');
+    showNotice(`${lacking()}Presentation ready: ${answer.path}`, '/api/presentation-file');
   } catch (error) {
     explain(error);
   } finally {
@@ -1952,6 +1973,8 @@ function adopt(state, words) {
   restoreColours(undefined);
   for (const input of form.querySelectorAll('[data-logo]')) input.value = '';
   ui.touched = null;
+  // What a page said of the design before is not said of this one, whose steps begin here.
+  for (const note of form.querySelectorAll('[data-kept-note]')) note.hidden = true;
   writeForm();
   designHistory.reset(capture(model));
   writeKept();

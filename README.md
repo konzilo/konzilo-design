@@ -100,11 +100,14 @@ konzilo-design tool --stop [<design>]
 - **Contrast.** If a change would make text fail its contrast check, the tool keeps the last good
   design in the preview, and saves and exports nothing until you put it right.
 
-- **Values of the design's own.** A design's file may hold values that no setting in the tool gives,
-  such as a picture in the page's background that someone wrote in the file. The tool keeps them as
-  they are, shows the design with them, and lists them on the page **Start**. One goes when you
-  change a setting it belongs to: that setting is marked with a dot, its page says so beforehand, and
-  Undo brings the value back.
+- **Values of the design's own.** A design's file may hold values that were set there and not by a
+  setting in the tool, such as a picture in the page's background. The tool keeps them, shows the
+  design with them, and lists them on the page **Start**, where **Reset** has the settings give one
+  again. Changing a setting that a value belongs to may replace it: that setting is marked with a
+  dot, its page says so beforehand, and Undo brings the value back. Their contrast is not checked.
+- **A file that is not there.** Where a picture, a logo or a typeface that the design names cannot be
+  shown, the tool says so, and the design's file goes on naming it. Put the file back beside the
+  design, and it is shown again.
 
 The tool remembers nothing between runs. Everything is in the design.
 
@@ -176,8 +179,8 @@ An agent can build a site from it with any technique. With `-o out.md` you get `
 | `konzilo-design export <design> [-o out.zip]` | Makes the zip a site takes in |
 | `konzilo-design presentation <design> [-o out.zip]` | Makes the client's presentation |
 | `konzilo-design design-md <design> [-o out.zip\|out.md]` | Makes the export for AI agents |
-| `konzilo-design check <design>` | Says whether Konzilo takes the design in, whether its values are those its choices give, and which it has of its own |
-| `konzilo-design resolve <design>` | Makes the design's values anew from its choices, but for those it has of its own, and brings an older file to today's format, after a backup |
+| `konzilo-design check <design>` | Says whether Konzilo takes the design in, whether its values are those its choices give, and which are the design's own |
+| `konzilo-design resolve <design>` | Makes the design's values anew from its choices, but for the design's own, and brings an older file to today's format, after a backup |
 | `konzilo-design --version` | Says the tool's version, and the Konzilo release it makes designs for |
 
 `<design>` is a design's file, or a zip that the tool or a site has exported. `resolve` takes a file alone, for it
@@ -204,10 +207,10 @@ In a clone of this repository there are also `bin/design-tool`, `bin/design-pres
 - `tool`: what you set in the tool, and the sample content the preview shows. A site keeps it unread,
   so that a design exported from a site opens in the tool with its choices.
 
-Change it in the tool. The values are made from the choices each time the design is saved. What you
-write in the file yourself, and no choice gives, the tool keeps until you change the choice it belongs
-to or let it go. `konzilo-design check` lists what a design keeps, and to have a value made from the
-choices again you take it out of the file. `examples/example.design.json` is an example.
+Change it in the tool. The values are made from the choices each time the design is saved. A value
+that you set in the file yourself is kept, until you reset it or a choice it belongs to replaces it.
+`konzilo-design check` lists these values, and to have one made from the choices again without the
+tool you take it out of the file. `examples/example.design.json` is an example.
 
 A file that an earlier version of the tool wrote, with `inputs` and `resolved`, opens as it is, and
 the tool saves it in today's format, after a backup.

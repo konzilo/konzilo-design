@@ -24,21 +24,21 @@ The names in code, the custom properties, classes, attributes and design-file ke
 
 **Format**: The shape of a design's file, which Konzilo's core decides and checks. A design names the release of Konzilo it is made for, `konzilo`, and a file from before that has a whole number, `format`. _Avoid_: version, alone, which may mean `project.version` or the package's.
 
-**Choices**: What the tool keeps in a design under `tool`: the Inputs and the Project. Everything else in the design is made from them, save its Kept values, and Konzilo keeps them unread. _Avoid_: source, state.
+**Choices**: What the tool keeps in a design under `tool`: the Inputs and the Project. Everything else in the design is made from them, save its Own values, and Konzilo keeps them unread. _Avoid_: source, state.
 
 **Inputs**: The choices' `inputs`: what the tool's controls set, and the only part a person changes, through the tool. Brand colours, grey temperature, typefaces, type scale, shadows, frame, corners, density, and the frame of every page. _Avoid_: settings, options.
 
 **Project**: The choices' `project`: the client's name, slogan, contact, own menu and footer words, the presentation's version and the motivations written for it. It changes no value of the design, and a site does not read it. _Avoid_: identity, metadata.
 
-**Values**: A design's `values`: every colour, size and space, by the custom property it sets. The generator makes them from the inputs, save the Kept values. _Avoid_: computed values, resolved, output.
+**Values**: A design's `values`: every colour, size and space, by the custom property it sets. The generator makes them from the inputs, save the Own values. _Avoid_: computed values, resolved, output.
 
 **Settings**: A design's `settings`: how each component is drawn, by component, such as the header's arrangement. _Avoid_: options; inputs, for these.
 
-**Kept value**: A value or a setting that a design has and its choices do not give, such as a picture in the page's ground, which someone wrote in its file. The tool draws, saves and exports it as it stands, lists it, and lets it go when the setting it belongs to gives something else. _Avoid_: override, custom value, manual value.
+**Own value**: A value or a setting that a design's file sets and its choices do not give, such as a picture in the page's ground. The tool draws, saves and exports it as the file has it, lists it under *Values of the design's own*, and lets a setting that it belongs to replace it. The code has it as `kept`. _Avoid_: kept value, override, custom value, manual value.
 
 **Assets**: A design's `assets`: the typefaces with their licences, the logo, the logo for dark ground and the icon it brings, each a file by its path from the design.
 
-**Resolve**: To make a design's values and settings anew from its choices, save its Kept values, which the tool does at every save and `konzilo-design resolve` does without a window. _Avoid_: build, compile.
+**Resolve**: To make a design's values and settings anew from its choices, save its Own values, which the tool does at every save and `konzilo-design resolve` does without a window. _Avoid_: build, compile.
 
 **Backup**: The copy `name.design.bak.json` that a command or the tool makes before its first write in a session. `design-restore` puts it back. _Avoid_: history.
 

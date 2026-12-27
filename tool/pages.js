@@ -87,7 +87,7 @@ function why(key, label, copy) {
   return `<div class="why"><span class="why-head ui"><b>${escapeHtml(label)}</b><span>The client reads this here, as it stands</span></span>
     <textarea data-path="project.explanations.${key}" aria-label="${escapeHtml(label)}" placeholder="${escapeHtml(copy['motivation.label'])}" ${tip('Optional. It appears in the presentation. Blank lines make paragraphs.')}></textarea></div>`;
 }
-// Under each page's heading, what the design has of its own that belongs to a setting there (app.js).
+// Under each page's heading, what is said of the values of the design's own that belong to a setting there (app.js).
 function head(id, copy, { lead = true, fixed = false, text = copy[`${id}.lead`] } = {}) {
   return `<header class="page-head ${fixed ? 'fixed' : ''}"><h1>${escapeHtml(copy[`${id}.title`])}</h1>${
     lead && text ? `<p class="page-lead">${escapeHtml(text)}</p>` : ''
@@ -112,16 +112,17 @@ const PICTURE_TILES = [
   ['person-3', 'Person 3', 'A person’s card.'],
   ['person-4', 'Person 4', 'A person’s card.'],
 ];
-// What the design keeps of its own, and no setting gives (app.js).
-const keptList = () => `<section class="setting kept ui" data-kept-list hidden aria-labelledby="kept-name"><h2 class="why-head ui"><b id="kept-name">Kept as they stand</b><span>In the design’s file, and given by no setting</span></h2>
-      <p>They are drawn, saved and exported as they are. One goes when you change a setting it belongs to, and Undo brings it back. The figures beside the settings, such as a contrast, are reckoned without them.</p>
-      <button class="link-button" type="button" data-let-go-all ${tip('Have the settings give all of these. Undo brings them back.')}>Let them all go</button>
+// The values of the design's own, set in its file and not by a setting (app.js).
+const keptList = () => `<section class="setting kept ui" data-kept-list hidden aria-labelledby="kept-name"><h2 class="why-head ui"><b id="kept-name" tabindex="-1">Values of the design’s own</b><span>Set in its file, not by a setting here</span></h2>
+      <p>The preview, every save and every export use them. Changing a setting that one belongs to may replace it, and Undo brings it back. Their contrast is not checked.</p>
+      <button class="link-button" type="button" data-reset-all ${tip('Use what the settings give for all of these. Undo brings the values back.')}>Reset all</button>
       <ul data-kept-rows></ul></section>`;
-/** What the design keeps, a row for each: `{ name, value, pages }`, the pages of the settings it belongs to. */
-export const keptRows = (rows, copy) => rows.map(({ name, value, pages }) => `<li><b class="figures">${escapeHtml(name)}</b>
+/** The values of the design's own, a row for each: `{ name, value, away, pages }`, `away` where its picture cannot be shown, and the pages of the settings it belongs to. */
+export const keptRows = (rows, copy) => rows.map(({ name, value, away, pages }) => `<li><b class="figures">${escapeHtml(name)}</b>
     <span class="kept-value figures" title="${escapeHtml(value)}">${escapeHtml(value)}</span>
+    ${away ? '<span>Its picture cannot be shown: it is not beside the design, or is no picture. The file goes on naming it.</span>' : ''}
     <span class="kept-of">${pages.length ? `Belongs to ${pages.map(({ page, role }) => `<button class="link-button" type="button" data-go="${page}" ${role ? `data-go-role="${role}"` : ''}>${escapeHtml(pageName(page, copy))}</button>`).join(', ')}` : 'Belongs to no setting'}</span>
-    <button class="plain" type="button" data-let-go="${escapeHtml(name)}" aria-label="Let go of ${escapeHtml(name)}" ${tipOnce('let-go', 'Have the settings give this. Undo brings it back.')}>Let go</button></li>`).join('');
+    <button class="plain" type="button" data-reset-kept="${escapeHtml(name)}" aria-label="Reset ${escapeHtml(name)}" ${tipOnce('reset-kept', 'Use what the settings give. Undo brings this value back.')}>Reset</button></li>`).join('');
 // The client's own menu, call to action and footer, which the preview and the presentation show in place of the samples.
 // Each field takes words, which the design file keeps as what they come to (logic.js), and its grey text is what shows
 // while it is empty: the sample, which also shows how to write it.
@@ -217,7 +218,7 @@ function colourBlock(key, name, job, removable, choices = '') {
         ${slider('Hue', `lch.${key}.H`, 0, 360, 'Turns the colour around the wheel. The whole scale follows.', { colour: 'H' })}
         ${slider('Chroma', `lch.${key}.C`, 0, 0.3, 'How much colour. At zero it is grey. Tints stay calm whatever you choose here.', { step: 0.002, colour: 'C' })}
         ${slider('Lightness', `lch.${key}.L`, 0.12, 0.95, 'Where the exact colour sits on its scale. The other steps keep their contrast against white.', { step: 0.002, colour: 'L' })}
-        <input class="input figures" type="text" data-hex="${key}" maxlength="7" spellcheck="false" aria-label="${escapeHtml(name)} as hex" ${tip('The exact colour, as a six-digit hex value.')}>
+        <span class="hex"><input class="input figures" type="text" data-hex="${key}" maxlength="7" spellcheck="false" aria-label="${escapeHtml(name)} as hex" ${tip('The exact colour, as a six-digit hex value.')}></span>
       </div>
       <div class="ramp figures" data-ramp="${key}"></div>
       ${choices ? `<div class="colour-controls ui">${choices}</div>` : ''}
@@ -236,7 +237,7 @@ function surfaceCases(copy) {
   // Each figure has a fixed width, so a ratio with another number of digits never wraps the line differently.
   const ratio = (role, word) => `<span>${word} <span data-ratio="${role}"></span></span>`;
   const tile = ([surface, name]) => `<div class="surface-case" data-surface-case="${surface}">
-    <div class="surface-tile" data-konzilo-surface="${surface}">
+    <div class="surface-tile" data-sample data-konzilo-surface="${surface}">
       <h3>${escapeHtml(copy['surface.sample'])}</h3><p>${escapeHtml(copy['surface.text'])}</p>
       <a href="#${surface}" tabindex="-1">${escapeHtml(copy['surface.link'])}</a>
       <span>${drawnPart('button')}</span>
@@ -354,8 +355,8 @@ const ownFaceWords = ({ axes, weights, fonts, sets }) => sentence([
   ...Object.keys(axes).filter((tag) => !(weights && tag === 'wght')).sort(byOrder).map((tag) => ranged(tag, axes[tag])),
   fonts.some(({ italic }) => italic) ? 'Italic' : 'No italic', sets.length && `${sets.length} alternate letter${sets.length === 1 ? '' : 's'}`,
 ]);
-/** The design's own typefaces, listed. */
-export const ownFaces = (faces) => faces.map((face) => `<li><b>${escapeHtml(face.family)}</b><span>${escapeHtml(ownFaceWords(face))}</span><button type="button" class="plain" data-remove-face="${escapeHtml(face.family)}" aria-label="Remove ${escapeHtml(face.family)}" ${tipOnce('remove-face', 'Take the typeface out of the design. Each text set in it follows another again. Undo brings it back.')}>Remove</button></li>`).join('');
+/** The design's own typefaces, listed, one that cannot be shown without its `fonts`. */
+export const ownFaces = (faces) => faces.map((face) => `<li><b>${escapeHtml(face.family)}</b><span>${escapeHtml(face.fonts ? ownFaceWords(face) : 'Cannot be shown: a file of it is not beside the design, or is no font. The design’s file goes on naming it.')}</span><button type="button" class="plain" data-remove-face="${escapeHtml(face.family)}" aria-label="Remove ${escapeHtml(face.family)}" ${tipOnce('remove-face', 'Take the typeface out of the design. Each text set in it follows another again. Undo brings it back.')}>Remove</button></li>`).join('');
 // Each description is written once, so moving between roles or chapters leaves no tooltips behind.
 const once = new Map();
 export const tipOnce = (key, text) => {
@@ -450,7 +451,7 @@ function typeScale(copy) {
       <output class="figures" data-step-value="${key}"></output>
       <button type="button" data-step="${key}" data-delta="1" aria-label="${name} one step larger" ${tip('One step larger. Other styles keep their size, and neighbours cannot cross.')}>+</button>
     </span>`}
-    <span class="step-sample" data-konzilo-type="${key}" data-step-sample="${key}">${escapeHtml(copy['type.sample'])}</span>
+    <span class="step-sample" data-sample data-konzilo-surface="page" data-konzilo-type="${key}" data-step-sample="${key}">${escapeHtml(copy['type.sample'])}</span>
     <output class="figures step-size" data-size="${key}"></output>
   </div>`).join('');
   return `${head('type-scale', copy, { lead: false, fixed: true })}
@@ -468,7 +469,7 @@ const drawnPart = (kind) => `<span data-drawn-part="${kind}"></span>`;
 function space(copy) {
   return `${head('space', copy)}
     ${slider('Density', 'inputs.density-profile', 0, 100, 'One setting for all the space on the page: gaps, columns, padding and the rhythm of the bands.', { low: 'Very compact', high: 'Very loose' })}
-    <div class="sample-stage"><section class="sample-band" data-konzilo-surface="tint">
+    <div class="sample-stage"><section class="sample-band" data-sample data-konzilo-surface="tint">
       <h2 data-konzilo-type="heading-3">${escapeHtml(copy['space.title'])}</h2>
       <div class="sample-cards">${drawnPart('card').repeat(3)}</div>
     </section></div>
@@ -481,7 +482,7 @@ function corners(copy) {
       ${slider('Frame', 'inputs.frame.width', 0, 3, 'A solid line around buttons and cards, apart from the shadow. Hairlines in tables and fields stay as they are.', { low: 'None', high: '3 px' })}
       ${choice('Frame colour', 'inputs.frame.color', FRAME_COLOURS, 'The colour of the frame. Text draws it at full strength. Quiet edge gives each card its own border colour, a quiet line that follows the band it stands on and light or dark mode, and a filled button a ring in its own hover colour.')}
     </div>
-    <div class="sample-cards">
+    <div class="sample-cards" data-sample data-konzilo-surface="page">
       <div class="sample-panel"><span>${drawnPart('button')}</span>${drawnPart('field')}</div>
       ${drawnPart('card')}
     </div>
@@ -507,7 +508,7 @@ function shadow(copy) {
         <div class="field">Casts a shadow<div class="chips">${targets.map(([key, name, help]) => `<button class="chip" type="button" data-target="${key}" ${tip(help)}>${name}</button>`).join('')}</div></div>
       </div>
     </div>
-    <div class="shadow-stage">
+    <div class="shadow-stage" data-sample data-konzilo-surface="page">
       ${object('box', copy['shape.card'], copy['shape.card.text'])}
       ${object('box-lifted', copy['surface.sample'], copy['surface.text'])}
       ${object('panel', copy['shape.panel'], copy['shape.panel.text'])}

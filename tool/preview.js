@@ -162,7 +162,7 @@ export function measure(ui) {
 }
 // What the server has drawn: the design's stylesheet and each page's HTML, with what tells it that they are here. It
 // draws one design at a time, so a drag that steps faster than it draws leaves out the steps between.
-const drawn = { css: '', html: {}, has: { html: {} }, logos: {} };
+const drawn = { css: '', window: '', html: {}, has: { html: {} }, logos: {} };
 let drawing = false;
 let stale = false;
 async function draw() {
@@ -183,7 +183,7 @@ async function draw() {
       // A design that Konzilo would not take in, or a tool that does not answer: the preview keeps the last good design.
       // Why is said by the save, which asks the same.
       if (!answer.has) continue;
-      drawn.css = answer.css ?? drawn.css;
+      if (answer.css) [drawn.css, drawn.window] = [answer.css, answer.window ?? answer.css];
       Object.assign(drawn.html, answer.html);
       drawn.has = { css: answer.has.css, html: { ...drawn.has.html, ...answer.has.html } };
       drawn.logos = logos;
@@ -204,8 +204,8 @@ function showIn(frame, page) {
 }
 const ownStylesheet = document.getElementById('design');
 function showDrawn() {
-  // The tool wears the design it edits.
-  if (ownStylesheet.textContent !== drawn.css) ownStylesheet.textContent = drawn.css;
+  // The tool wears the design it edits, as its settings give it.
+  if (ownStylesheet.textContent !== drawn.window) ownStylesheet.textContent = drawn.window;
   // The frames hold the section in view themselves, and that must not move the other end.
   quietUntil = Math.max(quietUntil, performance.now() + 200);
   for (const end of Object.values(frames)) {

@@ -166,12 +166,12 @@
     },
     "written": {
       "type": "string",
-      "description": "What the design's values and settings were when the tool wrote them, in short. Where they still are that, only those that `kept` names are kept, and the choices give the others anew; where they are not, whatever the choices do not give is kept.",
+      "description": "What the design's values and settings were when the tool wrote them, in short. Where they still are that, only those that `kept` names are the design's own, and the choices give the others anew; where they are not, whatever the choices do not give is the design's own.",
       "pattern": "^[0-9a-f]{20}$"
     },
     "kept": {
       "type": "array",
-      "description": "The values and settings that the design has and no choice gives, which the tool writes again as they stand: each value by the custom property it sets, and each setting by its path, such as `header.search`.",
+      "description": "The values and settings of the design's own, set in its file and not by a choice, which the tool writes again as they stand: each value by the custom property it sets, and each setting by its path, such as `header.search`.",
       "items": {
         "type": "string"
       }

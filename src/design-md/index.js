@@ -209,7 +209,7 @@ The design has ${colours === 1 ? 'one brand colour' : `${colours} brand colours`
 ${identity(file)}`;
 }
 
-// What the design has that no setting gives, by the names Konzilo has for its values and settings.
+// The values of the design's own, set in its file and not by its choices, by the names Konzilo has for them.
 function keptSection({ kept, assets }) {
   const names = keptNames(kept);
   if (!names.length) return '';
@@ -217,14 +217,14 @@ function keptSection({ kept, assets }) {
     const text = String(value).replace(/\s+/g, ' ');
     return text.includes('`') ? `\`\` ${text} \`\`` : `\`${text}\``;
   };
-  return `### Values of its own
+  return `### Values of the design's own
 
-The design has these values besides those its decisions give, and each stands in the place of what this file otherwise says of the same thing. They have Konzilo's names: what a value is of, then which part of it, and last the mode where it has one for each. Use each as it is written.${picturesIn(kept.values ?? {}).length ? ` ${assets ? 'The pictures they lead to are beside this file.' : 'The pictures they lead to are beside the design’s own file, and not with this one.'}` : ''}
+These values are set in the design's file, not by the decisions the rest of this file gives, and each stands in the place of what this file otherwise says of the same thing. They have Konzilo's names: what a value is of, then which part of it, and last the mode where it has one for each. Use each as it is written. They have not been through the contrast check that the colours below have passed.${picturesIn(kept.values ?? {}).length ? ` ${assets ? 'The pictures they lead to are beside this file.' : 'The pictures they lead to are beside the design’s own file, and not with this one.'}` : ''}
 
 ${names.map((name) => `- ${code(name)}: ${code(keptAt(kept, name))}`).join('\n')}`;
 }
 
-function colourSection({ inputs, resolved: r, project }) {
+function colourSection({ inputs, resolved: r, project, kept }) {
   const kinds = kindsOf(r);
   const ranks = ['primary', 'secondary', 'tertiary'].filter((rank) => inputs['brand-colors'][rank]);
   const scrims = kinds.filter((kind) => r.surfaces[kind].light.scrim)
@@ -257,7 +257,7 @@ The tokens are named \`<surface>-<role>\` for light mode and \`dark-<surface>-<r
 - \`button-background\`, \`button-text\` and \`button-background-hover\`, for a filled button.
 - \`info\`, \`success\`, \`warning\` and \`error\`, for status marks and messages such as a field's error. Each Surface has its own, so on \`brand\`, \`inverse\` and \`accent\`, dark in both modes, an error is \`brand-error\` and \`dark-brand-error\` and so on, light enough for that ground. The tokens \`info\`, \`error\`, \`dark-info\` and the rest are the \`page\` Surface's. On the status Surfaces the matching role is their \`accent\`.${r.frame.width ? '\n- \`frame\`, the colour of the frame (Shapes).' : ''}
 
-Every text and background pair within a Surface has passed a WCAG contrast check in both modes (status: ${r['contrast-check'].status}). A pair taken across two Surfaces has not, so never mix them. The picture Surfaces stand on a photograph under an even layer, \`<surface>-scrim\` (${scrims.join(', ') || 'none here'}); their \`background\` is only the colour that shows while the picture loads. The checked strength is the layer's opacity, so never lighten it.
+Every text and background pair within a Surface${keptNames(kept).length ? ', but for the values of the design\'s own above,' : ''} has passed a WCAG contrast check in both modes (status: ${r['contrast-check'].status}). A pair taken across two Surfaces has not, so never mix them. The picture Surfaces stand on a photograph under an even layer, \`<surface>-scrim\` (${scrims.join(', ') || 'none here'}); their \`background\` is only the colour that shows while the picture loads. The checked strength is the layer's opacity, so never lighten it.
 
 **How to build them.** Set the roles as custom properties of your own on each Surface, for both modes, and let every component read only the roles. Then a component looks right on any Surface without knowing which one it stands on, and a card on a band simply sets its own Surface.`;
 }
