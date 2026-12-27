@@ -47,6 +47,8 @@ const PLACES = [
   ['tool/preview.js', 'frame.style.height =', MEASURED],
   ['presentation/reader.js', 'frame.style.height =', MEASURED],
   ['tool/app.js', "'--controls-width'", MEASURED],
+  ['tool/app.js', "'--below'", MEASURED],
+  ['tool/app.js', "'--right'", MEASURED],
   ['tool/app.js', 'optimalLine.style.insetInlineStart =', MEASURED],
   ['tool/app.js', 'widthReadout.style.insetInlineStart =', MEASURED],
   ['tool/app.js', 'arrow.style.left =', MEASURED],

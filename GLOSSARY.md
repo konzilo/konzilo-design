@@ -42,7 +42,7 @@ The names in code, the custom properties, classes, attributes and design-file ke
 
 **Export**: The zip that a site takes in with `konzilo design import`: the design, the typefaces it uses with their licences, its logos and its icon. **Export design** in the tool makes it. _Avoid_: package, build.
 
-**Output**: Every file the Tool writes from a design: the design itself, the Export, the Presentation and the Export for AI. The site exception leaves it outside the licence. _Avoid_: build, export, for all of them.
+**Output**: Every file the Tool writes from a design: the design itself, the Export, the Presentation and the Export for AI. The site exception leaves it outside the licence. The last three are chosen under the tool's button **Export**. _Avoid_: build, export, for all of them.
 
 ## Licence
 

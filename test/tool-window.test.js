@@ -358,6 +358,7 @@ test('tool saves presentation prose, keeps controls still and serves the exporte
       return parseFloat(child.defaultView.getComputedStyle(child.querySelector('.kz-card')).borderRadius) > 15;
     });
     const response = page.waitForResponse((response) => response.url().endsWith('/api/presentation') && response.request().method() === 'POST');
+    await page.locator('#exports-open').click();
     await page.locator('#presentation').click();
     const report = await (await response).json();
     assert.match(report.path, /example-presentation-\d{4}-\d{2}-\d{2}\.zip$/);

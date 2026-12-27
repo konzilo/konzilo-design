@@ -450,8 +450,8 @@ test('the menu has one height on every page at any pane width, and a page\'s hea
 test('every control has a tooltip, and turning pages leaves none behind', { timeout: 60000 }, async () => {
   const page = await opened();
   const bare = () => page.evaluate(() => [...document.querySelectorAll('#tool button, #tool input:not([type="file"]), #tool select, #tool textarea, #tool [role="slider"]')]
-    // What is only a sample of a component is not a control of the tool.
-    .filter((node) => !node.closest('[inert], .surface-tile'))
+    // What is only a sample of a component is not a control of the tool, and the exports say what they are where they stand.
+    .filter((node) => !node.closest('[inert], .surface-tile, #exports'))
     .filter((node) => !document.getElementById(node.closest('[data-g-tooltip]')?.dataset.gTooltip)?.textContent.trim())
     .map((node) => node.outerHTML.slice(0, 80)));
   for (const [chapter] of CHAPTERS) {
@@ -1246,4 +1246,30 @@ test('every role loosens or tightens its line heights with one slider, which sho
   assert.equal((await onDiskSoon(page)).inputs.type.roles.heading, undefined);
   assert.deepEqual(page.errors, []);
   await page.context().close();
+});
+
+test('the exports stand in one menu below their button, each saying what it is for, and no button covers the links to the pages', { timeout: 60000 }, async () => {
+  const page = await opened();
+  // With no file yet, the design has one button more.
+  await page.evaluate(() => { document.getElementById('save-as').hidden = false; });
+  for (const width of [1440, 1024, 700, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [chapter] of CHAPTERS) {
+      await page.locator(`.chapter[data-chapter="${chapter}"]`).click();
+      const covered = await page.evaluate(() => {
+        const boxes = [...document.querySelectorAll('#pages .page-link, .menu-row:last-child .menu-end button')].filter((node) => node.offsetParent).map((node) => [node.textContent, node.getBoundingClientRect()]);
+        const over = (one, other) => Math.min(one.right, other.right) - Math.max(one.left, other.left) > 1 && Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top) > 1;
+        const menu = document.querySelector('.menu').getBoundingClientRect();
+        return boxes.flatMap(([name, box], index) => [...boxes.slice(index + 1).filter(([, other]) => over(box, other)).map(([other]) => `${name} and ${other}`), ...(box.bottom > menu.bottom || box.right > menu.right ? [`${name} outside`] : [])]);
+      });
+      assert.deepEqual(covered, [], `${chapter} at ${width}`);
+    }
+    await page.locator('#exports-open').click();
+    const menu = await page.locator('#exports').boundingBox();
+    const button = await page.locator('#exports-open').boundingBox();
+    assert.ok(menu.x >= 0 && menu.x + menu.width <= width && menu.y >= button.y + button.height, `the menu at ${width}`);
+    assert.equal(await page.locator('#exports button').count(), 3);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#exports').isVisible(), false);
+  }
 });

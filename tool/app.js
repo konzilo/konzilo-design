@@ -72,6 +72,8 @@ const previewPane = document.getElementById('preview-pane');
 const exportAi = document.getElementById('design-md');
 const exportButton = document.getElementById('export');
 const saveButton = document.getElementById('save-as');
+const exportsMenu = document.getElementById('exports');
+const exportsOpen = document.getElementById('exports-open');
 const place = document.getElementById('place');
 if (inPreviewWindow) {
   document.documentElement.dataset.window = 'preview';
@@ -1638,6 +1640,16 @@ function noPause() {
   clearTimeout(saveTimer);
   saveTimer = null;
 }
+// The three exports stand in one menu below their button, which closes on a choice as it does on Escape and a click outside.
+exportsMenu.addEventListener('beforetoggle', (event) => {
+  if (event.newState !== 'open') return;
+  const { bottom, right } = exportsOpen.getBoundingClientRect();
+  exportsMenu.style.setProperty('--below', `${bottom}px`);
+  exportsMenu.style.setProperty('--right', `${document.documentElement.clientWidth - right}px`);
+});
+exportsMenu.addEventListener('click', (event) => {
+  if (event.target.closest('button')) exportsMenu.hidePopover();
+});
 exportButton.addEventListener('click', async () => {
   if (!valid) return;
   try {
@@ -1897,9 +1909,7 @@ window.addEventListener('pageshow', (event) => {
 const modifier = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl';
 renderMenu();
 tipOn(divider, 'Drag to share the width. It catches at the best position. Double-click to go back to it.');
-tipOn(presentation, 'Save the design and create the browsable presentation in a ZIP archive.');
-tipOn(exportAi, 'Save the design and write it beside the design file as a ZIP for an AI agent that is to build a site from it: DESIGN.md with the logos, fonts and icons it names.');
-tipOn(exportButton, 'Download the design as a ZIP that a Konzilo site takes in, with konzilo design import: the design, the typefaces it uses with their licences, its logos and its icon.');
+tipOn(exportsOpen, 'Give the design to a site, to the client or to an AI agent.');
 tipOn(saveButton, `Choose where to save this design. From then on every change is saved there by itself. ${modifier}+S.`);
 tipOn(document.getElementById('own-window'), 'Open the preview in a window of its own, to put on your other screen.');
 tipOn(document.getElementById('full-window'), 'Let the preview fill the whole window, or put it back.');

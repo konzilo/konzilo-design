@@ -27,6 +27,8 @@ Konzilo draws every component itself, and Konzilo Design is the tool that makes 
 - An address in the client's footer words is a link where Konzilo's own footer takes it: `https:`, `http:`, `mailto:`, `tel:`, a path from the site's root, or a fragment. A path without a slash first shows as typed.
 - Node.js 26 or later is needed, as for Konzilo.
 
+- **One button, Export,** opens a menu with Export design, Create presentation and Export for AI, each saying what it is for.
+
 ### Removed
 
 - The components, the directives, the post lists' presentations, the page's parts and their stylesheets, with the package's exports of them. Konzilo has them.

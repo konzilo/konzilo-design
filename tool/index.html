@@ -28,13 +28,16 @@
             <span class="menu-pages" id="pages"></span>
             <span class="menu-end">
               <button id="bring-back" class="plain" type="button" hidden>Bring back</button>
-              <button id="save-as" class="primary" type="button" hidden>Save…</button>
-              <button id="design-md" class="plain" type="button">Export for AI</button>
-              <button id="presentation" class="plain" type="button">Create presentation</button>
-              <button id="export" class="primary" type="button">Export design</button>
+              <button id="save-as" class="plain" type="button" hidden>Save…</button>
+              <button id="exports-open" class="primary" type="button" popovertarget="exports">Export</button>
             </span>
           </div>
         </nav>
+        <div id="exports" popover aria-labelledby="exports-open">
+          <button id="export" type="button" aria-labelledby="export-name" aria-describedby="export-is"><b id="export-name">Export design</b><span id="export-is">For a Konzilo site: a zip with the design, the typefaces it uses with their licences, its logos and its icon. A site takes it in with konzilo design import.</span></button>
+          <button id="presentation" type="button" aria-labelledby="presentation-name" aria-describedby="presentation-is"><b id="presentation-name">Create presentation</b><span id="presentation-is">For the client: a zip beside the design’s file, with one page that works offline and takes comments.</span></button>
+          <button id="design-md" type="button" aria-labelledby="design-md-name" aria-describedby="design-md-is"><b id="design-md-name">Export for AI</b><span id="design-md-is">For an AI agent that is to build in the design: a zip beside the design’s file, with DESIGN.md and the logos, fonts and icons it names.</span></button>
+        </div>
         <div id="notice" role="status" aria-live="polite" hidden></div>
         <main id="document"><form id="form" aria-label="Design settings"></form></main>
       </div>

@@ -68,6 +68,7 @@ test('a typeface is added with its licence, drawn in the preview, exported, and 
     // It is saved beside the design, and the export carries it with its licence.
     await page.waitForFunction(() => document.getElementById('status-text').textContent === 'Saved');
     assert.deepEqual((await readdir(join(folder, 'typefaces'))).sort(), ['LICENSE-own-grotesk.txt', 'OwnGrotesk-Italic.woff2', 'OwnGrotesk.woff2']);
+    await page.locator('#exports-open').click();
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export').click()]);
     const files = unzip(await readFile(await download.path()));
     assert.deepEqual(checkDesign(JSON.parse(files.get('design.json')), [...files.keys()]), []);

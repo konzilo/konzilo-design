@@ -43,7 +43,7 @@ writes it.
 1. Run `konzilo-design`. The tool opens in your browser with Konzilo's default design.
 2. Work through the chapters: Start, Colour, Typography, Shape, Frame and Components.
 3. Click **Save…** and choose a name and a folder. From then on every change is saved by itself.
-4. Click **Export design**. You get a zip.
+4. Click **Export**, and choose **Export design**. You get a zip.
 5. Give the zip to a site: `konzilo design import <zip>`, or the site's own page for its design.
 
 To go on with a design another day, name its file: `konzilo-design ~/designs/acme.design.json`.
@@ -52,10 +52,10 @@ To go on with a design another day, name its file: `konzilo-design ~/designs/acm
 
 | Output | What it is | How to get it |
 |---|---|---|
-| Design | `name.design.json`, with its logos beside it: the design in Konzilo's format, and the choices it is made from | Saved by the tool as you work |
-| Design for a site | A zip with the design, the typefaces it uses with their licences, its logos and its icon | **Export design** in the tool, or `konzilo-design export` |
-| Presentation | A zip with one offline HTML file, for a client's approval | **Create presentation** in the tool, or `konzilo-design presentation` |
-| For AI agents | A zip with `DESIGN.md`, logos, font files and icons | **Export for AI** in the tool, or `konzilo-design design-md` |
+| Design | `name.design.json`, with its logos and typefaces of its own beside it: the design in Konzilo's format, and the choices it is made from | Saved by the tool as you work |
+| Design for a site | A zip with the design, the typefaces it uses with their licences, its logos and its icon | **Export**, **Export design** in the tool, or `konzilo-design export` |
+| Presentation | A zip with one offline HTML file, for a client's approval | **Export**, **Create presentation** in the tool, or `konzilo-design presentation` |
+| For AI agents | A zip with `DESIGN.md`, logos, font files and icons | **Export**, **Export for AI** in the tool, or `konzilo-design design-md` |
 
 ## The tool
 
@@ -114,7 +114,7 @@ you got it, for use on the web.
 
 ## Giving a design to a site
 
-**Export design** writes a zip that holds `design.json`, the typefaces the design uses with their
+**Export design**, under **Export**, writes a zip that holds `design.json`, the typefaces the design uses with their
 licences, and its logo, its logo for dark ground and its icon where it has them. A site takes it in
 with `konzilo design import <zip>`, or on its page for the design.
 

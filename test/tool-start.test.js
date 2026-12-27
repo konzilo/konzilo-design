@@ -13,6 +13,11 @@ import { openFile } from '../tool/design.js';
 import { startTool } from '../tool/server.js';
 import { writePlainDesign } from './helpers/plain-design.js';
 
+const chosen = async (page, which) => {
+  await page.locator('#exports-open').click();
+  await page.locator(which).click();
+};
+
 test('started with no design, the tool shows Konzilo’s own, exports it, and asks where to save it once', { timeout: 180000 }, async () => {
   const folder = await mkdtemp(join(tmpdir(), 'konzilo-start-'));
   await writePlainDesign(join(folder, 'taken.design.json'));
@@ -26,11 +31,12 @@ test('started with no design, the tool shows Konzilo’s own, exports it, and as
     await page.waitForFunction(() => document.getElementById('preview').contentDocument.querySelector('.kz-hero'));
     const status = () => page.locator('#status-text').textContent();
     assert.equal(await status(), 'Not saved');
+    assert.equal(await page.locator('#status').getAttribute('data-state'), 'draft');
     // The default design's values, as Konzilo reads them, on the page Konzilo's core has drawn.
     const css = await page.locator('#design').textContent();
     assert.equal(css.replace(/\/design-files\/(?:konzilo-default\/)?/g, ''), designCss(wholeDesign(standard)));
     // Exported before it has a file: a zip Konzilo takes in, which writes nothing here.
-    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#export').click()]);
+    const [download] = await Promise.all([page.waitForEvent('download'), chosen(page, '#export')]);
     assert.match(download.suggestedFilename(), /\.zip$/);
     const files = unzip(await readFile(await download.path()));
     assert.deepEqual(checkDesign(JSON.parse(files.get('design.json')), [...files.keys()]), []);
@@ -46,7 +52,7 @@ test('started with no design, the tool shows Konzilo’s own, exports it, and as
     assert.equal(await page.locator('[data-path="project.name"]').inputValue(), 'Lantern Row');
 
     // What goes beside the design's file asks for the file first, and Cancel leaves all as it was.
-    await page.locator('#presentation').click();
+    await chosen(page, '#presentation');
     await page.locator('#place').waitFor({ state: 'visible' });
     assert.match(await page.locator('.place-why').textContent(), /presentation/);
     await page.locator('#place-cancel').click();
