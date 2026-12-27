@@ -87,15 +87,30 @@
         </div>
       </section>
     </div>
-    <dialog id="place" aria-labelledby="place-name">
+    <dialog id="place" class="ask" aria-labelledby="place-name">
       <form method="dialog" id="place-form">
         <h2 id="place-name">Save the design</h2>
         <p class="place-why"></p>
         <label class="field ui">Name<input class="input" id="place-file" type="text" autocomplete="off" spellcheck="false" required></label>
         <label class="field ui">Folder<input class="input" id="place-folder" type="text" autocomplete="off" spellcheck="false" required></label>
         <p class="place-note ui">From then on every change is saved there by itself.</p>
-        <p class="place-fault ui" role="alert" hidden></p>
-        <div class="place-actions"><button class="plain" type="button" id="place-cancel">Cancel</button><button class="primary" type="submit" id="place-save">Save</button></div>
+        <p class="place-fault ask-fault ui" role="alert" hidden></p>
+        <div class="ask-actions"><button class="plain" type="button" id="place-cancel">Cancel</button><button class="primary" type="submit" id="place-save">Save</button></div>
+      </form>
+    </dialog>
+    <dialog id="face" class="ask" aria-labelledby="face-title">
+      <form method="dialog" id="face-form">
+        <h2 id="face-title">Add a typeface</h2>
+        <p>Choose its WOFF2 files: one for a variable typeface, or one for each weight, and the italics where it has them.</p>
+        <div><button class="plain" type="button" id="face-choose">Choose files…</button><input id="face-files" type="file" accept=".woff2,font/woff2" multiple hidden></div>
+        <ul class="face-found" id="face-found" aria-live="polite"></ul>
+        <label class="field ui">Name<input class="input" id="face-family" type="text" autocomplete="off" spellcheck="false"></label>
+        <label class="field ui">Kind<span class="choice"><select id="face-kind"><option value="sans-serif">Sans-serif</option><option value="serif">Serif</option><option value="monospace">Monospace</option></select></span></label>
+        <p class="ui">Until the typeface has come, a page shows the visitor’s own of the same kind.</p>
+        <label class="field ui">Licence<textarea class="own-field" id="face-licence" spellcheck="false" placeholder="Paste its words, or choose its file"></textarea></label>
+        <div><button class="plain" type="button" id="face-licence-choose">Choose the licence’s file…</button><input id="face-licence-file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden></div>
+        <p class="ask-fault ui" role="alert" hidden></p>
+        <div class="ask-actions"><button class="plain" type="button" id="face-cancel">Cancel</button><button class="primary" type="submit" id="face-add">Add</button></div>
       </form>
     </dialog>
     <script type="module" src="/tool/app.js"></script>

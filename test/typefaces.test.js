@@ -1,5 +1,5 @@
 import test from 'node:test';
-import { TYPEFACES, CATEGORIES, shippedIn } from '../src/fonts/catalog.js';
+import { TYPEFACES, CATEGORIES, facesIn } from '../src/fonts/catalog.js';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { derive, fitRolesToFaces, validateInputs, sizeAt } from '../src/generator/index.js';
@@ -110,7 +110,7 @@ test('a role keeps only what its typeface has, and says what it lost', () => {
   // A typeface the library does not ship has no axes or sets it knows; a role left with nothing goes, and the roles too.
   const own = inputs({ typefaces: { main: 'Georgia, serif', label: 'Lora' }, type: { roles: { display: { axes: { wdth: 112 } }, label: { weight: 900 } } } });
   assert.deepEqual(fitRolesToFaces(own), [
-    'display: Georgia is not a typeface the library ships, so it has no known wdth axis, so its setting 112 is left out',
+    'display: Georgia is not a typeface the tool has, so it has no known wdth axis, so its setting 112 is left out',
     'label: weight 900 is outside Lora\'s 400 to 700, so it is 700',
   ]);
   assert.deepEqual(own.type.roles, { label: { weight: 700 } });
@@ -232,11 +232,11 @@ test('the shipped typefaces are web fonts with a real italic and their licences'
 
 test('a design file value names its shipped typeface, and only used typefaces are found', () => {
   for (const { family, value } of TYPEFACES) {
-    assert.deepEqual(shippedIn(derive(inputs({ typefaces: { main: value } })).typefaces).map((face) => face.family), [family]);
+    assert.deepEqual(facesIn(derive(inputs({ typefaces: { main: value } })).typefaces).shipped.map((face) => face.family), [family]);
   }
-  assert.deepEqual(shippedIn(derive(inputs({ typefaces: { main: 'Georgia, serif' } })).typefaces), []);
+  assert.deepEqual(facesIn(derive(inputs({ typefaces: { main: 'Georgia, serif' } })).typefaces).shipped, []);
   assert.deepEqual(
-    shippedIn(derive(inputs({ typefaces: { main: 'Lora, Georgia, serif', monospace: 'Red Hat Mono' } })).typefaces).map((face) => face.family),
+    facesIn(derive(inputs({ typefaces: { main: 'Lora, Georgia, serif', monospace: 'Red Hat Mono' } })).typefaces).shipped.map((face) => face.family),
     ['Lora', 'Red Hat Mono'],
   );
 });

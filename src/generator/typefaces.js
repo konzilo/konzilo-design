@@ -22,13 +22,16 @@ export function typefaceStacks({ main, monospace, heading, 'heading-1': firstHea
   return stacks;
 }
 
+/** The weight a typeface has a file for that is nearest one asked for, the lighter of two as near. */
+export const nearestWeight = (weights, asked) => weights.reduce((best, one) => (Math.abs(one - asked) < Math.abs(best - asked) ? one : best));
+
 // A role keeps only what its typeface has, as the tool has it when a typeface changes and `resolve` whenever it runs:
 // its weight within the typeface's weight axis, the axes the typeface has within their ranges, and the sets of
-// alternate letters it has. A typeface the library does not ship has no axes or sets the library knows, so a role on it
-// keeps only its weight, letter spacing and line-height shift. An empty choice of sets stays, since it turns a
+// alternate letters it has. `own` is the design's own typefaces. One that is only on a computer has no axes or sets
+// known, so a role on it keeps only its weight, letter spacing and line-height shift. An empty choice of sets stays, since it turns a
 // typeface's tuning off. A role left with nothing goes, and `type.roles` with it. Changes `inputs` in place and returns
 // what it changed, a line each.
-export function fitRolesToFaces(inputs) {
+export function fitRolesToFaces(inputs, own = []) {
   const roles = inputs.type?.roles;
   if (!roles) return [];
   const { typefaces, type } = withDefaults(inputs);
@@ -36,13 +39,14 @@ export function fitRolesToFaces(inputs) {
   const changes = [];
   for (const [role, settings] of Object.entries(roles)) {
     const stack = role === 'heading-1' ? stacks['heading-1'] ?? stacks.heading : stacks[role];
-    const face = faceOf(stack);
+    const face = faceOf(stack, own);
     const name = face?.family ?? stack.split(',')[0].trim().replace(/^["']|["']$/g, '');
-    const lacks = face ? `${name} has no` : `${name} is not a typeface the library ships, so it has no known`;
+    const lacks = face ? `${name} has no` : `${name} is not a typeface the tool has, so it has no known`;
     const inRange = (tag, value) => {
       const [min, , max] = face.axes[tag];
-      const fitted = Math.min(max, Math.max(min, value));
-      if (fitted !== value) changes.push(`${role}: ${tag === 'wght' ? 'weight' : tag} ${value} is outside ${name}'s ${min} to ${max}, so it is ${fitted}`);
+      const single = tag === 'wght' ? face.weights : undefined;
+      const fitted = single ? nearestWeight(single, value) : Math.min(max, Math.max(min, value));
+      if (fitted !== value) changes.push(`${role}: ${tag === 'wght' ? 'weight' : tag} ${value} is ${single ? `none of ${name}'s ${single.join(', ')}` : `outside ${name}'s ${min} to ${max}`}, so it is ${fitted}`);
       return fitted;
     };
     if (settings.weight !== undefined && face?.axes.wght) settings.weight = inRange('wght', settings.weight);

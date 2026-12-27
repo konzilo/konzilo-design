@@ -51,13 +51,13 @@ function labelWords({ narrow, column, body, small, legible }) {
 }
 
 // A typeface by its family, saying so where it is the system's own, which has no file to outline from but the system's.
-function faceWords(stack) {
+function faceWords(stack, own) {
   const family = stack.split(',')[0].trim().replace(/^["']|["']$/g, '');
-  return faceOf(family) ? family : `${family} (the system's own)`;
+  return faceOf(family, own) ? family : `${family} (the system's own)`;
 }
 
-function typefaceWords(r) {
-  return `- **Typeface:** labels in the main typeface, ${faceWords(r.typefaces.main)}, at weight ${r.type.body.weight}, and at ${r.type['heading-6'].weight}, the emphasis weight, for a title or a name that must stand out; code and values in the monospace, ${faceWords(r.typefaces.monospace)}, at weight ${r.type.mono.weight} and the size of the label they stand in.`;
+function typefaceWords(r, own) {
+  return `- **Typeface:** labels in the main typeface, ${faceWords(r.typefaces.main, own)}, at weight ${r.type.body.weight}, and at ${r.type['heading-6'].weight}, the emphasis weight, for a title or a name that must stand out; code and values in the monospace, ${faceWords(r.typefaces.monospace, own)}, at weight ${r.type.mono.weight} and the size of the label they stand in.`;
 }
 
 // A figure is an image, which cannot know the page's mode: so it stands on a light plate of its own, or keeps to the
@@ -99,11 +99,11 @@ function fileWords({ legible }) {
   return `- **File:** SVG for diagrams and graphs, with its own \`width\` and \`height\`, the size it is drawn at, and a \`viewBox\` of the same numbers, such as \`width="${legible}" height="240" viewBox="0 0 ${legible} 240"\`: an SVG with only a \`viewBox\` has no size of its own and is stretched to the column, labels and all. A raster figure, such as a screenshot, is saved at the size it is shown, since a page shows an image at its own pixel size: one saved twice as large shows twice as large, up to the column.`;
 }
 
-export function figureSection({ resolved: r }) {
+export function figureSection({ resolved: r, project }) {
   const measured = measures(r);
   return `### Figures
 
 A figure with text in it, such as a diagram, a graph or a screenshot, stands in running text as an image. Show it at its own size, never larger, and at most as wide as the column: it looks right only where it was drawn for that column. Every number here is this design's.
 
-${[widthWords(measured), phoneWords(measured), labelWords(measured), typefaceWords(r), colourWords(r), OUTLINES, fileWords(measured)].join('\n')}`;
+${[widthWords(measured), phoneWords(measured), labelWords(measured), typefaceWords(r, project?.typefaces), colourWords(r), OUTLINES, fileWords(measured)].join('\n')}`;
 }

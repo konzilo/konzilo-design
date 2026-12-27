@@ -94,6 +94,24 @@ konzilo-design tool --stop [<design>]
 
 The tool remembers nothing between runs. Everything is in the design.
 
+### A typeface of your own
+
+The tool has 47 typefaces to choose from. To use another, choose **Add a typeface…** on the main
+typeface's page:
+
+1. Choose its WOFF2 files: one for a variable typeface, or one for each weight, and the italics where
+   it has them. The tool shows the weights, the axes and the other features it finds.
+2. Give it a name, which is how the design names it, and say what kind it is, so that a page can show
+   the visitor's own of that kind until it has come.
+3. Choose its licence, as a text file, or paste its words. The licence goes with the typeface to every
+   site that uses it, so make sure that it lets a website serve the files.
+
+It is then chosen for the text you were setting, and stands first in every list of typefaces. The
+files lie in `typefaces/` beside the design, and leave your machine only in what you export yourself:
+the zip for a site, the presentation and the export for AI agents, and only where the design uses
+them. The tool takes WOFF2 alone. A typeface in another format usually comes as WOFF2 too, from where
+you got it, for use on the web.
+
 ## Giving a design to a site
 
 **Export design** writes a zip that holds `design.json`, the typefaces the design uses with their
@@ -165,7 +183,7 @@ In a clone of this repository there are also `bin/design-tool`, `bin/design-pres
 - `konzilo`: the release it is made for;
 - `values`: every colour, size and space, by the custom property it sets;
 - `settings`: how each component is drawn, by component;
-- `assets`: the typefaces, the logos and the icon it brings, each a file beside it;
+- `assets`: the typefaces, the logos and the icon it brings, each a file by its path;
 - `tool`: what you set in the tool, and the sample content the preview shows. A site keeps it unread,
   so that a design exported from a site opens in the tool with its choices.
 
@@ -219,7 +237,8 @@ site or theme, on any platform, on any terms. The tool itself stays under the AG
 and offer it to others over a network, you share your changes.
 
 The typefaces, icons and sample photos are the work of others and keep their own licences, which
-are copied with every export. [`ACKNOWLEDGEMENTS.md`](ACKNOWLEDGEMENTS.md) names them, and
+are copied with every export. A typeface of your own is used on the terms of its licence, which is
+yours to keep to. [`ACKNOWLEDGEMENTS.md`](ACKNOWLEDGEMENTS.md) names them, and
 [`THIRD-PARTY.md`](THIRD-PARTY.md) lists every package the tool installs, and those its development
 adds.
 

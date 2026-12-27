@@ -8,6 +8,8 @@ import { userInfo } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { backUp } from '../src/cli/backup.js';
 import { exportZip, fileOfDesign, savedDesign } from '../src/design-file/index.js';
+import { fontFacts } from '../src/fonts/font-file.js';
+import { keep, typefaceFrom } from '../src/fonts/own.js';
 import { PICTURE_SLOTS } from '../src/samples/pictures.js';
 import { OWN_PICTURES_PATH, ownPictureUrls, readOwnPicture, removeOwnPicture, saveOwnPicture } from '../presentation/own-pictures.js';
 import { copyFor } from '../presentation/copy-override.js';
@@ -46,6 +48,7 @@ const CORE_SCRIPTS = /^\/konzilo\/(footer-fit|scroll-timeline-polyfill|scroll-st
 const SAMPLE_PICTURE = /^\/pictures\/([a-z0-9-]+\.webp)$/;
 const MAX_DESIGN = 15 * 1024 * 1024;
 const MAX_PICTURE = 15 * 1024 * 1024;
+const MAX_FONT = 20 * 1024 * 1024;
 
 async function bodyOf(req, most, words) {
   const parts = [];
@@ -274,6 +277,24 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
         pictures = await ownPictureUrls(path);
         broadcast({ type: 'pictures', by: req.headers['x-konzilo-window'] });
         json(200, { pictures });
+        return;
+      }
+      // A typeface of one's own: each file read as it is chosen, and then the typeface made of them. The design has it once
+      // the window saves it.
+      if (req.method === 'POST' && ['/api/typeface-font', '/api/typeface'].includes(url.pathname)) {
+        if (!allowed(req)) {
+          json(403, { error: 'Invalid local session.' });
+          return;
+        }
+        if (url.pathname === '/api/typeface-font') {
+          const name = basename(url.searchParams.get('name') || 'The file');
+          const bytes = await bodyOf(req, MAX_FONT, `${name} is larger than 20 MB, which no website should ask its visitors to fetch.`);
+          const facts = fontFacts(bytes, name);
+          json(200, { id: keep(bytes), name, facts });
+          return;
+        }
+        const { others, ...given } = JSON.parse((await bodyOf(req, MAX_DESIGN, 'The licence is larger than 15 MB.')).toString('utf8'));
+        json(200, { typeface: typefaceFrom(given, { others }) });
         return;
       }
       if (req.method === 'POST' && ['/api/save', '/api/save-as', '/api/export', '/api/presentation', '/api/design-md'].includes(url.pathname)) {

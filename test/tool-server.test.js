@@ -140,3 +140,39 @@ withTool('an exported zip is opened as a design that has no file yet', async (fo
 test('a zip that is not there is said, rather than made', async () => {
   await assert.rejects(startTool({ port: 0, open: false, designFile: '/no/such/folder/given.zip' }), /No such file: \/no\/such\/folder\/given\.zip/);
 });
+
+withTool('a typeface of one’s own is read, made and served to the window that adds it, and to no one else', () => ({}), async ({ folder, tool, post, state }) => {
+  const bytes = await readFile(new URL('../src/fonts/HubotSans-VF.woff2', import.meta.url));
+  const send = async (name, body, token = state.token) => {
+    const answer = await fetch(`${tool.url}/api/typeface-font?name=${encodeURIComponent(name)}`, { method: 'POST', headers: { 'Content-Type': 'font/woff2', 'X-Konzilo-Token': token }, body });
+    return { status: answer.status, body: await answer.json() };
+  };
+  assert.equal((await send('Own.woff2', bytes, 'another')).status, 403);
+  const refused = await send('Own.ttf', Buffer.from('000100000000000000000000', 'hex'));
+  assert.deepEqual([refused.status, /Own\.ttf is a TrueType font/.test(refused.body.error)], [400, true]);
+  const read = await send('../Own Font.woff2', bytes);
+  assert.deepEqual([read.status, read.body.name, read.body.facts.family, read.body.facts.axes.wght], [200, 'Own Font.woff2', 'Hubot Sans', [200, 200, 900]]);
+
+  const given = { family: 'Own Grotesk', kind: 'sans-serif', licence: 'Free to use.', fonts: [{ id: read.body.id, name: read.body.name }], others: [] };
+  assert.match((await post('/api/typeface', { ...given, licence: '' }, { token: state.token })).body.error, /needs its licence/);
+  const { typeface } = (await post('/api/typeface', given, { token: state.token })).body;
+  assert.match((await post('/api/typeface', { ...given, others: [typeface] }, { token: state.token })).body.error, /has a typeface called Own Grotesk already/);
+
+  // A page drawn in it names its file, which this server serves.
+  const project = { ...state.project, typefaces: [typeface] };
+  const inputs = { ...state.inputs, typefaces: { ...state.inputs.typefaces, main: typeface.value } };
+  const { css } = (await post('/api/draw', { inputs, project, pages: [] })).body;
+  const [, address] = /font-family: "Own Grotesk"; src: url\("([^"]+)"\)/.exec(css);
+  const served = await fetch(`${tool.url}${address}`);
+  assert.equal(served.headers.get('content-type'), 'font/woff2');
+  assert.ok(Buffer.from(await served.arrayBuffer()).equals(bytes));
+
+  // It is kept with a design that has no file yet, is in its export, and is written beside it at the first save.
+  const kept = await post('/api/save', { inputs, project }, { token: state.token, base: state.revision });
+  assert.equal(kept.status, 200);
+  const zip = unzip((await post('/api/export', { inputs, project }, { token: state.token })).body);
+  assert.ok(zip.get('typefaces/Own-Font.woff2').equals(bytes));
+  assert.equal(zip.get('typefaces/LICENSE-own-grotesk.txt').toString(), 'Free to use.');
+  await post('/api/save-as', { inputs, project, saveAs: { folder, name: 'own' } }, { token: state.token });
+  assert.deepEqual((await readdir(join(folder, 'typefaces'))).sort(), ['LICENSE-own-grotesk.txt', 'Own-Font.woff2']);
+});

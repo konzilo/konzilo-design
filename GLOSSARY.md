@@ -104,6 +104,8 @@ The names in code, the custom properties, classes, attributes and design-file ke
 
 **Text style**: One of the twelve recipes of size, weight, line height and spacing: display, heading 1 to 6, lead, body, small, label and mono. A heading style is a look, apart from the heading's level in the HTML. _Avoid_: heading level, for the look.
 
+**Typeface of one's own**: A typeface that a design brings as files, a name and a licence that whoever makes the design has, beside the library's. _Avoid_: custom font, uploaded font, local typeface.
+
 **Typeface role**: Where a typeface is used: text, headings, the first heading, display, labels and code. Each sets its typeface and its axes on its own, and follows another role until it is set. It may loosen or tighten the line heights of the Text styles it serves by one amount, each style keeping its own. _Avoid_: font stack.
 
 **Density**: The one slider that sets every space step, from very compact to very loose.

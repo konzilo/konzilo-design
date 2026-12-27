@@ -1,4 +1,5 @@
-import { derive, hexToOklch, oklchToHex, contrast, fitRolesToFaces, RANK_KINDS, SURFACE_INPUTS } from '/src/generator/index.js';
+import { derive, hexToOklch, oklchToHex, contrast, fitRolesToFaces, nearestWeight, RANK_KINDS, SURFACE_INPUTS } from '/src/generator/index.js';
+import { SYSTEM_MONOSPACE, SYSTEM_SANS } from '/src/generator/defaults.js';
 import { rem } from '/src/generator/fluid.js';
 import { faceOf } from '/src/fonts/catalog.js';
 import {
@@ -35,7 +36,7 @@ import {
   DIVIDER,
 } from './logic.js';
 import { capture, thaw, createHistory, historyAction, isSlider, isTextField, TYPING_PAUSE } from './history.js';
-import { CHAPTERS, PAGES, MOVED_PAGES, ROLES, SECONDARY_JOBS, STEP_ROWS, SCALE_ROWS, axesMarkup, documentMarkup, pageName, tip, tipOnce, takeTips, escapeHtml } from './pages.js';
+import { CHAPTERS, PAGES, MOVED_PAGES, ROLES, SECONDARY_JOBS, STEP_ROWS, SCALE_ROWS, axesMarkup, documentMarkup, faceChoices, fileWords, ownFaces, pageName, tip, tipOnce, takeTips, escapeHtml } from './pages.js';
 import { setupPreview, paint, measure, followPage } from './preview.js';
 import { linkMarkdown } from '/src/samples/links.js';
 import { setupTooltips } from '/tool/tooltips.js';
@@ -135,7 +136,7 @@ const tipOn = (element, text) => {
 };
 
 // The components among the controls, each put in its place as the core has drawn it, out of reach of a click or the keys.
-const DRAWN_PARTS = { card: '.kz-card', button: '.kz-actions', field: '.kz-field' };
+const DRAWN_PARTS = { card: '.kz-card', button: '.kz-actions', field: '.kz-form-field' };
 function putDrawnParts() {
   const drawn = document.createElement('template');
   drawn.innerHTML = data.controls;
@@ -322,6 +323,7 @@ function writeForm() {
     // Set only when it differs, so a field keeps its caret and its own text undo.
     if (control.value !== String(value ?? '')) control.value = value ?? '';
   }
+  writeOwnFaces();
   for (const select of form.querySelectorAll('[data-font]')) {
     const value = chosenFace(select.dataset.font);
     const known = [...select.options].some((option) => option.value === value);
@@ -838,8 +840,123 @@ function setFace(role, value) {
   if (role === 'label') type.label = value === '@monospace' ? 'monospace' : 'main';
   // A new typeface keeps only the settings it has axes and sets for, inside their ranges, as `resolve` does. Followers
   // change with it.
-  fitRolesToFaces(model.inputs);
+  fitRolesToFaces(model.inputs, model.project.typefaces);
 }
+/* ---- The design's own typefaces: added from their files with their licence, listed, and offered to every role. ---- */
+let facesWritten = '[]';
+function writeOwnFaces() {
+  const own = model.project.typefaces ?? [];
+  const now = JSON.stringify(own.map(({ family, value }) => [family, value]));
+  if (now === facesWritten) return;
+  facesWritten = now;
+  form.querySelector('[data-own-faces]').innerHTML = ownFaces(own);
+  for (const select of form.querySelectorAll('[data-font]')) select.innerHTML = faceChoices(select.dataset.font, own);
+}
+function removeFace(family) {
+  const face = model.project.typefaces.find((one) => one.family === family);
+  model.project.typefaces = model.project.typefaces.filter((one) => one !== face);
+  if (!model.project.typefaces.length) delete model.project.typefaces;
+  // A role that had it follows another again, and the two that follow none take the computer's.
+  const { typefaces } = model.inputs;
+  for (const role of Object.keys(typefaces)) {
+    if (faceOf(typefaces[role], [face]) !== face) continue;
+    setFace(role, { main: SYSTEM_SANS, monospace: SYSTEM_MONOSPACE }[role] ?? '');
+  }
+  writeForm();
+  changed();
+  renderAxes();
+  form.querySelector('[data-add-face]').focus();
+}
+const faceDialog = document.getElementById('face');
+const [faceFiles, faceFound, faceFamily, faceKind, faceLicence, faceLicenceFile, faceAdd] = ['files', 'found', 'family', 'kind', 'licence', 'licence-file', 'add'].map((name) => document.getElementById(`face-${name}`));
+let chosenFonts = [];
+function faceSays(words) {
+  const fault = faceDialog.querySelector('.ask-fault');
+  fault.textContent = words;
+  fault.hidden = !words;
+}
+function writeChosenFonts() {
+  faceFound.innerHTML = chosenFonts.map(({ name, facts }, index) => `<li><b>${escapeHtml(name)}</b>${fileWords(facts).map((line) => `<span>${escapeHtml(line)}</span>`).join('')}<button type="button" class="plain" data-drop-font="${index}" aria-label="Leave ${escapeHtml(name)} out">Leave out</button></li>`).join('');
+}
+function askFace() {
+  chosenFonts = [];
+  for (const field of [faceFiles, faceFamily, faceLicence, faceLicenceFile]) field.value = '';
+  faceKind.value = 'sans-serif';
+  writeChosenFonts();
+  faceSays('');
+  faceDialog.showModal();
+  document.getElementById('face-choose').focus();
+}
+document.getElementById('face-choose').addEventListener('click', () => faceFiles.click());
+document.getElementById('face-licence-choose').addEventListener('click', () => faceLicenceFile.click());
+document.getElementById('face-cancel').addEventListener('click', () => faceDialog.close());
+faceFound.addEventListener('click', (event) => {
+  const { dropFont } = event.target.dataset;
+  if (dropFont === undefined) return;
+  chosenFonts.splice(Number(dropFont), 1);
+  writeChosenFonts();
+  faceSays('');
+  document.getElementById('face-choose').focus();
+});
+// Each file is read as it is chosen, so what is wrong with one is told before anything else is asked for.
+faceFiles.addEventListener('change', async () => {
+  const files = [...faceFiles.files];
+  faceFiles.value = '';
+  const faults = [];
+  faceAdd.disabled = true;
+  for (const file of files) {
+    try {
+      const font = await request(`/api/typeface-font?name=${encodeURIComponent(file.name)}`, 'POST', 'font/woff2', file);
+      if (!chosenFonts.length) {
+        faceFamily.value ||= font.facts.family;
+        faceKind.value = font.facts.kind;
+      }
+      if (!chosenFonts.some(({ id }) => id === font.id)) chosenFonts.push(font);
+    } catch (error) {
+      faults.push(error.message);
+    }
+  }
+  faceAdd.disabled = false;
+  writeChosenFonts();
+  faceSays(faults.join(' '));
+});
+faceLicenceFile.addEventListener('change', async () => {
+  const [file] = faceLicenceFile.files;
+  faceLicenceFile.value = '';
+  if (!file) return;
+  const bytes = await file.arrayBuffer();
+  let words = '';
+  try {
+    words = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    words = new TextDecoder('windows-1252').decode(bytes);
+  }
+  // A PDF or a Word file is no text, and Konzilo takes a licence as text alone.
+  if (/[\u0000-\u0008\u000e-\u001f]/.test(words) || words.startsWith('%PDF')) return faceSays(`${file.name} is no text file. Open it, and paste its words here.`);
+  faceLicence.value = words;
+  faceSays('');
+});
+document.getElementById('face-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const others = model.project.typefaces ?? [];
+  faceAdd.disabled = true;
+  try {
+    const { typeface } = await request('/api/typeface', 'POST', 'application/json', JSON.stringify({ family: faceFamily.value, kind: faceKind.value, licence: faceLicence.value, fonts: chosenFonts.map(({ id, name }) => ({ id, name })), others }));
+    model.project.typefaces = [...others, typeface];
+    // It is chosen where it was asked for, and one step back takes it away again.
+    setFace(ui.role, typeface.value);
+    faceDialog.close();
+    writeForm();
+    changed();
+    renderAxes();
+    if (current) writeAxes(current);
+    form.querySelector(`[data-font="${ui.role}"]`).focus();
+  } catch (error) {
+    faceSays(error.message);
+  } finally {
+    faceAdd.disabled = false;
+  }
+});
 function tidyRoles() {
   const roles = model.inputs.type.roles;
   if (!roles) return;
@@ -898,6 +1015,11 @@ const STYLES_OF_ROLE = {
   label: [['label', 'Labels']],
   monospace: [['mono', 'Code']],
 };
+// A typeface with a file for each weight has those alone, so the slider goes from one to the next.
+function nearestOf(tag, value) {
+  const weights = tag === 'wght' && faceOf(stackOfRole(ui.role, current), model.project.typefaces)?.weights;
+  return weights ? nearestWeight(weights, value) : value;
+}
 const signed = (value) => (value > 0 ? '+' : value < 0 ? '−' : '') + Math.abs(value).toFixed(2);
 function showRole() {
   for (const tab of form.querySelectorAll('[data-role-tab]')) tab.setAttribute('aria-pressed', String(tab.dataset.roleTab === ui.role));
@@ -910,7 +1032,7 @@ let axesFace;
 function renderAxes() {
   const host = form.querySelector('[data-axes]');
   if (!host || !current) return;
-  const face = faceOf(stackOfRole(ui.role, current));
+  const face = faceOf(stackOfRole(ui.role, current), model.project.typefaces);
   const key = `${ui.role}:${face?.family}`;
   if (axesFace === key) return;
   axesFace = key;
@@ -922,7 +1044,7 @@ function writeAxes(resolved) {
   if (!host) return;
   renderAxes();
   const stack = stackOfRole(ui.role, resolved);
-  const face = faceOf(stack);
+  const face = faceOf(stack, model.project.typefaces);
   const recipe = resolved.type[STYLE_OF_ROLE[ui.role]];
   const valueOfAxis = (tag) => {
     if (tag === 'wght') return recipe.weight;
@@ -1313,7 +1435,7 @@ form.addEventListener('input', (event) => {
   } else if (control.dataset.ratio) {
     return setScaleBase(control.dataset.ratio, Number(control.value));
   } else if (control.dataset.axis) {
-    setAxis(control.dataset.axis, Number(control.value));
+    setAxis(control.dataset.axis, nearestOf(control.dataset.axis, Number(control.value)));
   } else if (control.dataset.set) {
     setRole('features', [...form.querySelectorAll('[data-set]')].filter((box) => box.checked).map((box) => box.dataset.set));
   } else if (path === 'shadow-direction') {
@@ -1350,6 +1472,8 @@ form.addEventListener('click', (event) => {
     resetAxis(button.dataset.axisReset);
     return changed();
   }
+  if (button.hasAttribute('data-add-face')) return askFace();
+  if (button.dataset.removeFace) return removeFace(button.dataset.removeFace);
   if (button.dataset.chooseLogo) return form.querySelector(`[data-logo="${button.dataset.chooseLogo}"]`).click();
   if (button.dataset.choosePicture) return form.querySelector(`[data-picture="${button.dataset.choosePicture}"]`).click();
   if (button.dataset.removePicture) {

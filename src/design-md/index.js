@@ -286,8 +286,19 @@ const AXIS_WORDS = {
   wdth: null,
   opsz: '`opsz`, its optical size, which the browser sets from the font size by itself (`font-optical-sizing: auto`, the default) unless a style\'s `fontVariation` names it',
 };
-function faceWords(family, assets) {
-  const face = faceOf(family);
+// A typeface of the design's own, which its licence and not this text gives anyone the right to use.
+function ownWords({ family, axes, weights, fonts }, assets) {
+  const own = assets?.fonts?.[family];
+  const where = own
+    ? `, in ${list(own.files.map((name) => `\`${name}\``))}. Use it only as its licence allows, in \`${own.licence}\``
+    : ', whose files come with the design and not with this text. Ask for them, and for their licence, which says how they may be used';
+  const has = weights ? `the weights ${list(weights.map(String))}` : `the weight${fonts[0].weight.includes(' ') ? 's' : ''} ${fonts[0].weight.replace(' ', ' to ')}`;
+  const others = Object.keys(axes).filter((axis) => AXIS_WORDS[axis] !== null);
+  return `- **${family}**, the design's own typeface${where}. It has ${has}${others.length ? `, and the axes ${list(others.map((axis) => `\`${axis}\``))}` : ''}. ${fonts.some(({ italic }) => italic) ? 'Its italic is in files of its own.' : fonts[0].slant ? 'Its italic comes through its slant axis.' : 'It has no italic, so it stays upright.'}`;
+}
+function faceWords(family, assets, owned) {
+  const face = faceOf(family, owned);
+  if (owned.includes(face)) return ownWords(face, assets);
   if (!face) return `- **${family}:** the system's own typeface, so there is nothing to serve.`;
   const licence = licenceOf(face);
   const range = [`\`font-weight: ${face.weight}\``, face.stretch && `\`font-stretch: ${face.stretch}\``].filter(Boolean).join(' and ');
@@ -311,6 +322,7 @@ function formulaWords(assets) {
 }
 
 function typeSection({ resolved: r, project, assets }) {
+  const owned = project.typefaces ?? [];
   const { breakpoints } = r['type-scale'];
   const rows = STYLES.map(([name, style]) => {
     const recipe = r.type[style];
@@ -346,9 +358,9 @@ Weight, line height, letter spacing, features and axes are in the \`typography\`
 - **Axes:** where \`fontVariation\` is set, apply it; its width (\`wdth\`) goes in \`font-stretch\` as a percentage.
 - **Italics** come from the typeface. Never let a browser slant one (\`font-synthesis-style: none\`).
 
-The typefaces are free variable fonts. Serve them from the site itself, never from a font service, with \`font-display: swap\`:
+${faces.some((family) => owned.includes(faceOf(family, owned))) ? 'Serve the typefaces' : 'The typefaces are free variable fonts. Serve them'} from the site itself, never from a font service, with \`font-display: swap\`:
 
-${faces.map((family) => faceWords(family, assets)).join('\n')}
+${faces.map((family) => faceWords(family, assets, owned)).join('\n')}
 
 ${formulaWords(assets)}${assets?.fonts && Object.keys(assets.fonts).length ? `\n\n\`${assets.css}\` holds the \`@font-face\` rules of every font file above, with addresses relative to that folder.` : ''}`;
 }
@@ -377,7 +389,7 @@ Space is fluid like type. Each role grows in a straight line from a ${windowWord
 
 **Where running text stands.** Long text lies in a Reading Area inside a Band, as a column at most Narrow wide. With nothing beside it, the column is centred in the content area. With an Aside, for a table of contents or notes, the column lies against the content area's start edge and the Aside takes the rest at the end, after the column gap, which suits most pages; it may also be the other way round. The Aside is at least ${rem(r.layout['aside-min'])} wide: where it would be narrower, the area is one column, with the Aside's content before the text, or after it. In two columns the Narrow column stays where it is even on a page whose Aside is empty, so pages of one kind align alike.
 
-${figureSection({ resolved: r })}`;
+${figureSection({ resolved: r, project })}`;
 }
 
 function elevationSection({ inputs, resolved: r, project }) {

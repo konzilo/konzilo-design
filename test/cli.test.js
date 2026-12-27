@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { unzip } from '../node_modules/@konzilo/core/src/design/zip.js';
 import standard from '../node_modules/@konzilo/core/src/design/default/design.json' with { type: 'json' };
 import { checkDesign } from '../node_modules/@konzilo/core/src/design/index.js';
+import { keep, typefaceFrom } from '../src/fonts/own.js';
+import { newDocument, saveFile } from '../tool/design.js';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const run = (folder, ...args) => spawnSync(process.execPath, [here('../bin/konzilo-design.js'), ...args], { cwd: folder, encoding: 'utf8' });
@@ -62,6 +64,20 @@ inFolder('resolve says which settings a role’s typeface has not, and leaves th
   assert.equal(status, 0);
   assert.match(stdout, /The type roles keep only what their typefaces have:\n- /);
   assert.equal(JSON.parse(await readFile(join(folder, 'mine.design.json'), 'utf8')).tool.inputs.type.roles?.main?.axes, undefined);
+});
+
+inFolder('a design with a typeface of its own keeps the settings that typeface has, is found good, and is exported with it', async (folder) => {
+  const document = newDocument();
+  const licence = 'Own Grotesk may be used on websites.';
+  const face = typefaceFrom({ family: 'Own Grotesk', licence, fonts: [{ id: keep(await readFile(here('../src/fonts/HubotSans-VF.woff2'))), name: 'OwnGrotesk.woff2' }] });
+  document.project.typefaces = [face];
+  document.inputs.typefaces.main = face.value;
+  document.inputs.type.roles = { main: { axes: { wdth: 112 } } };
+  await saveFile(join(folder, 'mine.design.json'), document);
+  assert.deepEqual([run(folder, 'resolve', 'mine.design.json').stdout, run(folder, 'check', 'mine.design.json').status], ['', 0]);
+  assert.equal(JSON.parse(await readFile(join(folder, 'mine.design.json'), 'utf8')).tool.inputs.type.roles.main.axes.wdth, 112);
+  assert.equal(run(folder, 'export', 'mine.design.json').status, 0);
+  assert.equal(unzip(await readFile(join(folder, 'mine.zip'))).get('typefaces/LICENSE-own-grotesk.txt').toString(), licence);
 });
 
 inFolder('export writes the zip that konzilo design import takes, beside the design or where it is told', async (folder) => {

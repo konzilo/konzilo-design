@@ -6,7 +6,8 @@ import { brandParts } from '../core/src/design/frame/brand.js';
 import { imageContexts } from '../core/src/design/images.js';
 import { fileOfDesign } from '../src/design-file/index.js';
 import { shownRole } from '../src/design-md/surfaces.js';
-import { shippedIn } from '../src/fonts/catalog.js';
+import { facesIn } from '../src/fonts/catalog.js';
+import { fileHeld } from '../src/fonts/own.js';
 import { contrast } from '../src/generator/color.js';
 import { withDefaults } from '../src/generator/defaults.js';
 import { derive } from '../src/generator/index.js';
@@ -112,7 +113,7 @@ export async function presentationHtml(document, { copy, date, designFile }) {
   /* ---- Typefaces. ---- */
   const main = r.typefaces.main;
   const families = [...new Set(Object.values(r.typefaces))];
-  const shipped = shippedIn(r.typefaces);
+  const { shipped, own } = facesIn(r.typefaces, project.typefaces);
   const faceName = (family) => {
     const first = family.split(',')[0].replaceAll('"', '').trim();
     return Object.hasOwn(FACES_OF_THE_SYSTEM, first) ? t(FACES_OF_THE_SYSTEM[first]) : first;
@@ -190,7 +191,7 @@ ${prose(t('colour.legend'))}`,
   for (const [id, specimensOf] of Object.entries(CATALOGUE)) contents[id] = () => html`${[settled[id]?.() ?? []].flat().map(prose)}${specimensOf.map((one) => specimen(one))}${id === 'media' && imageSizes(design, { t, num })}`;
 
   function detailsPage() {
-    const licences = shipped.map((face) => [face.family, fileOfDesign(`typefaces/${face.licence}`).toString('utf8')]);
+    const licences = [...own.map(({ family, license }) => [family, fileHeld(license)]), ...shipped.map(({ family, licence }) => [family, fileOfDesign(`typefaces/${licence}`)])].map(([family, bytes]) => [family, bytes.toString('utf8')]);
     return html`${disclosure('details.contrast', Object.entries(r['contrast-check'].matrix).map(([kind, modes]) => html`<section><h2 data-konzilo-type="heading-3">${t(`surface.${kind}`)}</h2>${Object.entries(modes).map(([mode, { pairs }]) => html`<div><h3 data-konzilo-type="heading-4">${t(`details.${mode}`)}</h3>${
       table(['pair', 'ratio', 'target'].map((key) => t(`details.${key}`)), Object.entries(pairs).filter(([pair]) => shownRole(kind, pair)).map(([pair, value]) => [pair, `${num(value.ratio)}:1`, value.target ? `${num(value.target)}:1` : t('details.decorative')]))}</div>`)}</section>`))}
 ${disclosure('details.type', table([], TYPE_ORDER.map((style) => [t(`type.${style}`), range(r.type[style].size)])))}

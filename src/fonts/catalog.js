@@ -56,12 +56,12 @@ export const TYPEFACES = [
 
 // A stack's first family, without quotes and in lower case, since CSS matches a family's name in any case.
 export const familyOf = (stack) => stack.split(',')[0].trim().replace(/^["']|["']$/g, '').toLowerCase();
-// The shipped typeface a stack names, if any, in any case.
-export const faceOf = (stack) => TYPEFACES.find(({ family }) => family.toLowerCase() === familyOf(stack || ''));
+// The typeface a stack names, if any, in any case: one of the design's own (own.js), or else the library's.
+export const faceOf = (stack, own = []) => [...own, ...TYPEFACES].find(({ family }) => family.toLowerCase() === familyOf(stack || ''));
 // A typeface's font files: its upright, and its italic where it has one of its own.
 export const filesOf = ({ upright, italic }) => [upright, italic].filter(Boolean);
-// The shipped typefaces a design's resolved stacks name.
-export const shippedIn = (stacks) => {
-  const names = new Set(Object.values(stacks).map(familyOf));
-  return TYPEFACES.filter(({ family }) => names.has(family.toLowerCase()));
+// The typefaces a design's stacks name: the library's, and those of its own.
+export const facesIn = (stacks, own = []) => {
+  const faces = [...new Set(Object.values(stacks).map((stack) => faceOf(stack, own)))].filter(Boolean);
+  return { shipped: TYPEFACES.filter((face) => faces.includes(face)), own: own.filter((face) => faces.includes(face)) };
 };

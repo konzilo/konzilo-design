@@ -291,12 +291,9 @@ test('in the tool one gesture is one step, the file on disk follows, and what is
     await page.keyboard.press('Control+y');
     assert.equal((await saved()).inputs['corner-profile'], held);
 
-    // A read-only sample has no text to undo, so there the keys stay the design's.
-    await page.locator('[data-page="corners"] .kz-field-control').focus();
-    await page.keyboard.press('Control+z');
-    assert.equal((await saved()).inputs['corner-profile'], before);
-    await page.keyboard.press('Control+y');
-    assert.equal((await saved()).inputs['corner-profile'], held);
+    // A sample of a field is out of the keys' reach, so there is no text there to undo.
+    await page.locator('[data-page="corners"] .kz-form-field input').focus();
+    assert.equal(await page.evaluate(() => document.activeElement.closest('.kz-form-field')), null);
 
     // The shadow dial: one step, and the dial, the readout and the stored angle all go back.
     await open('space', 'shadow');

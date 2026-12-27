@@ -451,7 +451,7 @@ test('every control has a tooltip, and turning pages leaves none behind', { time
   const page = await opened();
   const bare = () => page.evaluate(() => [...document.querySelectorAll('#tool button, #tool input:not([type="file"]), #tool select, #tool textarea, #tool [role="slider"]')]
     // What is only a sample of a component is not a control of the tool.
-    .filter((node) => !node.closest('.kz-field, .surface-tile'))
+    .filter((node) => !node.closest('[inert], .surface-tile'))
     .filter((node) => !document.getElementById(node.closest('[data-g-tooltip]')?.dataset.gTooltip)?.textContent.trim())
     .map((node) => node.outerHTML.slice(0, 80)));
   for (const [chapter] of CHAPTERS) {

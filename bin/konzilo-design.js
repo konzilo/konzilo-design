@@ -102,7 +102,7 @@ const COMMANDS = {
     const [{ openFile, saveFile }, { fitRolesToFaces }, { backUp }] = await Promise.all([import('../tool/design.js'), import('../src/generator/index.js'), import('../src/cli/backup.js')]);
     const { inputs, project, placed, notes } = await openFile(path);
     if (notes.length) process.stderr.write(`${notes.join('\n')}\n`);
-    const fitted = fitRolesToFaces(inputs);
+    const fitted = fitRolesToFaces(inputs, project.typefaces);
     await saveFile(path, { inputs, project }, { placed, beforeWrite: () => backUp(path) });
     if (fitted.length) say(`The type roles keep only what their typefaces have:\n${fitted.map((line) => `- ${line}.`).join('\n')}`);
   },

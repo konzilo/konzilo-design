@@ -277,7 +277,8 @@ const FOLLOWS = {
   label: [['', 'Same as Text'], ['@monospace', 'Same as Code']],
   monospace: [],
 };
-function faceChoices(role) {
+/** What a role may be set in, the design's own typefaces first. */
+export function faceChoices(role, own = []) {
   const groups = CATEGORIES.map(([category, name]) => {
     const faces = TYPEFACES.filter((face) => face.category === category && face.roles.includes(role));
     return faces.length ? `<optgroup label="${escapeHtml(name)}">${faces.map((face) => option(face.value, face.family)).join('')}</optgroup>` : '';
@@ -285,7 +286,8 @@ function faceChoices(role) {
   const system = role === 'monospace'
     ? option(SYSTEM_MONOSPACE, 'System monospace')
     : option(SYSTEM_SANS, 'System sans-serif') + option(SYSTEM_SERIF, 'System serif');
-  return `${FOLLOWS[role].map(([value, name]) => option(value, name)).join('')}${groups}<optgroup label="On this computer">${system}${option('other', 'Other…')}</optgroup>`;
+  const yours = own.length ? `<optgroup label="Your own">${own.map((face) => option(face.value, face.family)).join('')}</optgroup>` : '';
+  return `${FOLLOWS[role].map(([value, name]) => option(value, name)).join('')}${yours}${groups}<optgroup label="On this computer">${system}${option('other', 'Other…')}</optgroup>`;
 }
 function faceRow(role, name, help) {
   return `<div class="face-row ui" data-role-row="${role}" hidden><span>Typeface</span>
@@ -315,6 +317,33 @@ const AXES = {
   YTFI: ['Figure height', 'How tall the digits are.'],
 };
 const AXIS_ORDER = Object.keys(AXES);
+const byOrder = (one, other) => (AXIS_ORDER.indexOf(one) + 1 || 99) - (AXIS_ORDER.indexOf(other) + 1 || 99);
+// What a typeface can do besides its alternate letters, of what a person who sets type asks for.
+const FEATURES = {
+  lnum: 'lining figures', onum: 'old-style figures', tnum: 'tabular figures', pnum: 'proportional figures', zero: 'slashed zero', frac: 'fractions', ordn: 'ordinals',
+  smcp: 'small capitals', c2sc: 'capitals to small capitals', case: 'punctuation for capitals', liga: 'ligatures', dlig: 'more ligatures', calt: 'contextual alternates',
+  swsh: 'swashes', salt: 'stylistic alternates', sups: 'superscript', subs: 'subscript',
+};
+const sentence = (parts) => parts.filter(Boolean).join(' · ');
+const ranged = (tag, [min, , max]) => `${AXES[tag]?.[0] ?? tag} ${min}–${max}${tag === 'wdth' ? ' %' : ''}`;
+const lettersIn = (sets) => sets.length && `Alternate letters: ${sets.map(([set, name]) => name || set).join(', ')}`;
+/** What a typeface's file holds, in words: its slope and weight, its axes, and what else it can do. */
+export function fileWords({ italic, weight, axes, sets, features }) {
+  const { ital, ...shown } = axes;
+  const known = Object.keys(FEATURES).filter((tag) => features.includes(tag)).map((tag) => FEATURES[tag]);
+  return [
+    sentence([italic ? 'Italic' : 'Upright', !shown.wght && `Weight ${weight}`, ...Object.keys(shown).sort(byOrder).map((tag) => ranged(tag, shown[tag]))]),
+    lettersIn(sets), known.length && `Features: ${known.join(', ')}`,
+  ].filter(Boolean);
+}
+/** What a typeface of the design's own holds, in words. */
+const ownFaceWords = ({ axes, weights, fonts, sets }) => sentence([
+  weights ? `Weights ${weights.join(', ')}` : !axes.wght && `Weight ${fonts[0].weight}`,
+  ...Object.keys(axes).filter((tag) => !(weights && tag === 'wght')).sort(byOrder).map((tag) => ranged(tag, axes[tag])),
+  fonts.some(({ italic }) => italic) ? 'Italic' : 'No italic', sets.length && `${sets.length} alternate letter${sets.length === 1 ? '' : 's'}`,
+]);
+/** The design's own typefaces, listed. */
+export const ownFaces = (faces) => faces.map((face) => `<li><b>${escapeHtml(face.family)}</b><span>${escapeHtml(ownFaceWords(face))}</span><button type="button" class="plain" data-remove-face="${escapeHtml(face.family)}" aria-label="Remove ${escapeHtml(face.family)}">Remove</button></li>`).join('');
 // Each description is written once, so moving between roles or chapters leaves no tooltips behind.
 const once = new Map();
 export const tipOnce = (key, text) => {
@@ -335,7 +364,7 @@ const axisStep = (tag, min, max) => (tag === 'wght' ? 10 : max - min <= 2 ? 0.01
 // The line height moves every style the role serves by one amount, so below it stand the line heights that gives.
 export function axesMarkup(face) {
   const axes = face?.axes ?? { wght: [100, 400, 900] };
-  const tags = Object.keys(axes).sort((a, b) => AXIS_ORDER.indexOf(a) - AXIS_ORDER.indexOf(b));
+  const tags = Object.keys(axes).sort(byOrder);
   const sliders = tags.map((tag) => {
     const [min, , max] = axes[tag];
     const [name, help] = AXES[tag] ?? [tag, `The typeface's ${tag} axis.`];
@@ -356,6 +385,10 @@ function mainTypeface(copy) {
     <div class="segments role-tabs ui" role="group" aria-label="Which text to set">${ROLES.map(([role, name, help]) => `<button type="button" data-role-tab="${role}" ${tip(help)}>${escapeHtml(name)}</button>`).join('')}</div>
     <div class="face-rows">${ROLES.map(([role, name, help]) => faceRow(role, name, help)).join('')}</div>
     <div class="axes" data-axes></div>
+    <section class="own-faces ui" aria-labelledby="own-faces"><h2 id="own-faces">Your own typefaces</h2>
+      <ul data-own-faces></ul>
+      <p>WOFF2 files that you have a licence for. They stay on this computer, and go into what you export only where the design uses them.</p>
+      <button type="button" class="plain" data-add-face>Add a typeface…</button></section>
     <div class="fields" data-role-row="heading-1" hidden>
       ${choice('First heading colour', 'inputs.type.heading-1-color', [['text', 'Text'], ['accent', 'Accent']], 'First headings use the Surface’s text or accent role, so they follow the checked context on every background.')}
     </div>

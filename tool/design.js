@@ -1,10 +1,10 @@
-// A design's file on disk, and the images beside it: opened, saved, and the paths that go with it.
+// A design's file on disk, and the images and typefaces beside it: opened, saved, and the paths that go with it.
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, dirname, extname, isAbsolute, join, resolve, sep } from 'node:path';
 import { DEFAULT_DESIGN } from '../core/src/design/whole.js';
-import { imageFile, IMAGES, openDesign, savedDesign } from '../src/design-file/index.js';
+import { filesBeside, openDesign, savedDesign } from '../src/design-file/index.js';
 import { withDefaults } from '../src/generator/defaults.js';
 import { choicesOf } from '../src/generator/design.js';
 
@@ -36,27 +36,17 @@ const besideOf = (path) => (name) => {
  */
 export const openFile = async (path) => openDesign(await readFile(path), besideOf(path));
 
-// Where each image of a document is written: a file already there is never written over, unless it is the very image, so
-// one with other bytes gives the image the next free name.
-async function placesOf(path, project, placed) {
-  const places = {};
-  const taken = new Set();
-  for (const name of Object.keys(IMAGES)) {
-    if (!project[name]) continue;
-    const { ending, bytes } = imageFile(project[name]);
-    const was = placed[name];
-    const candidates = function* () {
-      if (was && extname(was).toLowerCase() === `.${ending}`) yield was;
-      yield `${name}.${ending}`;
-      for (let number = 2; ; number++) yield `${name}-${number}.${ending}`;
-    };
-    for (const candidate of candidates()) {
-      const there = taken.has(candidate) ? undefined : await bytesAt(join(dirname(path), candidate));
-      if (there === null || there?.equals(bytes)) {
-        places[name] = candidate;
-        taken.add(candidate);
-        break;
-      }
+// Where each file a document brings is written: one already there is never written over, unless it is the very same, so
+// a file with other bytes gives it the next free name. A path is looked up without its case, as many a computer does.
+async function placesOf(path, document, placed) {
+  const [places, files] = [{}, new Map()];
+  for (const { key, bytes, paths } of filesBeside(document, placed)) {
+    for (const candidate of paths) {
+      const there = files.get(candidate.toLowerCase()) ?? await bytesAt(join(dirname(path), candidate));
+      if (there && !there.equals(bytes)) continue;
+      places[key] = candidate;
+      files.set(candidate.toLowerCase(), bytes);
+      break;
     }
   }
   return places;
@@ -76,16 +66,16 @@ async function writeWhole(path, content) {
 }
 
 /**
- * Saves a document at a path, its images beside it before the file that names them. A save that would change nothing
- * touches nothing. Rejects, with nothing written, where Konzilo would not take the design in.
+ * Saves a document at a path, its images and its own typefaces beside it before the file that names them. A save that
+ * would change nothing touches nothing. Rejects, with nothing written, where Konzilo would not take the design in.
  * @param {string} path
  * @param {{ inputs: object, project: object }} document
- * @param {{ placed?: Record<string, string>, beforeWrite?: () => Promise<void> }} [options] `placed`, where its images
+ * @param {{ placed?: Record<string, string>, beforeWrite?: () => Promise<void> }} [options] `placed`, where its files
  *   lie; `beforeWrite`, called before the first file is written.
  * @returns {Promise<{ placed: Record<string, string>, text: string }>}
  */
 export async function saveFile(path, document, { placed = {}, beforeWrite } = {}) {
-  const places = await placesOf(path, document.project, placed);
+  const places = await placesOf(path, document, placed);
   const { text, files } = savedDesign(document, places);
   const news = [];
   for (const [name, bytes] of files) if (!(await bytesAt(join(dirname(path), name)))?.equals(bytes)) news.push([name, bytes]);

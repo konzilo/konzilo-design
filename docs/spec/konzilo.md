@@ -51,11 +51,22 @@ The tool writes every value and every setting, not only those that differ from t
 
 Every design is put before the core's `checkDesign` before the tool saves or exports it, and what the check refuses is written nowhere. The generator's own checks come first, since they speak of the choices: a colour that fails its contrast is told by the control that sets it. What only the core refuses is told in the tool's words where a person can have written it, such as a typeface's name or what fills the page, and otherwise in the core's own.
 
+## A typeface of one's own
+
+A design may bring a typeface as WOFF2 files with a licence, and the core names it under `assets.typefaces` as any other: an entry for each pair of an upright and its italic, with the weights, the widths and the slant that the files say they have. `src/fonts/font-file.js` reads those from the files, and `src/fonts/own.js` makes the typeface of them.
+
+- **Which files go together** is told by what they say. An upright and an italic of the same weight and width are a pair, and so are a variable upright and its one italic. Two uprights of one weight, and an italic with no upright of its weight, are refused.
+- **The licence** is text, since that is what the core takes and what a site shows. The tool asks for it and does not read it: whether it lets a website serve the files is for whoever adds it to know.
+- **Its name** may not be one of the library's, whose files the tool would then not know from its own, nor a word CSS has for a kind of typeface.
+- **A weight with a file of its own.** Where a typeface has a file for each weight, a role takes the nearest of those, since a browser would otherwise show another weight than the design says.
+- **In the tool** the document names the files by what is in them, and the tool holds their bytes while it runs. So a step back brings a typeface back, and a window saves a design without sending the files each time.
+- **Opened again,** a typeface whose name or files are not the library's is read from beside the design. Where a file is missing the design opens without the typeface, and the tool says which file it looked for.
+
 ## The files of a design
 
-**As saved,** a design is `name.design.json` with its images beside it, `logo.svg`, `logo-dark.svg` and `icon.svg` or their like. A typeface of the library is named under `assets` as an export brings it, and not written beside the file, since the tool has it. Such a file alone is not enough for a site, which would find no typeface at the path; the export is.
+**As saved,** a design is `name.design.json` with its images beside it, `logo.svg`, `logo-dark.svg` and `icon.svg` or their like, and its own typefaces in `typefaces/`, whether it uses them or not. A file that is there already is never written over: one with other bytes takes the next free name. A typeface of the library is named under `assets` as an export brings it, and not written beside the file, since the tool has it. Such a file alone is not enough for a site, which would find no typeface at the path; the export is.
 
-**As exported,** it is a zip with `design.json`, `typefaces/` with the files of the typefaces the design uses and their licences, and its logo, logo for dark ground and icon where it has them. The typefaces that Konzilo's default design brings are in it too, so that the zip holds all that the design needs. The one typeface it leaves out is the formulas', STIX Two Math, which Konzilo adds to every design by itself.
+**As exported,** it is a zip with `design.json`, `typefaces/` with the files of the typefaces the design uses and their licences, the library's and its own alike, and its logo, logo for dark ground and icon where it has them. The typefaces that Konzilo's default design brings are in it too, so that the zip holds all that the design needs. The one typeface it leaves out is the formulas', STIX Two Math, which Konzilo adds to every design by itself.
 
 **The sample content** that the preview shows, a menu, a call to action, footer words, stands in `project` and draws nothing on a site, which has its own. A client's own photos lie in a folder beside the saved design, and are in no export to a site.
 

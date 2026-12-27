@@ -7,6 +7,7 @@ import { designCss } from '../../core/src/design/index.js';
 import { icons } from '../../core/src/design/directives/icon-set.js';
 import { zipFiles } from '../../core/src/design/zip.js';
 import { drawnDesign, fileOfDesign, imageFile } from '../design-file/index.js';
+import { filesOfOwn } from '../fonts/own.js';
 import { ICONS } from './components.js';
 import { designMd } from './index.js';
 
@@ -15,9 +16,6 @@ const LICENCES = new URL('../../core/src/design/directives/', import.meta.url);
 
 // The icon as a file, as Konzilo draws it: a 24-unit grid, stroked in the current colour, no fill.
 const iconSvg = (markup) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\n  ${markup}\n</svg>\n`;
-
-// The typefaces of a design in one folder, each file by its own name.
-const nameOf = (path) => posix.basename(path);
 
 /**
  * The files of the archive.
@@ -36,10 +34,21 @@ export async function designBundle(file, sourceName) {
     assets.logos[key] = name;
   }
   const design = drawnDesign(file);
+  // The typefaces in one folder, each file by its own name: one of the design's own by the name it came with.
+  const came = new Map((file.project.typefaces ?? []).flatMap(filesOfOwn).map(({ id, name }) => [id, name]));
+  const names = new Map();
+  const nameOf = (path) => {
+    if (names.has(path)) return names.get(path);
+    const [stem] = posix.basename(path).split('.');
+    const name = came.get(stem) ?? posix.basename(path);
+    names.set(path, [...names.values()].includes(name) ? `${stem.slice(0, 8)}-${name}` : name);
+    return names.get(path);
+  };
   for (const { family, upright, italic, license } of design.assets.typefaces) {
     const files = [upright, italic].filter(Boolean);
-    for (const path of [...files, license]) entries.push({ name: `fonts/${nameOf(path)}`, content: fileOfDesign(path) });
-    assets.fonts[family] = { files: files.map((path) => `fonts/${nameOf(path)}`), licence: `fonts/${nameOf(license)}` };
+    for (const path of [...files, license]) if (!names.has(path)) entries.push({ name: `fonts/${nameOf(path)}`, content: fileOfDesign(path) });
+    // One typeface may have a file for each weight.
+    assets.fonts[family] = { files: [...(assets.fonts[family]?.files ?? []), ...files.map((path) => `fonts/${nameOf(path)}`)], licence: `fonts/${nameOf(license)}` };
   }
   const rules = designCss(design).split('\n').filter((line) => line.startsWith('@font-face')).map((line) => line.replace(/url\("([^"]+)"\)/, (_, path) => `url("${nameOf(path)}")`));
   entries.push({ name: assets.css, content: `/* The typefaces this design uses, and the formulas' font, beside their files. */\n${rules.join('\n')}\n` });
