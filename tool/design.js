@@ -69,7 +69,7 @@ async function writeWhole(path, content) {
  * Saves a document at a path, its images and its own typefaces beside it before the file that names them. A save that
  * would change nothing touches nothing. Rejects, with nothing written, where Konzilo would not take the design in.
  * @param {string} path
- * @param {{ inputs: object, project: object }} document
+ * @param {{ inputs: object, project: object, kept?: object }} document
  * @param {{ placed?: Record<string, string>, beforeWrite?: () => Promise<void> }} [options] `placed`, where its files
  *   lie; `beforeWrite`, called before the first file is written.
  * @returns {Promise<{ placed: Record<string, string>, text: string }>}

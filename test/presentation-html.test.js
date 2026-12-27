@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { DEFAULT_DESIGN } from '../node_modules/@konzilo/core/src/design/whole.js';
+import { keep } from '../src/fonts/own.js';
 import { choicesOf } from '../src/generator/design.js';
 import { presentationHtml } from '../presentation/html.js';
 
@@ -91,4 +92,14 @@ test('every word it has is used, and one that has left it is retired', async () 
   const retired = JSON.parse(await readFile(new URL('../presentation/retired-copy-keys.json', import.meta.url), 'utf8'));
   assert.deepEqual(retired, [...new Set(retired)].sort());
   assert.deepEqual(retired.filter((key) => Object.hasOwn(copy, key)), []);
+});
+
+test('what the design keeps of its own is drawn, with its picture, and told among the details', async () => {
+  assert.doesNotMatch(plain, /Values of the design’s own/);
+  const picture = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>');
+  const kept = { values: { '--kz-page-fill-light': 'url("grain.svg") #fff' }, settings: { 'header.search-blur': false }, files: { 'grain.svg': keep(picture) } };
+  const html = await present({ ...defaultDocument(), kept });
+  assert.ok(html.includes(`--kz-page-fill-light: url("data:image/svg+xml;base64,${picture.toString('base64')}") #fff`));
+  const [, told] = /<summary>Values of the design’s own<\/summary>([\s\S]*?)<\/details>/.exec(html);
+  assert.match(told, /<code>--kz-page-fill-light<\/code>[\s\S]*url\(&quot;grain\.svg&quot;\) #fff[\s\S]*<code>header\.search-blur<\/code>[\s\S]*false/);
 });

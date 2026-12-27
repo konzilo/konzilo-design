@@ -12,6 +12,7 @@ import { contrast } from '../src/generator/color.js';
 import { withDefaults } from '../src/generator/defaults.js';
 import { derive } from '../src/generator/index.js';
 import { rem } from '../src/generator/fluid.js';
+import { keptAt, keptNames } from '../src/generator/kept.js';
 import { CATALOGUE, specimenHtml } from '../src/samples/catalogue.js';
 import { drawBreadcrumbs, drawControls, drawPreview, drawShortPage, drawSpace } from '../src/samples/draw.js';
 import { ADDRESS, embedded, frameScripts, withoutComments, withoutScripts } from './embed.js';
@@ -54,7 +55,7 @@ const ink = (hex) => (contrast(hex, '#ffffff') >= 4.5 ? '#ffffff' : '#111111');
 const slug = (words) => String(words).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'example';
 
 /**
- * @param {{ inputs: object, project: object }} document
+ * @param {{ inputs: object, project: object, kept?: object }} document
  * @param {{ copy: Record<string, string>, date: string, designFile?: string }} options `copy`, the presentation's words;
  *   `date`, as YYYY-MM-DD; and `designFile`, beside which the design's own photos lie.
  * @returns {Promise<string>}
@@ -72,7 +73,7 @@ export async function presentationHtml(document, { copy, date, designFile }) {
   const range = ({ min, max }) => t('value.range', { min: num(min), max: num(max) });
   const day = new Intl.DateTimeFormat(copy.lang, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date));
 
-  const { shown, css, pictureAt } = await embedded({ inputs, project }, designFile);
+  const { shown, css, pictureAt } = await embedded({ inputs, project, kept: document.kept }, designFile);
   const { design } = shown;
 
   /* ---- What the frames hold. ---- */
@@ -199,6 +200,7 @@ ${disclosure('details.space', table([], Object.entries(r.space.steps).map(([step
 ${['radius', 'shadow', 'layout'].map((kind) => disclosure(`details.${kind}`, html`<dl>${Object.entries(r[kind]).map(([name, value]) => html`<div><dt>${name}</dt><dd>${typeof value === 'object' ? range(value) : typeof value === 'number' ? px(value) : value}</dd></div>`)}</dl>`))}
 ${disclosure('details.images', html`${prose(t('details.images.note'))}${table(['context', 'widths', 'sizes', 'ratio'].map((key) => t(`details.images.${key}`)), Object.entries(imageContexts(design)).map(([name, { widths, sizes, ratio }]) => [html`<code>${name}</code>`, widths.join(', '), html`<code data-sizes>${sizesParts(sizes).map((part, index, all) => html`<span>${part}${index < all.length - 1 && ', '}</span>`)}</code>`, ratio ?? t('details.images.whole')]), ' data-image-sizes')}`)}
 ${disclosure('details.fonts', html`${families.map((family) => html`<p>${faceName(family)}</p>`)}<p>${t('details.system-font')}</p>${licences.map(([name, text]) => html`<section><h2 data-konzilo-type="heading-4">${t('details.licence', { name })}</h2><pre>${text}</pre></section>`)}`)}
+${keptNames(document.kept).length > 0 && disclosure('details.kept', html`${prose(t('details.kept.note'))}${table([], keptNames(document.kept).map((name) => [html`<code>${name}</code>`, html`<code>${String(keptAt(document.kept, name))}</code>`]))}`)}
 ${disclosure('details.record', html`<dl><dt>${t('details.konzilo')}</dt><dd>${design.konzilo}</dd><dt>${t('details.date')}</dt><dd>${day}</dd></dl>`)}`;
   }
 

@@ -24,8 +24,8 @@ export async function createPresentation(designFile, output, { date = new Date()
   const source = resolve(designFile);
   const path = resolve(output || defaultPresentationPath(source, date));
   const copy = await copyFor(source);
-  const { inputs, project } = await openFile(source);
-  const html = await presentationHtml({ inputs, project }, { copy, date, designFile: source });
+  const { inputs, project, kept } = await openFile(source);
+  const html = await presentationHtml({ inputs, project, kept }, { copy, date, designFile: source });
   const filename = `${slug(project.name || 'Example')}-${slug(copy['document.filename'])}.html`;
   const bytes = zipFiles([{ name: filename, content: html }], { date: new Date(`${date}T12:00:00Z`) });
   await mkdir(dirname(path), { recursive: true });

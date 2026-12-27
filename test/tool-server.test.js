@@ -70,6 +70,43 @@ withTool('a file already there is replaced only when told to, and backed up firs
   assert.equal(JSON.parse(await readFile(path, 'utf8')).tool.project.name, state.project.name);
 });
 
+const GRAIN = '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><circle cx="4" cy="4" r="1"/></svg>';
+withTool('values that no choice gives are given to a window, drawn, and held through its saves', async (folder) => {
+  const path = join(folder, 'mine.design.json');
+  await saveFile(path, newDocument());
+  const design = JSON.parse(await readFile(path, 'utf8'));
+  design.values['--kz-page-fill-light'] = 'url("grain.svg") #fff';
+  await writeFile(join(folder, 'grain.svg'), GRAIN);
+  await writeFile(path, JSON.stringify(design));
+  return { designFile: path };
+}, async ({ folder, tool, get, post, state }) => {
+  const path = join(folder, 'mine.design.json');
+  assert.deepEqual([state.kept.values, state.notes], [{ '--kz-page-fill-light': 'url("grain.svg") #fff' }, []]);
+
+  // Drawn as it is saved, its picture from an address of the tool's, which runs nothing that a picture may hold.
+  const { inputs, kept } = state;
+  const drawn = await post('/api/draw', { inputs, project: {}, kept, pages: ['preview'] });
+  const [, address] = /--kz-page-fill-light: ?url\("([^"]+)"\) #fff/.exec(drawn.body.css);
+  const picture = await fetch(`${tool.url}${address}`);
+  assert.deepEqual([picture.status, picture.headers.get('content-type'), await picture.text()], [200, 'image/svg+xml', GRAIN]);
+  assert.match(picture.headers.get('content-security-policy'), /sandbox/);
+
+  const project = { ...state.project, name: 'Other' };
+  const saved = await post('/api/save', { inputs, project, kept }, { token: state.token, base: state.revision });
+  assert.equal(saved.status, 200);
+  const file = JSON.parse(await readFile(path, 'utf8'));
+  assert.deepEqual([file.tool.project.name, file.values['--kz-page-fill-light']], ['Other', 'url("grain.svg") #fff']);
+  assert.deepEqual((await get('/api/state')).kept, kept);
+
+  const exported = await post('/api/export', { inputs, project, kept }, { token: state.token });
+  assert.equal(unzip(exported.body).get('grain.svg').toString(), GRAIN);
+
+  // Changed outside the tool, it is read anew, and what is gone from the file is kept no more.
+  file.values['--kz-page-fill-light'] = '#fff';
+  await writeFile(path, JSON.stringify(file));
+  assert.deepEqual((await get('/api/state')).kept, { values: { '--kz-page-fill-light': '#fff' } });
+});
+
 withTool('a place that cannot be is told in plain words', () => ({}), async ({ folder, post, state }) => {
   const { status, body } = await post('/api/save-as', { inputs: state.inputs, project: state.project, saveAs: { folder: join(folder, 'none'), name: 'mine' } }, { token: state.token });
   assert.equal(status, 400);

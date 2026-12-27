@@ -19,7 +19,7 @@ import { writeDesignMd } from './design-md.js';
 import { createDrawing, DESIGN_FILES, LIGHTBOX, STYLES } from './drawing.js';
 import { withStates } from '../src/samples/catalogue.js';
 import { acceptLive, refuse } from './live.js';
-import { withKeptImages } from './logic.js';
+import { documentIn, withKeptImages } from './logic.js';
 import { createPresentation } from './presentation.js';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
@@ -44,6 +44,8 @@ const userName = () => {
 };
 // Which of the files in the package a window may ask for, and which of the core's scripts a page runs.
 const OWN_FILES = /^\/(?:tool\/(?:index\.html|frame\.html|style\.css|(?:app|logic|history|pages|preview|frame)\.js)|src\/generator\/[a-z-]+\.js|src\/fonts\/catalog\.js|src\/samples\/(?:words|groups|pictures|links)\.js|src\/samples\/catalogue\.css|presentation\/page-sketch\.(?:js|css)|schema\/choices\.schema\.json|tool\/tooltips\.js)$/;
+// What a picture that a design brings may do where it is opened by itself: be seen, and run nothing.
+const SEEN_ONLY = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox";
 const CORE_SCRIPTS = /^\/konzilo\/(footer-fit|scroll-timeline-polyfill|scroll-state-polyfill)\.js$/;
 const SAMPLE_PICTURE = /^\/pictures\/([a-z0-9-]+\.webp)$/;
 const MAX_DESIGN = 15 * 1024 * 1024;
@@ -77,7 +79,7 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
   let path = given !== null && extname(given).toLowerCase() === '.zip' ? null : given;
   if (path === null && given !== null && !there) throw new Error(`No such file: ${given}`);
   const created = path !== null && !there;
-  let model = { inputs: opened.inputs, project: opened.project };
+  let model = documentIn(opened);
   let placed = opened.placed ?? {};
   // What whoever opened the design should know, told once: the images missing beside it, and a format it leaves.
   let news = { notes: opened.notes ?? [], brought: opened.brought };
@@ -112,7 +114,7 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
   const take = async (document, beforeWrite) => {
     if (path === null) savedDesign(document);
     else ({ placed } = await saveFile(path, document, { placed, beforeWrite }));
-    model = { inputs: document.inputs, project: document.project };
+    model = documentIn(document);
     news = { notes: [] };
     known = await revisionNow();
     return known;
@@ -149,6 +151,9 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
     '.json': 'application/json; charset=utf-8',
     '.woff2': 'font/woff2',
     '.webp': 'image/webp',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
     '.svg': 'image/svg+xml',
   };
   const handle = async (req, res) => {
@@ -202,7 +207,7 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
         const revision = await revisionNow();
         if (revision !== known) {
           const read = await openFile(path);
-          model = { inputs: read.inputs, project: read.project };
+          model = documentIn(read);
           placed = read.placed;
           news = { notes: read.notes, brought: read.brought };
           known = revision;
@@ -231,7 +236,7 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
       }
       if (req.method === 'GET' && url.pathname.startsWith(DESIGN_FILES)) {
         const bytes = fileOfDesign(url.pathname.slice(DESIGN_FILES.length));
-        if (bytes) file(200, mime[extname(url.pathname)], bytes, { 'Cache-Control': 'max-age=3600' });
+        if (bytes) file(200, mime[extname(url.pathname).toLowerCase()], bytes, { 'Cache-Control': 'max-age=3600', 'Content-Security-Policy': SEEN_ONLY });
         else json(404, { error: 'Not found.' });
         return;
       }
@@ -308,7 +313,7 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
           return;
         }
         const document = JSON.parse((await bodyOf(req, MAX_DESIGN, 'The design is larger than 15 MB.')).toString('utf8'));
-        const incoming = withKeptImages({ inputs: document.inputs, project: document.project }, model.project);
+        const incoming = withKeptImages(documentIn(document), model.project);
         if (url.pathname === '/api/export') {
           const bytes = exportZip(incoming);
           file(200, 'application/zip', bytes, { 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(exportName(incoming.project, path))}` });
@@ -335,7 +340,7 @@ export async function startTool({ designFile, port = 4174, open = true, idle, on
             const saved = await saveFile(target, incoming);
             path = target;
             placed = saved.placed;
-            model = { inputs: incoming.inputs, project: incoming.project };
+            model = documentIn(incoming);
             known = await revisionNow();
             written = { revision: known, window };
             follow();

@@ -19,17 +19,17 @@ export const withoutScripts = (html) => html.replace(/<script data-konzilo-polyf
 export const frameScripts = async () => [...await Promise.all(['footer-fit.js', 'scroll-timeline-polyfill.js', 'scroll-state-polyfill.js'].map((name) => inlineScript(new URL(`../core/src/design/frame/${name}`, import.meta.url)))), LIGHTBOX];
 
 /**
- * @param {{ inputs: object, project: object }} document
+ * @param {{ inputs: object, project: object, kept?: object }} document
  * @param {string} [designFile] The design's file, beside which its own photos lie.
  * @returns {Promise<{ shown: object, css: string, pictureAt: (address: string) => Promise<string> }>} What draws its
  *   pages (draw.js), its whole stylesheet, and the picture at an address in what is drawn.
  */
-export async function embedded({ inputs, project }, designFile) {
+export async function embedded({ inputs, project, kept }, designFile) {
   // A design with one logo has it on either ground.
   const logos = { [LOGO_ADDRESSES.logo]: project.logo || project['logo-dark'], [LOGO_ADDRESSES['logo-dark']]: project['logo-dark'] || project.logo };
   const [light, dark] = Object.keys(logos);
   const own = designFile ? await ownPictureUrls(designFile, { versioned: false }) : {};
-  const shown = shownOf({ inputs, project }, { own, folder: DESIGN_FILES, logos: logos[light] ? { light, dark } : undefined });
+  const shown = shownOf({ inputs, project, kept }, { own, folder: DESIGN_FILES, logos: logos[light] ? { light, dark } : undefined });
   const fileAt = (address) => dataUri(address, fileOfDesign(address.slice(DESIGN_FILES.length)));
 
   // The files of the typefaces the design uses, and not the formulas' font, which no sample needs.

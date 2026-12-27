@@ -2,8 +2,12 @@
 // export, and read back into it. A document is what the tool holds of a design, `{ inputs, project }`: the choices it is
 // made from and its sample content, with the design's own `logo`, `logo-dark` and `icon` in `project` as data URIs, and
 // its own `typefaces` there by the names their files are held by (own.js), so that a step back in the tool brings an
-// image or a typeface back too.
+// image or a typeface back too. Where the design holds values that no choice gives, the document has them as `kept`
+// (kept.js).
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { readValue, withAddresses } from '../../core/src/design/css-value.js';
+import { SETTINGS } from '../../core/src/design/format.js';
 import { checkDesign } from '../../core/src/design/index.js';
 import { DESIGN_FILE, designText, inOrder, picturesIn } from '../../core/src/design/files.js';
 import { Refused } from '../../core/src/design/refused.js';
@@ -15,6 +19,7 @@ import { facesIn, faceOf, filesOf, TYPEFACES } from '../fonts/catalog.js';
 import { fileHeld, filesOfOwn, keep, typefaceFrom } from '../fonts/own.js';
 import { withDefaults } from '../generator/defaults.js';
 import { choicesOf, designOf } from '../generator/design.js';
+import { keptNames, settingAt, withKept, withoutKept } from '../generator/kept.js';
 import { fillWords, typefaceWords } from '../generator/validate.js';
 import { olderDocument } from './older.js';
 
@@ -72,7 +77,17 @@ function judged(design, files) {
 /** Throws, in words for whoever makes it, where Konzilo would not take a design in, whatever files lie beside it. */
 export function judgeDesign(design) {
   const { typefaces = [], ...images } = design.assets ?? {};
-  judged(design, [...Object.values(images), ...[typefaces].flat().flatMap(({ upright, italic, license } = {}) => [upright, italic, license])].filter((path) => typeof path === 'string'));
+  const pictures = picturesIn(Object.values(design.values ?? {}).filter((value) => typeof value === 'string'));
+  judged(design, [...Object.values(images), ...[typefaces].flat().flatMap(({ upright, italic, license } = {}) => [upright, italic, license]), ...pictures].filter((path) => typeof path === 'string'));
+}
+
+// The pictures that what is kept leads to, by their paths there.
+const picturesKept = (kept) => picturesIn(kept?.values ?? {}).map((path) => [path, kept.files[path]]);
+/** What is kept, with each picture's address where `placed` has the file, and each other mark of a value as it stood. */
+export function keptWith(kept, placed) {
+  if (!kept?.files) return kept;
+  const led = (path) => (placed[path] === undefined || placed[path] === path ? null : placed[path]);
+  return { ...kept, values: Object.fromEntries(Object.entries(kept.values ?? {}).map(([name, value]) => [name, withAddresses(value, led) ?? value])) };
 }
 
 // The path a file is offered: the one it had, and then its own name, and that name with a number.
@@ -84,13 +99,14 @@ function* pathsFor(path, was) {
 }
 
 /**
- * The files a document brings of its own, its images and its own typefaces, each to be placed beside the design.
- * @param {{ project: object }} document
+ * The files a document brings of its own, its images, its own typefaces and the pictures in what it keeps, each to be
+ * placed beside the design.
+ * @param {{ project: object, kept?: object }} document
  * @param {Record<string, string>} [placed] The path each was read from or last written at, by its key.
  * @param {{ typefaces?: object[] }} [options] The typefaces to bring; all of its own, when left out.
  * @returns {{ key: string, bytes: Buffer, paths: Iterable<string> }[]} `paths`, the ones to try, the best first.
  */
-export function filesBeside({ project }, placed = {}, { typefaces = project.typefaces ?? [] } = {}) {
+export function filesBeside({ project, kept }, placed = {}, { typefaces = project.typefaces ?? [] } = {}) {
   const images = Object.keys(IMAGES).filter((name) => project[name]).map((name) => {
     const { ending, bytes } = imageFile(project[name]);
     const was = placed[name] && TYPES[endingOf(placed[name])] === TYPES[ending] ? placed[name] : undefined;
@@ -101,7 +117,12 @@ export function filesBeside({ project }, placed = {}, { typefaces = project.type
     if (!bytes) throw new Error(`The tool no longer has the files of the typeface ${face.family}. Remove it, and add it again.`);
     return { key: id, bytes, paths: pathsFor(inTypefaces(name), placed[id]) };
   }));
-  return [...images, ...new Map(fonts.map((one) => [one.key, one])).values()];
+  const pictures = picturesKept(kept).map(([path, id]) => {
+    const bytes = fileHeld(id);
+    if (!bytes) throw new Error(`The tool no longer has the picture ${path}. Open the design again.`);
+    return { key: path, bytes, paths: pathsFor(path, placed[path]) };
+  });
+  return [...images, ...new Map(fonts.map((one) => [one.key, one])).values(), ...pictures];
 }
 
 const withoutFiles = (project) => Object.fromEntries(Object.entries(project).filter(([name]) => name !== 'typefaces' && !Object.hasOwn(IMAGES, name)));
@@ -111,10 +132,15 @@ const ownNamed = ({ family, fonts, license }, placed) => fonts.map(({ upright, i
   family, ...rest, upright: placed[upright.id], ...(italic && { italic: placed[italic.id] }), license: placed[license],
 }));
 
+// What a design's values and settings are, in short, by which the tool knows those it wrote from those changed since.
+const writtenAs = ({ values, settings }) => createHash('sha256').update(JSON.stringify([values, settings])).digest('hex').slice(0, 20);
+
 // A document's design with what it brings named among its assets, its own files by `placed`: the typefaces it uses, but of
 // the library's only those Konzilo has not itself unless `whole`, and of its own the others too where `spare`.
-function designed({ inputs, project }, placed, { whole = false, spare = false } = {}) {
-  const bare = designOf({ inputs, project: withoutFiles(project) }, { konzilo: runningRelease() });
+function designed({ inputs, project, kept }, placed, { whole = false, spare = false } = {}) {
+  const made = designOf({ inputs, project: withoutFiles(project), kept: keptWith(kept, placed) }, { konzilo: runningRelease() });
+  const names = keptNames(kept);
+  const bare = { ...made, tool: { ...made.tool, written: writtenAs(made), ...(names.length && { kept: names }) } };
   const faces = facesIn(Object.fromEntries(Object.entries(bare.values).filter(([name]) => name.startsWith('--kz-typeface-'))), project.typefaces);
   const shipped = faces.shipped.filter(({ family }) => whole || !BROUGHT.has(family));
   const own = spare ? project.typefaces ?? [] : faces.own;
@@ -146,27 +172,29 @@ export function placedAmong(files, own) {
 }
 
 // Where each of the design's own files is served while it is drawn: by what is in it, so that no other has its address.
-const HELD = 'typefaces/own/';
-const servedAt = (faces = []) => Object.fromEntries(faces.flatMap((face) => filesOfOwn(face).map(({ id, name }) => [id, `${HELD}${id}.${endingOf(name)}`])));
+const servedAt = ({ project, kept }) => Object.fromEntries([
+  ...(project.typefaces ?? []).flatMap((face) => filesOfOwn(face).map(({ id, name }) => [id, `typefaces/own/${id}.${endingOf(name)}`])),
+  ...picturesKept(kept).map(([path, id]) => [path, `pictures/own/${id}.${endingOf(path)}`]),
+]);
 
 /**
  * The design of a document whole, as Konzilo's draw() takes it, without its images, which the page that shows it has.
  * Throws, as a save does, where Konzilo would not take the design in.
- * @param {{ inputs: object, project: object }} document
+ * @param {{ inputs: object, project: object, kept?: object }} document
  * @returns {{ values: object, settings: object, assets: object }}
  */
-export const drawnDesign = (document) => wholeDesign(designed(document, servedAt(document.project.typefaces)).design);
+export const drawnDesign = (document) => wholeDesign(designed(document, servedAt(document)).design);
 
 /**
- * A file that a whole design names: a typeface of the library's or of the design's own, or its licence, or a file of
- * Konzilo's default design.
+ * A file that a whole design names: a typeface of the library's or of the design's own, or its licence, a picture in what
+ * it keeps, or a file of Konzilo's default design.
  * @param {string} path Its path from the design, as the design has it.
  * @returns {Buffer | null}
  */
 export function fileOfDesign(path) {
   const [, name] = /^typefaces\/([\w-]+\.(?:woff2|txt))$/.exec(path) ?? [];
   if (name) return TYPEFACES.some((face) => face.licence === name || filesOf(face).includes(name)) ? library(name) : null;
-  const [, own] = /^typefaces\/own\/([0-9a-f]+)\.(?:woff2|txt)$/.exec(path) ?? [];
+  const [, own] = /^(?:typefaces\/own\/([0-9a-f]+)\.(?:woff2|txt)|pictures\/own\/([0-9a-f]+)\.(?:svg|png|jpe?g|webp))$/i.exec(path)?.filter(Boolean) ?? [];
   if (own) return fileHeld(own);
   const [, filledIn] = /^konzilo-default\/((?:typefaces\/)?[\w-]+\.(?:woff2|txt|svg))$/.exec(path) ?? [];
   if (!filledIn) return null;
@@ -181,7 +209,7 @@ export function fileOfDesign(path) {
  * A document as the tool saves it: the design's file and the files that stand beside it. The library's typefaces are
  * named as an export brings them and not written beside it, since the tool has them. Throws where Konzilo would not take
  * the design in.
- * @param {{ inputs: object, project: object }} document
+ * @param {{ inputs: object, project: object, kept?: object }} document
  * @param {Record<string, string>} [placed] The path each of its own files was read from or last written at, by its key.
  * @returns {{ design: object, text: string, files: Map<string, Buffer> }}
  */
@@ -194,12 +222,12 @@ export function savedDesign(document, placed) {
 /**
  * A document as a zip that Konzilo takes in whole: the design's file, the typefaces it uses with their licences, and its
  * logo, its logo for dark ground and its icon where it has them.
- * @param {{ inputs: object, project: object }} document
+ * @param {{ inputs: object, project: object, kept?: object }} document
  * @param {{ date?: Date }} [options]
  * @returns {Buffer}
  */
 export function exportZip(document, { date } = {}) {
-  const { shipped, own } = designed(document, servedAt(document.project.typefaces), { whole: true });
+  const { shipped, own } = designed(document, servedAt(document), { whole: true });
   const files = new Map(shipped.flatMap(filesOfFace));
   const placed = placedAmong(files, filesBeside(document, {}, { typefaces: own }));
   const { design } = designed(document, placed, { whole: true });
@@ -268,6 +296,60 @@ async function ownTypefaces(named, stacks = {}, beside) {
   return found;
 }
 
+const isGroup = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const LEFT_OUT = 'The design is shown without it, and saved without it at the next change.';
+
+// A design with only what may have been put in it by hand. As the tool wrote it, the design names what is kept in it, so
+// that choices changed in the file since give their values, and so does a later version of the tool that makes a value in
+// another way. In any other nothing tells what was made from what was put there, so all of it stays.
+function withoutMade(design) {
+  if (!isGroup(design.values) || !isGroup(design.settings) || design.tool?.written !== writtenAs(design)) return design;
+  const named = new Set([design.tool.kept ?? []].flat());
+  const { values, settings } = withKept({ values: {}, settings: {} }, {
+    values: Object.fromEntries(Object.entries(design.values).filter(([name]) => named.has(name))),
+    settings: Object.fromEntries([...named].filter((name) => SETTINGS.has(name)).map((name) => [name, settingAt(design.settings, name)])),
+  });
+  return { ...design, values, settings };
+}
+
+// What a design holds that its choices do not give, and what to tell of what cannot be kept.
+async function keptIn(design, inputs, beside) {
+  const made = designOf({ inputs });
+  const [values, settings] = [design.values, design.settings].map((part) => (isGroup(part) ? part : {}));
+  const differs = (value, given) => value !== undefined && value !== given;
+  const found = {
+    values: Object.fromEntries(Object.entries(values).filter(([name, value]) => differs(value, made.values[name]))),
+    settings: Object.fromEntries([...SETTINGS.keys()].map((path) => [path, settingAt(settings, path)]).filter(([path, value]) => differs(value, settingAt(made.settings, path)))),
+  };
+  const files = {};
+  const notes = checkDesign({ konzilo: made.konzilo, settings }).filter(({ name }) => name === 'refusal.design-setting-unknown')
+    .map((fault) => `${reasonIn('en', fault)}. ${LEFT_OUT}`);
+  const gone = new Set();
+  for (const [name, value] of Object.entries(found.values)) {
+    for (const path of typeof value === 'string' ? readValue(value).addresses : []) {
+      const bytes = TYPES[endingOf(path)] ? await beside(path) : null;
+      if (bytes) files[path] = keep(bytes);
+      else {
+        gone.add(name);
+        notes.push(`The picture ${path}, in the design’s value ${name}, is not beside the design. ${LEFT_OUT}`);
+      }
+    }
+  }
+  const kept = withoutKept({ ...found, ...(Object.keys(files).length && { files }) }, (name) => gone.has(name));
+  // Konzilo is asked of them all at once, and of each only where it refuses one.
+  const faultsWith = (names) => checkDesign({ konzilo: made.konzilo, ...withKept(made, withoutKept(kept, (name) => !names.includes(name))) }, Object.keys(files));
+  let taken = keptNames(kept);
+  if (faultsWith(taken).length) {
+    taken = taken.reduce((names, name) => {
+      const [fault] = faultsWith([...names, name]);
+      if (!fault) return [...names, name];
+      notes.push(`Konzilo cannot take in what the design has as ${name}: ${reasonIn('en', fault)}. ${LEFT_OUT}`);
+      return names;
+    }, []);
+  }
+  return { kept: withoutKept(kept, (name) => !taken.includes(name)), notes };
+}
+
 /** What a design's file or an exported zip has as its design, as it stands there. Throws as openDesign() does. */
 export const writtenIn = (bytes) => parsed(isZip(bytes) ? unpacked(bytes).bytes : bytes);
 
@@ -275,9 +357,9 @@ export const writtenIn = (bytes) => parsed(isZip(bytes) ? unpacked(bytes).bytes 
  * The document of a design's file or of an exported zip. Throws, in words that say what to do, for a file that is none.
  * @param {Buffer} bytes
  * @param {(path: string) => Buffer | null | Promise<Buffer | null>} [beside] The file at a path from the design's.
- * @returns {Promise<{ inputs: object, project: object, placed: Record<string, string>, notes: string[], brought?: 'older' }>}
- *   The document; the path of each image; what whoever opened it should know; and whether it was in an older format,
- *   which the next save leaves.
+ * @returns {Promise<{ inputs: object, project: object, kept?: object, placed: Record<string, string>, notes: string[], brought?: 'older' }>}
+ *   The document; the path of each file beside it; what whoever opened it should know; and whether it was in an older
+ *   format, which the next save leaves.
  */
 export async function openDesign(bytes, beside = () => null) {
   if (isZip(bytes)) {
@@ -292,12 +374,13 @@ export async function openDesign(bytes, beside = () => null) {
   }
   const runs = runningRelease();
   if (isNewer(given.konzilo, runs)) throw new Error(`This design is made for Konzilo ${given.konzilo}, and this version of the tool makes designs for Konzilo ${runs}. Get a newer version of the tool to open it: npx @konzilo/design@latest.`);
-  const design = broughtForward(given, { runs });
-  const { inputs, project } = choicesOf(design);
+  const design = broughtForward(withoutMade(given), { runs });
+  const { inputs: chosen, project } = choicesOf(design);
+  const inputs = withDefaults(chosen);
   const own = await ownTypefaces(design.assets?.typefaces ?? [], inputs.typefaces, beside);
-  const { placed, notes } = own;
-  // The tool makes every value from its choices, and none of them gives a picture.
-  for (const path of picturesIn(design.values ?? {})) notes.push(`The picture ${path} stands in a value that the tool has no choice for. The design is shown without it, and saved without it at the next change.`);
+  const { kept, notes: left } = await keptIn(design, inputs, beside);
+  const placed = { ...own.placed, ...Object.fromEntries(picturesKept(kept).map(([path]) => [path, path])) };
+  const notes = [...own.notes, ...left];
   const images = {};
   for (const [name, words] of Object.entries(IMAGES)) {
     const path = design.assets?.[name];
@@ -306,5 +389,5 @@ export async function openDesign(bytes, beside = () => null) {
     if (file) [placed[name], images[name]] = [path, dataUri(path, file)];
     else notes.push(`The design’s ${words}, ${path}, is not beside it, so the design is shown without one.`);
   }
-  return { inputs: withDefaults(inputs), project: { ...project, ...images, ...(own.typefaces.length && { typefaces: own.typefaces }) }, placed, notes };
+  return { inputs, project: { ...project, ...images, ...(own.typefaces.length && { typefaces: own.typefaces }) }, ...(kept && { kept }), placed, notes };
 }

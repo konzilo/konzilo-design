@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "The choices a design is made from in Konzilo Design",
-  "description": "What a design keeps under `tool`: `inputs`, from which the generator writes its values and settings, and `project`, its sample content. Konzilo gives both back unread.",
+  "description": "What a design keeps under `tool`: `inputs`, from which the generator writes its values and settings, `project`, its sample content, and what tells the values made from the inputs from those put in the design by hand. Konzilo gives it all back unread.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -163,6 +163,18 @@
       },
       "required": [],
       "additionalProperties": false
+    },
+    "written": {
+      "type": "string",
+      "description": "What the design's values and settings were when the tool wrote them, in short. Where they still are that, only those that `kept` names are kept, and the choices give the others anew; where they are not, whatever the choices do not give is kept.",
+      "pattern": "^[0-9a-f]{20}$"
+    },
+    "kept": {
+      "type": "array",
+      "description": "The values and settings that the design has and no choice gives, which the tool writes again as they stand: each value by the custom property it sets, and each setting by its path, such as `header.search`.",
+      "items": {
+        "type": "string"
+      }
     }
   },
   "$defs": {

@@ -151,6 +151,9 @@ export function placeLabels(before, a, b, width, total, gap = 8) {
   return { a, b, width, total, left, right };
 }
 
+/** The document in what a file, a window or the tool's server holds. */
+export const documentIn = ({ inputs, project, kept }) => ({ inputs, project, ...(kept && { kept }) });
+
 // A request sent as a page goes away may carry 64 KiB, and one logo can weigh more than that. So an image the
 // server already holds stays behind as a mark in its place, and the server puts it back.
 export const KEPT_IMAGE = 'kept';

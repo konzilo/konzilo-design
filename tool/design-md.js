@@ -16,7 +16,7 @@ export const defaultDesignMdPath = (designFile) => join(dirname(designFile), `${
  */
 export async function writeDesignMd(designFile, output) {
   const source = resolve(designFile);
-  const { inputs, project } = await openFile(source);
+  const { inputs, project, kept } = await openFile(source);
   const target = resolve(output || defaultDesignMdPath(source));
   const kind = extname(target).toLowerCase();
   if (kind !== '.zip' && kind !== '.md') throw new Error(`Name a .zip file, for DESIGN.md with its files, or a .md file, for DESIGN.md alone, not ${basename(target)}.`);
@@ -26,7 +26,7 @@ export async function writeDesignMd(designFile, output) {
   });
   if (existing !== null && !existing.includes(MARKER))
     throw new Error(`${target} was not written by this tool, so it is left alone. Move it away, or name another file with -o.`);
-  const design = { inputs, project, resolved: derive(inputs) };
+  const design = { inputs, project, kept, resolved: derive(inputs) };
   const name = basename(source);
   await writeFile(target, kind === '.md' ? designMd(design, name) : bundleZip(await designBundle(design, name), `${MARKER} from ${name}.`));
   return target;

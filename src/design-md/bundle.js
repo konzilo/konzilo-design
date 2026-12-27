@@ -6,7 +6,7 @@ import { posix } from 'node:path';
 import { designCss } from '../../core/src/design/index.js';
 import { icons } from '../../core/src/design/directives/icon-set.js';
 import { zipFiles } from '../../core/src/design/zip.js';
-import { drawnDesign, fileOfDesign, imageFile } from '../design-file/index.js';
+import { drawnDesign, fileOfDesign, filesBeside, imageFile, keptWith, placedAmong } from '../design-file/index.js';
 import { filesOfOwn } from '../fonts/own.js';
 import { ICONS } from './components.js';
 import { designMd } from './index.js';
@@ -19,7 +19,7 @@ const iconSvg = (markup) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 
 
 /**
  * The files of the archive.
- * @param {{ inputs: object, project: object, resolved: object }} file The document, with all its choices give.
+ * @param {{ inputs: object, project: object, kept?: object, resolved: object }} file The document, with all its choices give.
  * @param {string} sourceName What the design's file is called.
  * @returns {Promise<{ name: string, content: Buffer | string }[]>}
  */
@@ -59,7 +59,11 @@ export async function designBundle(file, sourceName) {
     }
     entries.push({ name: `${assets.icons[set]}/LICENSE`, content: await readFile(new URL(licence, LICENCES)) });
   }
-  return [{ name: 'DESIGN.md', content: designMd(file, sourceName, assets) }, ...entries];
+  // The pictures in what the design keeps of its own, each where its value leads.
+  const files = new Map(entries.map(({ name, content }) => [name, Buffer.from(content)]));
+  const pictures = placedAmong(files, filesBeside({ project: {}, kept: file.kept }));
+  for (const name of new Set(Object.values(pictures))) if (!entries.some((entry) => entry.name === name)) entries.push({ name, content: files.get(name) });
+  return [{ name: 'DESIGN.md', content: designMd({ ...file, kept: keptWith(file.kept, pictures) }, sourceName, assets) }, ...entries];
 }
 
 /**

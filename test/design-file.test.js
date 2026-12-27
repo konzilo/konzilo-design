@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { readDesign } from '../node_modules/@konzilo/core/src/design/read.js';
 import { unzip } from '../core/src/design/zip.js';
-import { exportZip, openDesign, savedDesign } from '../src/design-file/index.js';
+import { drawnDesign, exportZip, fileOfDesign, openDesign, savedDesign } from '../src/design-file/index.js';
 import { withDefaults } from '../src/generator/defaults.js';
 import { defaultInputs } from '../src/generator/index.js';
 
@@ -69,11 +69,82 @@ test('a saved design opened again has its choices, its logos read from beside it
   assert.deepEqual(opened.notes, []);
 });
 
-test('a picture in a value, which no choice in the tool gives, is told before a save leaves it out', async () => {
-  const { design } = savedDesign({ inputs: inputs(), project: { name: 'A name' } });
-  design.values['--kz-page-fill-light'] = 'url("pictures/grain.svg") #fff';
-  const { notes } = await openDesign(Buffer.from(JSON.stringify(design)), () => Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'));
-  assert.deepEqual(notes, ['The picture pictures/grain.svg stands in a value that the tool has no choice for. The design is shown without it, and saved without it at the next change.']);
+// A design as whoever changed its file by hand has left it: `changes` made to the file that the tool saved.
+const byHand = (changes, document = { inputs: inputs(), project: { name: 'A name' } }) => {
+  const { design } = savedDesign(document);
+  changes(design);
+  return design;
+};
+const opening = (design, files = {}) => openDesign(Buffer.from(JSON.stringify(design)), (path) => files[path] ?? null);
+const grain = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><circle cx="4" cy="4" r="1"/></svg>');
+const GROUND = 'url("pictures/grain.svg") #fff';
+
+test('a picture in a ground, which no choice gives, is kept through a save and an export, and drawn', async () => {
+  const opened = await opening(byHand((design) => { design.values['--kz-page-fill-light'] = GROUND; }), { 'pictures/grain.svg': grain });
+  assert.deepEqual(opened.notes, []);
+  assert.deepEqual(opened.kept.values, { '--kz-page-fill-light': GROUND });
+
+  const { design, files } = savedDesign(opened, opened.placed);
+  assert.equal(design.values['--kz-page-fill-light'], GROUND);
+  assert.ok(files.get('pictures/grain.svg').equals(grain));
+
+  const exported = await read(exportZip(opened));
+  assert.equal(exported.design.values['--kz-page-fill-light'], GROUND);
+  assert.ok(exported.files.get('pictures/grain.svg'));
+
+  const [, address] = /^url\("([^"]+)"\) #fff$/.exec(drawnDesign(opened).values['--kz-page-fill-light']);
+  assert.ok(fileOfDesign(address).equals(grain));
+
+  const again = await openDesign(Buffer.from(savedDesign(opened, opened.placed).text), (path) => files.get(path) ?? null);
+  assert.deepEqual([again.kept, again.notes], [opened.kept, []]);
+});
+
+test('a value and a setting that no choice gives are kept as they stand, and the others follow the choices', async () => {
+  const opened = await opening(byHand((design) => {
+    design.values['--kz-easing-standard'] = 'cubic-bezier( .3, 0, .1, 1 )';
+    design.settings.type.body['features-from'] = '47rem';
+  }));
+  assert.deepEqual([opened.kept, opened.notes], [{ values: { '--kz-easing-standard': 'cubic-bezier( .3, 0, .1, 1 )' }, settings: { 'type.body.features-from': '47rem' } }, []]);
+
+  const plain = savedDesign({ inputs: inputs(), project: { name: 'A name' } }).design;
+  const { design } = savedDesign({ ...opened, inputs: { ...opened.inputs, 'corner-profile': 1 } });
+  assert.equal(design.values['--kz-easing-standard'], 'cubic-bezier( .3, 0, .1, 1 )');
+  assert.equal(design.settings.type.body['features-from'], '47rem');
+  assert.notEqual(design.values['--kz-radius-card'], plain.values['--kz-radius-card']);
+});
+
+test('choices changed in a file that the tool wrote give their values, and what it keeps stays', async () => {
+  const { text } = savedDesign(await opening(byHand((design) => { design.values['--kz-easing-standard'] = 'ease-out'; })));
+  const design = JSON.parse(text);
+  design.tool.inputs['corner-profile'] = 1;
+  const opened = await opening(design);
+  assert.deepEqual(opened.kept, { values: { '--kz-easing-standard': 'ease-out' } });
+  assert.equal(savedDesign(opened).design.values['--kz-radius-card'], savedDesign({ ...opened, kept: undefined }).design.values['--kz-radius-card']);
+});
+
+test('what Konzilo cannot take in is told and left out, and the rest is kept', async () => {
+  const opened = await opening(byHand((design) => {
+    Object.assign(design.values, {
+      '--kz-easing-standard': 'ease-out', '--kz-page-fill-dark': 'red; color: blue', '--kz-duration-feedback': 90, '--kz-nothing': '1px',
+      '--kz-page-fill-light': 'url("pictures/gone.png") #fff', '--kz-raised-background-light': 'url("notes.txt")',
+    });
+    design.settings.header.search = 'sideways';
+    design.settings.header.nothing = true;
+  }), { 'notes.txt': Buffer.from('No picture.') });
+  assert.deepEqual(opened.kept, { values: { '--kz-easing-standard': 'ease-out' } });
+  for (const named of ['--kz-page-fill-dark', '--kz-duration-feedback', '--kz-nothing', 'pictures/gone.png', 'notes.txt', 'header.search', 'header.nothing']) {
+    assert.equal(opened.notes.filter((note) => note.includes(named) && note.includes('saved without it at the next change')).length, 1, named);
+  }
+  savedDesign(opened);
+});
+
+test('a kept picture whose place is taken goes by another name, which its value follows', async () => {
+  const opened = await opening(byHand((design) => { design.values['--kz-page-fill-light'] = 'url("logo.svg") repeat, #fff'; }), { 'logo.svg': grain });
+  const { design, files } = savedDesign({ ...opened, project: { ...opened.project, logo: uri(svg('#102030')) } }, opened.placed);
+  assert.equal(files.size, 2);
+  const [, path] = /^url\("([^"]+)"\) repeat, #fff$/.exec(design.values['--kz-page-fill-light']);
+  assert.notEqual(path, design.assets.logo);
+  assert.ok(files.get(path).equals(grain));
 });
 
 test('a logo gone from beside the design is told, and the design opens without it', async () => {

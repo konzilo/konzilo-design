@@ -9,6 +9,7 @@ import { arrangementGroups, givingWaySteps } from '../node_modules/@konzilo/core
 const GIVING_WAY_ORDER = givingWaySteps({ slogan: true, logo: true, name: true, links: true, word: true, language: true, cta: true, search: true });
 import { COMPONENT_GROUPS, NOT_COMPONENTS } from '../src/design-md/components.js';
 import { designMd } from '../src/design-md/index.js';
+import { keep } from '../src/fonts/own.js';
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="#3a7d5c"/></svg>';
 const base64 = (text) => `data:image/svg+xml;base64,${Buffer.from(text).toString('base64')}`;
@@ -362,6 +363,18 @@ test('the archive holds DESIGN.md and every file it names, logos, fonts with lic
   assert.match(files.get('fonts/fonts.css').toString('utf8'), /@font-face \{ font-family: "Source Serif 4"; src: url\("[^"]+\.woff2"\)/);
   assert.doesNotMatch(text, /raw\.githubusercontent|ask for it|github\.com\/google\/fonts/, 'nothing is fetched where the archive holds it');
   assert.match(designMd(design, 'example.design.json'), /raw\.githubusercontent\.com\/lucide-icons/, 'DESIGN.md alone still links to the downloads');
+});
+
+test('what the design keeps of its own is named with its value, and its picture is in the archive', async () => {
+  const { designBundle } = await import('../src/design-md/bundle.js');
+  const kept = { values: { '--kz-page-fill-light': 'url("pictures/grain.svg") #fff' }, settings: { 'header.search-blur': false }, files: { 'pictures/grain.svg': keep(Buffer.from(SVG)) } };
+  const design = { inputs: withDefaults(DESIGNS[1]), project: { name: 'Example' }, resolved: derive(DESIGNS[1]) };
+  const files = new Map((await designBundle({ ...design, kept }, 'example.design.json')).map(({ name, content }) => [name, content]));
+  const [, told] = /^### Values of its own\n([\s\S]*?)\n##/m.exec(files.get('DESIGN.md'));
+  assert.match(told, /^- `--kz-page-fill-light`: `url\("pictures\/grain\.svg"\) #fff`$/m);
+  assert.match(told, /^- `header\.search-blur`: `false`$/m);
+  assert.equal(files.get('pictures/grain.svg').toString('utf8'), SVG);
+  assert.doesNotMatch(designMd(design, 'example.design.json'), /Values of its own/);
 });
 
 // The icons DESIGN.md names, by set, read from its Icons section: each list follows its set's line.

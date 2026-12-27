@@ -58,6 +58,39 @@ inFolder('resolve writes the values that the choices give, brings an older file 
   assert.deepEqual(JSON.parse(await readFile(join(folder, 'mine.design.bak.json'), 'utf8')), older);
 });
 
+inFolder('values that no choice gives are kept by resolve and by an export, and check names them', async (folder) => {
+  const path = join(folder, 'mine.design.json');
+  const design = JSON.parse(await readFile(here('../examples/example.design.json'), 'utf8'));
+  design.values['--kz-page-fill-light'] = 'url("grain.svg") #fff';
+  design.settings.header['search-blur'] = !design.settings.header['search-blur'];
+  await writeFile(join(folder, 'grain.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>');
+  await writeFile(path, JSON.stringify(design));
+
+  const told = run(folder, 'check', 'mine.design.json');
+  assert.deepEqual([told.status, told.stderr], [0, '']);
+  assert.match(told.stdout, /but for 2 of its own.*\n- --kz-page-fill-light: url\("grain\.svg"\) #fff\n- header\.search-blur: (?:true|false)\n/);
+
+  const resolved = run(folder, 'resolve', 'mine.design.json');
+  assert.equal(resolved.status, 0);
+  assert.match(resolved.stdout, /kept.*\n- --kz-page-fill-light: url\("grain\.svg"\) #fff\n- header\.search-blur/);
+  const { values, settings, tool } = JSON.parse(await readFile(path, 'utf8'));
+  assert.deepEqual({ values, settings }, { values: design.values, settings: design.settings });
+
+  assert.equal(run(folder, 'export', 'mine.design.json', '-o', 'mine.zip').status, 0);
+  const files = unzip(await readFile(join(folder, 'mine.zip')));
+  assert.deepEqual(checkDesign(JSON.parse(files.get('design.json')), [...files.keys()]), []);
+  assert.equal(JSON.parse(files.get('design.json')).values['--kz-page-fill-light'], 'url("grain.svg") #fff');
+
+  // Its choices changed by hand after that are still found out, and give their values.
+  tool.inputs['corner-profile'] = tool.inputs['corner-profile'] === 0 ? 100 : 0;
+  await writeFile(path, JSON.stringify({ ...design, values, settings, tool }));
+  assert.match(run(folder, 'check', 'mine.design.json').stderr, /values are not those that its choices give/);
+  assert.equal(run(folder, 'resolve', 'mine.design.json').status, 0);
+  const again = JSON.parse(await readFile(path, 'utf8')).values;
+  assert.equal(again['--kz-page-fill-light'], 'url("grain.svg") #fff');
+  assert.notEqual(again['--kz-radius-card'], values['--kz-radius-card']);
+});
+
 inFolder('check takes an exported zip as it takes a design’s file, and resolve leaves a zip alone', async (folder) => {
   await copyFile(here('../examples/example.design.json'), join(folder, 'mine.design.json'));
   assert.equal(run(folder, 'export', 'mine.design.json', '-o', 'mine.zip').status, 0);

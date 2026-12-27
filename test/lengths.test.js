@@ -56,7 +56,7 @@ const PLACES = [
   ['tool/app.js', 'left.style.left =', MEASURED],
   ['tool/app.js', 'right.style.left =', MEASURED],
   ['tool/app.js', 'view.style.left =', MEASURED],
-  ['src/generator/design.js', "'frame-width':", 'writes the frame, 0-3px'],
+  ['src/generator/made.js', "'frame-width':", 'writes the frame, 0-3px'],
   ['src/generator/shadow.js', '`${r}px`', 'writes a shadow'],
   ['src/samples/pictures.js', '<svg xmlns=', 'the own size of a picture file, not a length on a page'],
 ];
@@ -145,7 +145,7 @@ const sources = filesIn(repo).filter((file) => !file.startsWith('test/') || extn
 const example = () => openDesign(readFileSync(join(repo, 'examples/example.design.json')));
 
 test('every length in the repository is in rem, apart from what the lists allow, and the lists hold nothing stale', async () => {
-  for (const file of ['tool/style.css', 'tool/app.js', 'tool/pages.js', 'tool/frame.html', 'presentation/document.css', 'presentation/html.js', 'gallery/gallery.css', 'src/samples/catalogue.css', 'src/generator/design.js']) assert.ok(sources.includes(file), file);
+  for (const file of ['tool/style.css', 'tool/app.js', 'tool/pages.js', 'tool/frame.html', 'presentation/document.css', 'presentation/html.js', 'gallery/gallery.css', 'src/samples/catalogue.css', 'src/generator/made.js']) assert.ok(sources.includes(file), file);
   const found = sources.flatMap((file) => SCANNED[extname(file)](file, readFileSync(join(repo, file), 'utf8')));
   const { values } = drawnDesign(await example());
   found.push(...scanCss('a design', `:root {\n${Object.entries(values).map(([name, value]) => `${name}: ${value};`).join('\n')}\n}`));

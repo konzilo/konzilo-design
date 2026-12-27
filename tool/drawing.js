@@ -46,20 +46,20 @@ export function createDrawing({ copy }) {
   }
   return {
     /** The components that stand among the controls, which the window puts in their places. */
-    controls: ({ inputs, project }) => drawControls(shownOf({ inputs, project }, { scripts: SCRIPTS }), t),
+    controls: ({ inputs, project, kept }) => drawControls(shownOf({ inputs, project, kept }, { scripts: SCRIPTS }), t),
     /**
-     * @param {object} asked `{ inputs, project, logos, own, pages, has }`: the document, its images left out and named
-     *   in `logos`; the addresses of its own photos; the pages wanted; and what the window has, as an answer's `has`.
+     * @param {object} asked `{ inputs, project, kept, logos, own, pages, has }`: the document, its images left out and
+     *   named in `logos`; the addresses of its own photos; the pages wanted; and what the window has, as an answer's `has`.
      * @returns {Promise<{ css?: string, html?: Record<string, string>, has?: object, refusal?: string }>} What differs
      *   from what the window has, or why Konzilo would not take the design in.
      */
-    async draw({ inputs, project, logos = [], own = {}, pages, has = {} }) {
+    async draw({ inputs, project, kept, logos = [], own = {}, pages, has = {} }) {
       // A design with one logo has it on either ground.
       const light = LOGO_ADDRESSES[logos.includes('logo') ? 'logo' : 'logo-dark'];
       const dark = LOGO_ADDRESSES[logos.includes('logo-dark') ? 'logo-dark' : 'logo'];
       let shown;
       try {
-        shown = shownOf({ inputs, project }, { own, folder: DESIGN_FILES, scripts: SCRIPTS, logos: logos.length ? { light, dark } : undefined });
+        shown = shownOf({ inputs, project, kept }, { own, folder: DESIGN_FILES, scripts: SCRIPTS, logos: logos.length ? { light, dark } : undefined });
       } catch (error) {
         return { refusal: error.message };
       }
