@@ -149,7 +149,7 @@ The list holds every package that `package-lock.json` names, on every platform, 
 | [`astro`](https://www.npmjs.com/package/astro) | 7.4.13 | MIT | for development |
 | [`axobject-query`](https://www.npmjs.com/package/axobject-query) | 4.1.0 | Apache-2.0 | for development |
 | [`bail`](https://www.npmjs.com/package/bail) | 2.0.2 | MIT | for development |
-| [`boolbase`](https://www.npmjs.com/package/boolbase) | 1.0.0 | ISC | for development |
+| [`boolbase`](https://www.npmjs.com/package/boolbase) | 2.0.0 | ISC | for development |
 | [`ccount`](https://www.npmjs.com/package/ccount) | 2.0.1 | MIT | for development |
 | [`character-entities-html4`](https://www.npmjs.com/package/character-entities-html4) | 2.1.0 | MIT | for development |
 | [`character-entities-legacy`](https://www.npmjs.com/package/character-entities-legacy) | 3.0.0 | MIT | for development |
@@ -162,10 +162,10 @@ The list holds every package that `package-lock.json` names, on every platform, 
 | [`cookie`](https://www.npmjs.com/package/cookie) | 2.0.2 | MIT | for development |
 | [`cookie-es`](https://www.npmjs.com/package/cookie-es) | 1.2.3 | MIT | for development |
 | [`crossws`](https://www.npmjs.com/package/crossws) | 0.3.5 | MIT | for development |
-| [`css-select`](https://www.npmjs.com/package/css-select) | 6.0.0 | BSD-2-Clause | for development |
+| [`css-select`](https://www.npmjs.com/package/css-select) | 7.0.0 | BSD-2-Clause | for development |
 | [`css-tree`](https://www.npmjs.com/package/css-tree) | 2.2.1 | MIT | for development |
 | [`css-tree`](https://www.npmjs.com/package/css-tree) | 3.2.1 | MIT | for development |
-| [`css-what`](https://www.npmjs.com/package/css-what) | 7.0.0 | BSD-2-Clause | for development |
+| [`css-what`](https://www.npmjs.com/package/css-what) | 8.1.0 | BSD-2-Clause | for development |
 | [`csso`](https://www.npmjs.com/package/csso) | 5.0.5 | MIT | for development |
 | [`defu`](https://www.npmjs.com/package/defu) | 6.1.7 | MIT | for development |
 | [`dequal`](https://www.npmjs.com/package/dequal) | 2.0.3 | MIT | for development |
@@ -174,12 +174,11 @@ The list holds every package that `package-lock.json` names, on every platform, 
 | [`devalue`](https://www.npmjs.com/package/devalue) | 6.0.3 | MIT | for development |
 | [`devlop`](https://www.npmjs.com/package/devlop) | 1.1.0 | MIT | for development |
 | [`diff`](https://www.npmjs.com/package/diff) | 9.0.0 | BSD-3-Clause | for development |
-| [`dom-serializer`](https://www.npmjs.com/package/dom-serializer) | 2.0.0 | MIT | for development |
-| [`domelementtype`](https://www.npmjs.com/package/domelementtype) | 2.3.0 | BSD-2-Clause | for development |
-| [`domhandler`](https://www.npmjs.com/package/domhandler) | 5.0.3 | BSD-2-Clause | for development |
-| [`domutils`](https://www.npmjs.com/package/domutils) | 3.2.2 | BSD-2-Clause | for development |
+| [`dom-serializer`](https://www.npmjs.com/package/dom-serializer) | 3.2.0 | MIT | for development |
+| [`domelementtype`](https://www.npmjs.com/package/domelementtype) | 3.0.0 | BSD-2-Clause | for development |
+| [`domhandler`](https://www.npmjs.com/package/domhandler) | 6.0.1 | BSD-2-Clause | for development |
+| [`domutils`](https://www.npmjs.com/package/domutils) | 4.1.2 | BSD-2-Clause | for development |
 | [`dset`](https://www.npmjs.com/package/dset) | 3.1.4 | MIT | for development |
-| [`entities`](https://www.npmjs.com/package/entities) | 4.5.0 | BSD-2-Clause | for development |
 | [`entities`](https://www.npmjs.com/package/entities) | 9.0.0 | BSD-2-Clause | for development |
 | [`es-module-lexer`](https://www.npmjs.com/package/es-module-lexer) | 3.0.4 | MIT | for development |
 | [`extend`](https://www.npmjs.com/package/extend) | 3.0.2 | MIT | for development |
@@ -235,7 +234,7 @@ The list holds every package that `package-lock.json` names, on every platform, 
 | [`node-fetch-native`](https://www.npmjs.com/package/node-fetch-native) | 1.6.7 | MIT | for development |
 | [`node-mock-http`](https://www.npmjs.com/package/node-mock-http) | 1.0.5 | MIT | for development |
 | [`normalize-path`](https://www.npmjs.com/package/normalize-path) | 3.0.0 | MIT | for development |
-| [`nth-check`](https://www.npmjs.com/package/nth-check) | 2.1.1 | BSD-2-Clause | for development |
+| [`nth-check`](https://www.npmjs.com/package/nth-check) | 3.0.1 | BSD-2-Clause | for development |
 | [`obug`](https://www.npmjs.com/package/obug) | 3.0.0 | MIT | for development |
 | [`ofetch`](https://www.npmjs.com/package/ofetch) | 1.5.1 | MIT | for development |
 | [`oniguruma-parser`](https://www.npmjs.com/package/oniguruma-parser) | 0.12.2 | MIT | for development |
@@ -264,7 +263,7 @@ The list holds every package that `package-lock.json` names, on every platform, 
 | [`rolldown`](https://www.npmjs.com/package/rolldown) | 1.3.3 | MIT | for development |
 | [`satteri`](https://www.npmjs.com/package/satteri) | 0.11.7 | MIT | with the tool |
 | [`sax`](https://www.npmjs.com/package/sax) | 1.6.1 | BlueOak-1.0.0 | for development |
-| [`semver`](https://www.npmjs.com/package/semver) | 7.8.5 | ISC | for development |
+| [`semver`](https://www.npmjs.com/package/semver) | 7.8.6 | ISC | for development |
 | [`sharp`](https://www.npmjs.com/package/sharp) | 0.35.5 | Apache-2.0 | for development |
 | [`shiki`](https://www.npmjs.com/package/shiki) | 4.6.0 | MIT | for development |
 | [`sisteransi`](https://www.npmjs.com/package/sisteransi) | 2.0.0 | MIT | for development |
