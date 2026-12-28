@@ -1,6 +1,6 @@
 {
   "name": "@konzilo/design",
-  "version": "0.35.0",
+  "version": "0.36.0",
   "description": "The tool in which a design for Konzilo is made: from a few choices, a checked design with its colours, typefaces and layout, shown on Konzilo's own components, with a presentation and a DESIGN.md.",
   "license": "AGPL-3.0-or-later",
   "author": "Kntnt Sweden AB",
@@ -44,7 +44,7 @@
     "./package.json": "./package.json"
   },
   "devDependencies": {
-    "@konzilo/core": "https://github.com/konzilo/konzilo/releases/download/v0.45.0/konzilo-core-0.45.0.tgz",
+    "@konzilo/core": "https://github.com/konzilo/konzilo/releases/download/v0.46.0/konzilo-core-0.46.0.tgz",
     "css-tree": "3.2.1",
     "playwright-core": "1.64.1"
   },

@@ -26,7 +26,7 @@ import { surfaceOf } from '../directives/surfaces.js';
 import { breadcrumbProps } from '../frame/design-props.js';
 import { heroBand, heroHtml } from './hero.js';
 import { narrowestVersion, oneColor } from './one-color.js';
-import { actionLink, actionsRow, asideBlock, breakable, callout as drawnCallout, calloutLook, eyebrowLook, grouped, headingGroup, headingLook, headingsMenu, readingArea, sidenote as drawnSidenote } from './pieces.js';
+import { actionLink, actionsRow, asideBlock, breakable, callout as drawnCallout, calloutLook, card as drawnCard, cardContact, cardContacts, cardGrid, cardPictureLook, cardText, eyebrowLook, grouped, headingGroup, headingLook, headingsMenu, readingArea, sidenote as drawnSidenote } from './pieces.js';
 import { LOGO, LOGOS, SERIES_ROWS, cornerToCorner, imageSizes, ratioFrom, teaserPictures } from '../images.js';
 import presentations from '../../format/konzilo-components/presentations.json' with { type: 'json' };
 import {
@@ -184,16 +184,19 @@ function rowsAt(html, element) {
   return { list: 'rows', behind: false, person: false, pictures, covers };
 }
 
-// The sizes of each picture of a series in `place`: a card's by its series' number of cards, behind the text or not, a
-// person's portrait cropped to a square, and a teaser's by its presentation and the number its list asked for, a row's
-// cover whole, as the presentation works them out, each by its own proportions, from its width and height; none for a
-// picture with no versions, which keeps what it has.
-function seriesSizes({ list, number, behind, person, pictures, covers }, r, place) {
+// The sizes of each picture of a series where it `stands`, in `place` or within the parts of `within`: a card's by its
+// series' number of cards, behind the text or not, a person's portrait cropped to a square, and a teaser's by its
+// presentation and the number its list asked for, a row's cover whole, as the presentation works them out, each by its
+// own proportions, from its width and height; none for a picture with no versions, which keeps what it has.
+function seriesSizes({ list, number, behind, person, pictures, covers }, r, stands) {
   const count = pictures.length;
-  if (!list) return pictures.map((image) => (image ? imageSizes(image.attributes, r, 'series', { count, behind, person, place }).sizes : undefined));
-  const drawn = teaserPictures(r, list, count, pictures.map((image) => ratioFrom(image?.attributes.width, image?.attributes.height)), { place, number, covers });
+  if (!list) return pictures.map((image) => (image ? imageSizes(image.attributes, r, 'series', { count, behind, person, ...stands }).sizes : undefined));
+  const drawn = teaserPictures(r, list, count, pictures.map((image) => ratioFrom(image?.attributes.width, image?.attributes.height)), { ...stands, number, covers });
   return pictures.map((image, at) => (image?.attributes.srcset && drawn[at] ? drawn[at].sizes : undefined));
 }
+
+// A series' pictures, each with its sizes, as withImageSizes() takes them; none for no series.
+const seriesEdits = (found, r, stands) => (found ? seriesSizes(found, r, stands).flatMap((sizes, at) => (sizes === undefined ? [] : [{ image: found.pictures[at], sizes }])) : []);
 
 /**
  * HTML of a body with the pictures of each series at its top, and in an accordion at its top, given the sizes of the
@@ -207,9 +210,7 @@ function seriesSizes({ list, number, behind, person, pictures, covers }, r, plac
 export function withSeriesSizes(html, ctx, { series, accordion } = {}) {
   const { design } = ctx;
   const edits = [];
-  const write = (found, place) => {
-    if (found) seriesSizes(found, design, place).forEach((sizes, at) => sizes !== undefined && edits.push({ image: found.pictures[at], sizes }));
-  };
+  const write = (found, place) => { edits.push(...seriesEdits(found, design, { place })); };
   for (const element of topElements(html)) {
     if (series !== undefined) write(seriesAt(html, element), series);
     if (accordion === undefined || element.name !== 'div' || !hasClass(element, ACCORDION_MARKUP.accordion)) continue;
@@ -221,6 +222,16 @@ export function withSeriesSizes(html, ctx, { series, accordion } = {}) {
     }
   }
   return withImageSizes(html, edits);
+}
+
+/**
+ * A series of cards a template writes, each picture given the size it is drawn at beside so many: in `place`, where the
+ * part around the series says where it stands, a place isPlace() knows, and else in the widest a series stands in.
+ * @param {string} html The series' HTML. @param {object} ctx The page's context. @param {unknown} [place]
+ */
+export function withCardSizes(html, ctx, place) {
+  const [element] = topElements(html);
+  return withImageSizes(html, seriesEdits(seriesAt(html, element), ctx.design, place?.within ? { within: place.within } : { place }));
 }
 
 // A block's picture as an <img> of the design's: the core's attributes, a class of the design's first, and the block's
@@ -309,8 +320,8 @@ function contactLink(link) {
 function personContact(node) {
   const link = loneLink(node);
   const words = textOf(link);
-  const contact = contactIn(node);
-  return tag('li', markOf(node), tag('a', attributesFrom(link), iconHtml(contact === 'email' ? 'mail' : 'phone'), contact === 'email' ? breakable(words.trim()) : inner(link)));
+  const kind = contactIn(node);
+  return cardContact({ kind, html: kind === 'email' ? breakable(words.trim()) : inner(link), link: attributesFrom(link) }, markOf(node));
 }
 
 // A paragraph whose only content is one link, as a card's number or address stands.
@@ -872,7 +883,7 @@ function cards(attrs, blocks, ctx) {
   const actionCards = withActions.includes(true) && withActions.includes(false);
   if (people) {
     const options = { people, actionCards, count: items.length };
-    return renderBlocks(intro, ctx) + tag('div', { class: 'kz-card-grid kz-cards' }, items.map((item) => card(item, options, ctx)));
+    return renderBlocks(intro, ctx) + cardGrid(items.map((item) => card(item, options, ctx)));
   }
   // Steps: numbered as written, or marked by their headings, each heading as written standing where a number would, in
   // the mark's look.
@@ -905,9 +916,9 @@ function cards(attrs, blocks, ctx) {
     return tag('nav', { class: 'kz-cards-nav', 'aria-labelledby': id, 'aria-label': !label && intro.length ? ctx.words.seeAlso : undefined },
       label ? tag('div', { class: 'kz-cards-label', id }, tag('p', { 'data-konzilo-type': 'label', ...markOf(label) }, inner(label))) : '',
       introBlocks(rest, 'kz-cards-intro', ctx),
-      tag('ul', { class: 'kz-card-grid kz-cards', role: 'list', ...series }, items.map((item) => tag('li', {}, card(item, options, ctx)))));
+      cardGrid(items.map((item) => tag('li', {}, card(item, options, ctx))), { role: 'list', ...series }, 'ul'));
   }
-  return renderBlocks(intro, ctx) + tag('div', { class: 'kz-card-grid kz-cards', ...(pictured ? sign : {}), ...series }, items.map((item) => card(item, options, ctx)));
+  return renderBlocks(intro, ctx) + cardGrid(items.map((item) => card(item, options, ctx)), { ...(pictured ? sign : {}), ...series });
 }
 
 // One item of a series. A person's card has a portrait above the name: its heading is never a link over the card, and
@@ -934,20 +945,20 @@ function card(item, { behind, symbol, navigation, people = false, actionCards, c
   const inside = placed(within(ctx, surface ?? ctx.ground), { series: count });
   const heading = headingAttributes(item.heading);
   const contacts = people ? rest.filter((node) => contactIn(node)) : [];
-  return tag('article', { class: 'kz-card', 'data-konzilo-variant': navigation ? 'link' : people ? 'person' : undefined, 'data-konzilo-surface': surface ?? undefined },
-    pictureBlock && !symbol ? picture(pictureBlock, { class: 'kz-card-picture', ...drawnSizes(imageAttributes(pictureBlock), ctx, 'series', { count, behind, person: people }) }) : '',
-    symbol === 'item' ? mark : '',
-    eyebrows.map((eyebrow) => tag('p', { class: 'kz-card-eyebrow', 'data-konzilo-type': 'label', ...markOf(eyebrow) }, inner(eyebrow))),
-    tag(item.heading.tagName, { class: 'kz-card-heading', 'data-konzilo-type': 'heading-5', ...heading }, symbol === 'heading' ? mark : '', inner(item.heading)),
-    rest.map((node) => {
-      if (contacts.includes(node)) return node === contacts[0] ? tag('ul', { class: 'kz-card-contacts', 'data-konzilo-type': 'small' }, contacts.map(personContact)) : '';
-      if (isElement(node, 'p') && !pictureOf(node)) {
-        const lone = loneLink(node);
-        return tag('p', { class: 'kz-card-text', 'data-konzilo-type': 'small', ...markOf(node) }, lone ? contactLink(lone) : inner(node));
-      }
-      return renderBlocks([node], inside);
-    }),
-    navigation ? iconHtml('arrow-right', 'kz-card-arrow') : '');
+  const html = rest.map((node) => {
+    if (contacts.includes(node)) return node === contacts[0] ? cardContacts(contacts.map(personContact)) : '';
+    if (isElement(node, 'p') && !pictureOf(node)) {
+      const lone = loneLink(node);
+      return cardText(lone ? contactLink(lone) : inner(node), markOf(node));
+    }
+    return renderBlocks([node], inside);
+  });
+  return drawnCard({
+    picture: symbol ? (symbol === 'item' ? mark : '') : pictureBlock ? picture(pictureBlock, { ...cardPictureLook(), ...drawnSizes(imageAttributes(pictureBlock), ctx, 'series', { count, behind, person: people }) }) : '',
+    eyebrows: eyebrows.map((eyebrow) => ({ html: inner(eyebrow), attributes: markOf(eyebrow) })),
+    heading: { name: item.heading.tagName, html: (symbol === 'heading' ? mark : '') + inner(item.heading), attributes: heading },
+    html: navigation ? [...html, iconHtml('arrow-right', 'kz-card-arrow')] : html,
+  }, { variant: navigation ? 'link' : people ? 'person' : undefined, surface: surface ?? undefined });
 }
 
 // ---------- accordion, tabs, toc, choice ----------

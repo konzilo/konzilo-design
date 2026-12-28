@@ -33,7 +33,7 @@ The format is the core's: its `src/design/schema.json`, carried here in `core/`,
 
 | Key | What it holds |
 |---|---|
-| `konzilo` | The release the design is made for, as `0.45` |
+| `konzilo` | The release the design is made for, as `0.46` |
 | `values` | Every colour, size and space, by the custom property it sets: a length, a colour, or a formula where a value follows the window or another value |
 | `settings` | How each component is drawn, by component |
 | `assets` | The typefaces, the logos and the icon it brings, each a file by its path from the design |

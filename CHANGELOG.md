@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.36.0] – 2026-12-28
+
 ### Added
 
 - **Values of the design's own.** A design's file can set values that no setting in the tool gives, such as a picture in the page's background or a shadow in two layers, written by hand or by another program. They were lost at the next save. Now the tool draws the design with them, and saves and exports them as they stand, with the pictures they lead to. It says so when the design opens and lists them on the page **Start**, where **Reset** has the settings give one again. Changing a setting that one belongs to may replace it: that setting has a dot and its page says so beforehand, a notice says so afterwards, and Undo brings the value back. Their contrast is not checked, so the tool's own window keeps the colours that the settings give, and the samples and the preview show the design's (konzilo/konzilo-design#86).
@@ -14,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The tool draws with the components of Konzilo 0.46, and a design it makes or saves is made for that release. Update the site to Konzilo 0.46 before you import such a design, since a site on an earlier release refuses it.
 - A value that differs from what the choices give, in a file from an earlier version of the tool, is kept, since nothing tells whether it was written there on purpose. If you change choices in such a file by hand, take the values they give out of it too, or reset them in the tool. A file that this version has saved needs neither.
 - `konzilo-design check` no longer fails for a design with values of its own: it lists them, and answers with status 0.
 - Each command says what it leaves out of a design, and whether the design's file keeps it.

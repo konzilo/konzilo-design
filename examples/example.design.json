@@ -1,5 +1,5 @@
 {
-  "konzilo": "0.45",
+  "konzilo": "0.46",
   "values": {
     "--kz-typeface-main": "system-ui, sans-serif",
     "--kz-typeface-monospace": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
